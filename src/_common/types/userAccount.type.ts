@@ -14,6 +14,10 @@ export type UserAccountType = {
     lifetimeEarningsUSD: number;
     hasReadTerms: boolean;
     lastReadTermsVersion: string;
+    allowPersonalizedFeed: boolean;
+    allowPersonalizedAds: boolean;
+    allowAdditionalData: boolean;
+    arePushNotificationsEnabled: boolean;
     hasCompletedOnboarding: boolean;
     lastActive: string;
     isSuspended: boolean;
