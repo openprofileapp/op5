@@ -60,6 +60,10 @@ export default function Footer() {
                                     <Link className="link-hover text-sub" to={`${mainBaseUrl}/credits`}>
                                         Credits
                                     </Link>
+
+                                    <a className="link-hover text-sub" href={window.config.metadata.urls.source}>
+                                        Source
+                                    </a>
                                 </div>
                             </div>
 
@@ -74,14 +78,6 @@ export default function Footer() {
                             </div>
 
                             <nav className="flex grid-flow-col gap-5">
-                                <a 
-                                    className="cursor-pointer tooltip tooltip-top tooltip-accent" data-tip="GitHub" 
-                                    href={window.config.metadata.urls.github}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <span className="font-nerdfont text-2xl">󰊤</span>
-                                </a>
                                 <a 
                                     className="cursor-pointer tooltip tooltip-top tooltip-accent" data-tip="X (Twitter)" 
                                     href={window.config.metadata.urls.x}
