@@ -10,7 +10,7 @@ import getEnv from "../../../../_common/helpers/getEnv.js";
 import { db } from "../../databases/db.js";
 import { log, snowflake } from "../../instances.js";
 import { i18n } from "../../../_common/instances.js";
-import { UserAccountType } from "../../types/userAccount.type.js";
+import { UserAccountType } from "../../../../_common/types/userAccount.type.js";
 
 export const withdrawController = async (req: Request, res: Response) => {
     try {

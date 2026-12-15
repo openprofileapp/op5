@@ -6,7 +6,7 @@ import { log } from "../../instances.js";
 import { i18n } from "../../../_common/instances.js";
 import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
 import { db } from "../../databases/db.js";
-import { UserAccountType } from "../../types/userAccount.type.js";
+import { UserAccountType } from "../../../../_common/types/userAccount.type.js";
 import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertAccount } from "../../../_common/asserts/account.assert.js";
 

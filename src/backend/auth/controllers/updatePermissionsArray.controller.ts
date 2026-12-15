@@ -8,7 +8,7 @@ import { db } from "../databases/db.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
 import { assertApiSecret } from "../../_common/asserts/apiSecret.assert.js";
 import PlatformPermissionsService from "../../_common/services/platformPermissions.service.js";
-import { UserAccountType } from "../types/userAccount.type.js";
+import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 import { PlatformPermissionNameType } from "../../../_common/types/permissions.type.js";
 
 export const updatePermissionsArrayController = async (req: Request, res: Response) => {

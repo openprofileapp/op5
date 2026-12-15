@@ -6,7 +6,7 @@ import { assertDbSuccess } from '../../../_common/asserts/dbSuccess.assert.js';
 import { i18n } from '../../_common/instances.js';
 import { assertNotNull } from '../../../_common/asserts/notNull.assert.js';
 import PlatformPermissionsService from '../../_common/services/platformPermissions.service.js';
-import { UserAccountType } from '../types/userAccount.type.js';
+import { UserAccountType } from '../../../_common/types/userAccount.type.js';
 
 export default function getBotAccountService(botToken: string) {
     const botResult = db.accounts.query<BotAccountType>(

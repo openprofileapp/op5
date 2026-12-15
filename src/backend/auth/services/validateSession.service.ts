@@ -19,7 +19,7 @@ import getEnv from "../../../_common/helpers/getEnv.js";
 import { AuditApiType } from "../../../_common/types/audit.type.js";
 import { GeoIpType } from "../../../_common/types/geoIp.type.js";
 import { SessionActionType, ValidSessionType } from "../../../_common/types/validSession.type.js";
-import { UserAccountType } from "../types/userAccount.type.js";
+import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 import validateIp from "../../_common/helpers/validateIp.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
 

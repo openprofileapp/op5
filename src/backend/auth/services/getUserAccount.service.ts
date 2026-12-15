@@ -5,7 +5,7 @@ import { db } from '../databases/db.js';
 import { assertDbSuccess } from '../../../_common/asserts/dbSuccess.assert.js';
 import { i18n } from '../../_common/instances.js';
 import { EmailType } from '../types/email.type.js';
-import { UserAccountType } from '../types/userAccount.type.js';
+import { UserAccountType } from '../../../_common/types/userAccount.type.js';
 import { assertNotNull } from '../../../_common/asserts/notNull.assert.js';
 import PlatformPermissionsService from '../../_common/services/platformPermissions.service.js';
 

@@ -1,7 +1,7 @@
 import { AdvancedError, I18nService } from "kage-library";
 
 import { db } from "../databases/db.js";
-import { UserAccountType } from "../types/userAccount.type.js";
+import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 import { config } from "../../../../app.config.js";
 import { UserConnectionType } from "../types/userConnection.type.js";
 
