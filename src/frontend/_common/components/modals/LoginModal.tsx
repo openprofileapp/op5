@@ -16,10 +16,9 @@ import { showCaptcha } from "../../scripts/captchaService.js";
 export default function LoginModal() {
     const { t, ready: isTranslationReady } = useTranslation();
 
-    if (!isTranslationReady) return null;
-
-    // eslint-disable-next-line react-hooks/rules-of-hooks
     const [loading, setLoading] = useState<string | null>(null);
+
+    if (!isTranslationReady) return null;
 
     return (
         <dialog id="login" className="modal">
