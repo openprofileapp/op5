@@ -14,6 +14,8 @@ import { GeoIpType } from "../../../../_common/types/geoIp.type.js";
 import { ModerationReasonNameType, ModerationType } from "../../../../_common/types/moderation.type.js";
 import getModerationReason from "../../../../_common/helpers/getModerationReason.js";
 import MarkdownRenderer from "../../../_common/components/markdown/Renderer.js";
+import { showCaptcha } from "../../../_common/scripts/captchaService.js";
+import { loginWithGoogle, loginWithMicrosoft, loginWithX, loginWithDiscord, loginWithGitHub } from "../../../_common/scripts/oauth2.js";
 
 const sections = [
     {
@@ -78,9 +80,21 @@ export default function Settings() {
     const { t, ready: isTranslationReady } = useTranslation();
 
     const [activeSection, setActiveSection] = useState(section || sections[0].id);
+    const [loading, setLoading] = useState<string | null>(null);
 
     const [sessions, setSessions] = useState<SessionType[]>([]);
     const [moderationHistory, setModerationHistory] = useState<ModerationType[]>([]);
+
+    const [quickActionsBar, setQuickActionsBar] = useState<boolean>(window.session.user?.flags.includes("QUICK_ACTIONS_BAR") ?? false);
+    const [useBrandfetchIcons, setUseBrandfetchIcons] = useState<boolean>(window.session.user?.flags.includes("USE_BRANDFETCH_ICONS") ?? false);
+
+    const [allowPersonalizedFeed, setAllowPersonalizedFeed] = useState<boolean>(false);
+    const [allowPersonalizedAds, setAllowPersonalizedAds] = useState<boolean>(false);
+    const [allowAdditionalData, setAllowAdditionalData] = useState<boolean>(false);
+
+    const [isDeveloper, setIsDeveloper] = useState<boolean>(window.session.user?.isDeveloper ?? false);
+    const [pushNotifications, setPushNotifications] = useState<boolean>(false);
+    const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
     const groupedSections = sections.reduce<
         Record<string, typeof sections>
@@ -243,30 +257,32 @@ export default function Settings() {
                                             {group}
                                         </span>
 
-                                        {groupSections.map((section, index) => (
-                                            <button
-                                                key={section.id}
-                                                onClick={() => setActiveSection(section.id)}
-                                                className={`btn justify-start gap-4 h-12 border border-base-300 ${
-                                                    index === 0 ? "rounded-t-lg" : "rounded-t-none"
-                                                } ${
-                                                    index === groupSections.length - 1
-                                                        ? "rounded-b-lg"
-                                                        : "rounded-b-none"
-                                                } ${
-                                                    index !== 0 ? "border-t-0" : ""
-                                                } ${
-                                                    activeSection === section.id
-                                                        ? "bg-base-300"
-                                                        : "bg-base-200"
-                                                }`}
-                                            >
-                                                <span className="font-nerdfont leading-none text-lg">
-                                                    {section.icon}
-                                                </span>
-                                                {section.label}
-                                            </button>
-                                        ))}
+                                        {groupSections
+                                            .filter(section => isDeveloper || section.id !== "bots")
+                                            .map((section, index, sections) => (
+                                                <button
+                                                    key={section.id}
+                                                    onClick={() => setActiveSection(section.id)}
+                                                    className={`btn justify-start gap-4 h-12 border border-base-300 ${
+                                                        index === 0 ? "rounded-t-lg" : "rounded-t-none"
+                                                    } ${
+                                                        index === sections.length - 1
+                                                            ? "rounded-b-lg"
+                                                            : "rounded-b-none"
+                                                    } ${
+                                                        index !== 0 ? "border-t-0" : ""
+                                                    } ${
+                                                        activeSection === section.id
+                                                            ? "bg-base-300"
+                                                            : "bg-base-200"
+                                                    }`}
+                                                >
+                                                    <span className="font-nerdfont leading-none text-lg">
+                                                        {section.icon}
+                                                    </span>
+                                                    {section.label}
+                                                </button>
+                                            ))}
                                     </div>
                                 )
                             )}
@@ -292,8 +308,12 @@ export default function Settings() {
                                     
                                     <CheckboxInput
                                         label="QUICK_ACTIONS_BAR"
-                                        // checked={data.fanflair as unknown as boolean}
-                                        // onChange={(checked) => handleFieldChange("fanflair", checked ? "true" : "false")}
+                                        checked={quickActionsBar}
+                                        onChange={(checked) => {
+                                            setQuickActionsBar(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
                                     />
                                 </div>
 
@@ -306,14 +326,18 @@ export default function Settings() {
                                     
                                     <CheckboxInput
                                         label="USE_BRANDFETCH_ICONS"
-                                        // checked={data.fanflair as unknown as boolean}
-                                        // onChange={(checked) => handleFieldChange("fanflair", checked ? "true" : "false")}
+                                        checked={useBrandfetchIcons}
+                                        onChange={(checked) => {
+                                            setUseBrandfetchIcons(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
                                     />
                                 </div>
                             </div>
                         )}
 
-                        {activeSection === "bots" && (
+                        {activeSection === "bots" && isDeveloper && (
                             <div className="flex flex-col gap-4">
                                 <div>
                                     <h2 className="text-2xl font-bold">
@@ -411,7 +435,9 @@ export default function Settings() {
                                                     <button
                                                         type="button"
                                                         className="text-error w-8 cursor-pointer"
-                                                        // onClick={() => onDelete(session.id)}
+                                                        onClick={() => {
+                                                            // Call API
+                                                        }}
                                                     >
                                                         <span className="font-nerdfont text-lg leading-none">
                                                             
@@ -543,7 +569,7 @@ export default function Settings() {
                                         Coming Soon
                                     </h2>
                                     <p className="text-sm text-base-content/60 mt-1">
-                                       Check back later.
+                                        Check back later.
                                     </p>
                                 </div>
                             </div>
@@ -555,7 +581,7 @@ export default function Settings() {
                                     <h2 className="text-2xl font-bold">
                                         Data & Privacy
                                     </h2>
-                                    <p className="text-sm text-sub mt-1">                                    
+                                    <p className="text-sm text-sub mt-1">
                                         Choose how your data is collected and used.
                                         Google AdSense is active. Google may independently collect, personalize, and use data in accordance with its own privacy policies. We do not control Google's data practices, and we do not send your data to Google services.
                                         Read our privacy policy <Link className="link" to="/privacy">here</Link>.
@@ -568,17 +594,26 @@ export default function Settings() {
                                     <span className="text-sub text-sm">
                                         Your interests are inferred from the content you interact with on OpenProfile. You can review and edit them at any time in the interests section of account settings.
                                     </span>
-                                    <CheckboxInput checked
+                                    <CheckboxInput
                                         label="Allow OpenProfile to personalize my feed based on my interests and activity."
-                                        // onChange={(checked) => handleFieldChange("fanflair", checked ? "true" : "false")}
+                                        checked={allowPersonalizedFeed}
+                                        onChange={(checked) => {
+                                            setAllowPersonalizedFeed(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
                                     />
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                    <CheckboxInput checked
+                                    <CheckboxInput
                                         label="Allow OpenProfile to personalize the ads and promotions I see based on my interests and activity."
-                                        // checked={data.fanflair as unknown as boolean}
-                                        // onChange={(checked) => handleFieldChange("fanflair", checked ? "true" : "false")}
+                                        checked={allowPersonalizedAds}
+                                        onChange={(checked) => {
+                                            setAllowPersonalizedAds(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
                                     />
                                 </div>
 
@@ -590,8 +625,12 @@ export default function Settings() {
                                     </span>
                                     <CheckboxInput
                                         label="Allow OpenProfile to collect and analyze anonymous usage data, such as navigation patterns and time spent interacting with pages. This helps us understand how people use our services, identify areas for improvement, and create a better user experience."
-                                        // checked={data.fanflair as unknown as boolean}
-                                        // onChange={(checked) => handleFieldChange("fanflair", checked ? "true" : "false")}
+                                        checked={allowAdditionalData}
+                                        onChange={(checked) => {
+                                            setAllowAdditionalData(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
                                     />
                                 </div>
 
@@ -607,6 +646,283 @@ export default function Settings() {
                                 >
                                     Request Your Data
                                 </button>
+                            </div>
+                        )}
+
+                        {activeSection === "connections" && (
+                            <div className="flex flex-col gap-2">
+                                <div>
+                                    <h2 className="text-2xl font-bold">
+                                        Connections
+                                    </h2>
+                                    <p className="text-sm text-sub mt-1">
+                                        Manage your third party connections. You need at least one active connection to access your OpenProfile account. OpenProfile does not share your data with these services, however, we collect your identification information from them to provide you access to our service.
+                                    </p>
+                                </div>
+
+                                <div className="pt-2 flex gap-2 flex-col h-60 relative">
+                                    {/* Google */}
+                                    <button 
+                                        className="btn flex-1 bg-white text-black border-white tooltip tooltip-top" 
+                                        onClick={async () => {
+                                            try {
+                                                setLoading("google");
+                                                (document.getElementById("login") as HTMLDialogElement)?.close();
+                                                const { token } = await showCaptcha();
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+
+                                                const response = await loginWithGoogle(token);
+                                                if (!response?.ok) throw new Error();
+                                            } catch {
+                                                setLoading(null);
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
+                                            }
+                                        }}
+                                    >
+                                        <div className={`absolute left-2 ${loading === "google" ? "loading" : ""}`}>
+                                            <svg className={`${loading === "google" ? "hidden" : ""}`} height="30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g><path d="m0 0H512V512H0" fill="#fff"></path><path fill="#34a853" d="M153 292c30 82 118 95 171 60h62v48A192 192 0 0190 341"></path><path fill="#4285f4" d="m386 400a140 175 0 0053-179H260v74h102q-7 37-38 57"></path><path fill="#fbbc02" d="m90 341a208 200 0 010-171l63 49q-12 37 0 73"></path><path fill="#ea4335" d="m153 219c22-69 116-109 179-50l55-54c-78-75-230-72-297 55"></path></g></svg>
+                                        </div>
+
+                                        Disconnect Google
+
+                                        <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "apple" ? "loading" : ""}`}>
+                                            
+                                        </div>
+                                    </button>
+
+                                    {/* Microsoft */}
+                                    <button 
+                                        className="btn flex-1 bg-white text-black border-white tooltip tooltip-top" 
+                                        onClick={async () => {
+                                            try {
+                                                setLoading("microsoft");
+                                                (document.getElementById("login") as HTMLDialogElement)?.close();
+                                                const { token } = await showCaptcha();
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+
+                                                const response = await loginWithMicrosoft(token);
+                                                if (!response?.ok) throw new Error();
+                                            } catch {
+                                                setLoading(null);
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
+                                            }
+                                        }}
+                                    >
+                                        <div className={`absolute left-2 ${loading === "microsoft" ? "loading" : ""}`}>
+                                            {loading === "microsoft" ? (<></>) : (<svg height="30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M96 96H247V247H96" fill="#f24f23"></path><path d="M265 96V247H416V96" fill="#7eba03"></path><path d="M96 265H247V416H96" fill="#3ca4ef"></path><path d="M265 265H416V416H265" fill="#f9ba00"></path></svg>)}
+                                        </div>
+
+                                        Connect Microsoft
+                                    </button>
+
+                                    {/* Apple */}
+                                    <button 
+                                        className="btn btn-disabled hidden flex-1 bg-white text-black border-white tooltip tooltip-top" 
+                                        onClick={() => {
+                                            setLoading("apple");
+                                        }}
+                                    >
+                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "apple" ? "loading" : ""}`}>
+                                            
+                                        </div>
+
+                                        Connect Apple
+                                    </button>
+
+                                    {/* X */}
+                                    <button 
+                                        className="btn flex-1 bg-base-100 text-white border-[var(--color-base-300)] tooltip tooltip-top" 
+                                        onClick={async () => {
+                                            try {
+                                                setLoading("x");
+                                                (document.getElementById("login") as HTMLDialogElement)?.close();
+                                                const { token } = await showCaptcha();
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+
+                                                const response = await loginWithX(token);
+                                                if (!response?.ok) throw new Error();
+                                            } catch {
+                                                setLoading(null);
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
+                                            }
+                                        }}
+                                    >
+                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "x" ? "loading" : ""}`}>
+                                            
+                                        </div>
+
+                                        Connect X
+                                    </button>
+
+                                    {/* Facebook */}
+                                    <button
+                                        className="btn btn-disabled hidden flex-1 bg-[#1A77F2] text-white border-[#1A77F2] tooltip tooltip-top"
+                                        onClick={() => {
+                                            setLoading("facebook");
+                                        }}
+                                    >
+                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "facebook" ? "loading" : ""}`}>
+                                            
+                                        </div>
+
+                                        Connect Facebook
+                                    </button>
+
+                                    {/* Reddit */}
+                                    <button
+                                        className="btn btn-disabled hidden flex-1 bg-[#FF4500] text-white border-[#FF4500] tooltip tooltip-top"
+                                        onClick={() => {
+                                            setLoading("reddit");
+                                        }}
+                                    >
+                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "reddit" ? "loading" : ""}`}>
+                                            
+                                        </div>
+
+                                        Connect Reddit
+                                    </button>
+
+                                    {/* Discord */}
+                                    <button
+                                        className="btn flex-1 bg-[#5865F2] text-white border-[#5865F2] tooltip tooltip-top"
+                                        onClick={async () => {
+                                            try {
+                                                setLoading("discord");
+                                                (document.getElementById("login") as HTMLDialogElement)?.close();
+                                                const { token } = await showCaptcha();
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+
+                                                const response = await loginWithDiscord(token);
+                                                if (!response?.ok) throw new Error();
+                                            } catch {
+                                                setLoading(null);
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
+                                            }
+                                        }}
+                                    >
+                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "discord" ? "loading" : ""}`}>
+                                            
+                                        </div>
+
+                                        Disconnect Discord
+
+                                        <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "apple" ? "loading" : ""}`}>
+                                            
+                                        </div>
+                                    </button>
+                                    
+                                    {/* Bluesky */}
+                                    <button 
+                                        className="btn btn-disabled hidden flex-1 bg-[#1185FE] text-white border-[#1185FE] tooltip tooltip-top" 
+                                        onClick={() => {
+                                            setLoading("bluesky");
+                                        }}
+                                    >
+                                        <div className={`absolute left-2 ${loading === "bluesky" ? "loading" : ""}`}>
+                                            <svg height="24" fill="#ffffff" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg>
+                                        </div>
+
+                                        Connect BlueSky
+                                    </button>
+
+                                    {/* GitHub */}
+                                    <button 
+                                        className="btn flex-1 bg-[#6e5494] text-white border-[#6e5494] tooltip tooltip-top" 
+                                        onClick={async () => {
+                                            try {
+                                                setLoading("github");
+                                                (document.getElementById("login") as HTMLDialogElement)?.close();
+                                                const { token } = await showCaptcha();
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+
+                                                const response = await loginWithGitHub(token);
+                                                if (!response?.ok) throw new Error();
+                                            } catch {
+                                                setLoading(null);
+                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
+                                            }
+                                        }}
+                                    >
+                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "github" ? "loading" : ""}`}>
+                                            󰊤
+                                        </div>
+
+                                        Connect GitHub
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeSection === "manage" && (
+                            <div className="flex flex-col gap-2">
+                                <div>
+                                    <h2 className="text-2xl font-bold">
+                                        Manage Account
+                                    </h2>
+                                    <p className="text-sm text-sub mt-1">
+                                        Manage your account.
+                                    </p>
+                                </div>
+
+                                <div className="flex flex-col gap-2 mt-4">
+                                    <CheckboxInput
+                                        label="Push Notifications"
+                                        checked={pushNotifications}
+                                        onChange={(checked) => {
+                                            setPushNotifications(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
+                                    />
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <CheckboxInput
+                                        label="Developer Mode (access bots and identifiers)"
+                                        checked={isDeveloper}
+                                        onChange={(checked) => {
+                                            setIsDeveloper(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
+                                    />
+                                </div>
+
+                                <hr />
+
+                                <p className="text-sm text-sub mt-1">
+                                        Deleting your account will remove most* of the data we have on you including your interactions.
+                                        If your account has moderation or payment history, we may retain some information such as your IP addresses and emails for legal purposes.
+                                        Read our privacy policy <Link className="link" to="/privacy">here</Link>.
+                                    </p>
+
+                                <div className="flex flex-col gap-2">
+                                    <CheckboxInput
+                                        label="*Delete my comments, messages, and collaboration notes on account deletion."
+                                        checked={deleteAllData}
+                                        onChange={(checked) => {
+                                            setDeleteAllData(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
+                                    />
+                                </div>
+
+                                <button 
+                                    className="btn btn-accent"
+                                    disabled={true}
+                                >
+                                    Delete Account
+                                </button>
+
+                                <span className="text-sub text-sm">
+                                    You must own 0 characters to delete your account. You currently own <span className="text-base-content font-medium">6</span>.
+                                </span>
                             </div>
                         )}
                     </main>
