@@ -28,6 +28,7 @@ import integrationRoutes from "./routes/integration.route.js";
 import billingRoutes from "./routes/billing.routes.js";
 import permissionsRoute from "./routes/permissions.route.js";
 import suspendRoutes from "./routes/suspend.routes.js";
+import settingsRoute from "./routes/settings.route.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -100,6 +101,12 @@ router.use(
     "/moderation", 
     rateLimitMiddleware(240), 
     suspendRoutes
+);
+
+router.use(
+    "/settings", 
+    rateLimitMiddleware(240), 
+    settingsRoute
 );
 
 /* 
