@@ -204,6 +204,7 @@ export const config = {
         urls: {
             main: "https://openprofile.app",
             github: "https://github.com/openprofileapp",
+            source: "https://avatarkage.dev/openprofile/v5",
             x: "https://x.com/openprofileapp",
             bluesky: "https://bsky.app/profile/openprofile.app",
             instagram: "https://instagram.com/openprofileapp",
