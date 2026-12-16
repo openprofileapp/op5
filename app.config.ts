@@ -260,35 +260,10 @@ export const config = {
         contact: "admin@openprofile.app"
     },
 
-    // The maximum memory before the server restarts (###M/G)
-    memory: {
-        proxy: isProduction ? "100M" : "1G",
-        websocket: isProduction ? "150M" : "1G",
-        main: isProduction ? "350M" : "1G",
-        status: isProduction ? "100M" : "1G",
-        auth: isProduction ? "300M" : "1G",
-        api: isProduction ? "300M" : "1G",
-        cdn: isProduction ? "150M" : "1G",
-        support: isProduction ? "350M" : "1G",
-        discord_client: isProduction ? "150M" : "1G",
-        discord_api: isProduction ? "150M" : "1G",
-        console: isProduction ? "150M" : "1G"
-    },
-
     // Port numbers on localhost (default: 1052* and 3955*)
     ports: {
-        // proxy is fixed at 443
+        // main is fixed at 443
         // gateway is fixed at 444
-        websocket: 10520,
-        main: 10521,
-        studio: 10522,
-        status: 10523,
-        auth: 10524,
-        api: 10525,
-        cdn: 10526,
-        support: 10527,
-        discord_api: 10528,
-        console: 10529,
         ws: {
             main: 39551,
             studio: 39552,
