@@ -25,5 +25,17 @@ db.users.transaction(q => {
         );
 
         if (!result.success) return log.db.error(result.error).save();
+
+        const resultUser = db.users.query(
+            `UPDATE users
+            SET hasPushNotifications = ?
+            WHERE id = ?`,
+            [
+                1,
+                d.user,
+            ]
+        );
+
+        if (!resultUser.success) return log.db.error(resultUser.error).save();
     }
 })
