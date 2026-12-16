@@ -31,6 +31,7 @@ import permissionsRoute from "./routes/permissions.route.js";
 import { db } from "./databases/db.js";
 import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
 import { log } from "./instances.js";
+import settingRoutes from "./routes/setting.routes.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -208,6 +209,13 @@ v3.use(
     "/permissions", 
     rateLimitMiddleware(240), 
     permissionsRoute
+);
+
+v3.use(
+    "/settings", 
+    fetchSessionMiddleware,
+    rateLimitMiddleware(240), 
+    settingRoutes
 );
 
 /*
