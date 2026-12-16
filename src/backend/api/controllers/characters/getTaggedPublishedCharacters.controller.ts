@@ -41,7 +41,8 @@ export const getTaggedPublishedCharacters = async (req: Request, res: Response) 
             tag: tag as string, 
             getAs: req.session.userId,
             includeMedia: includeMedia === "true" ? true : false,
-            includeChangelogs: includeChangelogs === "true" ? true : false
+            includeChangelogs: includeChangelogs === "true" ? true : false,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

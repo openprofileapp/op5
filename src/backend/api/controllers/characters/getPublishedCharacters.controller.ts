@@ -44,7 +44,8 @@ export const getPublishedCharacters = async (req: Request, res: Response) => {
             getFrom: ref as GetFromType,
             delegatedAccounts: req.session?.delegatedAccounts,
             includeMedia: includeMedia === "true" ? true : false,
-            includeChangelogs: includeChangelogs === "true" ? true : false
+            includeChangelogs: includeChangelogs === "true" ? true : false,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

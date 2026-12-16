@@ -25,7 +25,8 @@ export const getPopularUsers = async (req: Request, res: Response) => {
             sortBy: "popularDesc", 
             limit: config.limits.assetsPerPage, 
             getAs: req.session.userId || req.ip,
-            getFrom: ref as GetFromType
+            getFrom: ref as GetFromType,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json(characters);

@@ -33,7 +33,8 @@ export const getRecommendedUsers = async (req: Request, res: Response) => {
             offset: offset,
             limit: limit as number, 
             getAs: req.session.userId || req.ip,
-            getFrom: "home"
+            getFrom: "home",
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

@@ -35,7 +35,8 @@ export const getTaggedUsers = async (req: Request, res: Response) => {
             offset: offset,
             limit: limit as number, 
             tag: tag as string, 
-            getAs: req.session.userId
+            getAs: req.session.userId,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

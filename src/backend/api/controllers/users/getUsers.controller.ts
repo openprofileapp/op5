@@ -40,7 +40,8 @@ export const getUsers = async (req: Request, res: Response) => {
             getAs: req.session.userId || req.ip,
             getFrom: ref as GetFromType,
             delegatedAccounts: req.session?.delegatedAccounts,
-            includeLinks: Boolean(includeLinks)
+            includeLinks: Boolean(includeLinks),
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

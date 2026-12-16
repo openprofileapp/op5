@@ -39,7 +39,8 @@ export const getTrendingPublishedCharacters = async (req: Request, res: Response
             getAs: req.session.userId || req.ip,
             getFrom: ref as GetFromType,
             includeMedia: includeMedia === "true" ? true : false,
-            includeChangelogs: includeChangelogs === "true" ? true : false
+            includeChangelogs: includeChangelogs === "true" ? true : false,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

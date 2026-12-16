@@ -42,7 +42,8 @@ export const getRecommendedTaggedPublishedCharacters = async (req: Request, res:
             getAs: req.session.userId || req.ip,
             getFrom: "home",
             includeMedia: includeMedia === "true" ? true : false,
-            includeChangelogs: includeChangelogs === "true" ? true : false
+            includeChangelogs: includeChangelogs === "true" ? true : false,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

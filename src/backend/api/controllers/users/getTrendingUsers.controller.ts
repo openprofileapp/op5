@@ -33,7 +33,8 @@ export const getTrendingUsers = async (req: Request, res: Response) => {
             offset: offset,
             limit: limit as number, 
             getAs: req.session.userId || req.ip,
-            getFrom: ref as GetFromType
+            getFrom: ref as GetFromType,
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({

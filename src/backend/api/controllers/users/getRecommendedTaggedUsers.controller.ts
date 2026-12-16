@@ -36,7 +36,8 @@ export const getRecommendedTaggedUsers = async (req: Request, res: Response) => 
             limit: limit as number, 
             tag: tag as string, 
             getAs: req.session.userId || req.ip,
-            getFrom: "home"
+            getFrom: "home",
+            isAdult: req.session.isAdult
         })
 
         res.status(200).json({
