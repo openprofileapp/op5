@@ -96,6 +96,7 @@ export default function Settings() {
 
     const [isDeveloper, setIsDeveloper] = useState<boolean>(window.session.user?.isDeveloper ?? false);
     const [redirectToNightly, setIsRedirectToNightly] = useState<boolean>(window.session.user?.redirectToNightly ?? false);
+    const [hideMatureContent, setHideMatureContent] = useState<boolean>(window.session.user?.hideMatureContent ?? false);
     const [hasPushNotifications, setHasPushNotifications] = useState<boolean>(window.session.user?.hasPushNotifications ?? false);
     const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
@@ -989,6 +990,49 @@ export default function Settings() {
 
                                                 toast.show(
                                                     checked ? `Failed to disable nightly redirect` : `Failed to enable nightly redirect`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
+                                        }}
+                                    />
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <CheckboxInput
+                                        label="Hide mature content"
+                                        checked={hideMatureContent}
+                                        onChange={async (checked) => {
+                                            setHideMatureContent(checked as unknown as boolean);
+
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${apiBaseUrl}/v3/settings/mature`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                window.location.reload();
+
+                                                toast.show(
+                                                    checked ? `You will no longer see mature content` : `You will now see mature content`,
+                                                    { 
+                                                        type: checked ? "success" : "info",
+                                                        icon: checked ? "󰈈" : "󰈉"
+                                                    }
+                                                );
+                                            } else {
+                                                setHasPushNotifications(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable mature content` : `Failed to enable mature content`,
                                                     {
                                                         subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
                                                         type: "error",

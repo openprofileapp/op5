@@ -44,6 +44,7 @@ export type UserType = {
     isDeveloper: boolean;
     redirectToNightly: boolean;
     hasPushNotifications: boolean;
+    hideMatureContent: boolean;
     isSensitive: boolean;
     isMature: boolean;
     visibility: VisibilityType;
