@@ -344,7 +344,7 @@ export default function NavbarUser() {
                     <li>
                         <Link
                             className="flex items-center justify-between gap-4"
-                            to={`/account/library`}
+                            to={`${mainBaseUrl}/account/library`}
                             onClick={closeContextMenu}
                         >
                             Your Library
@@ -358,7 +358,7 @@ export default function NavbarUser() {
                         <li>
                             <Link
                                 className="flex items-center justify-between gap-4"
-                                to={`/account/partner`}
+                                to={`${mainBaseUrl}/account/partner`}
                                 onClick={closeContextMenu}
                             >
                                 Partner Stats
@@ -466,7 +466,7 @@ export default function NavbarUser() {
                     <li>
                         <Link
                             className="flex items-center justify-between gap-4"
-                            to={`/account/settings`}
+                            to={`${mainBaseUrl}/account/settings`}
                             onClick={closeContextMenu}
                         >
                             Settings
