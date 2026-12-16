@@ -876,10 +876,39 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="Push Notifications"
                                         checked={hasPushNotifications}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setHasPushNotifications(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${apiBaseUrl}/v3/settings/push`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                toast.show(
+                                                    checked ? `You will now recieve push notifications` : `You will no longer recieve push notifications`,
+                                                    { 
+                                                        type: checked ? "success" : "info",
+                                                        icon: checked ? "󰂚" : "󰂛"
+                                                    }
+                                                );
+                                            } else {
+                                                setHasPushNotifications(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable push notifications` : `Failed to enable push notifications`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
@@ -888,22 +917,84 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="Developer Mode (access bots and identifiers)"
                                         checked={isDeveloper}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setIsDeveloper(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${apiBaseUrl}/v3/settings/dev`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                window.location.reload();
+
+                                                toast.show(
+                                                    checked ? `You are now a developer` : `You are no longer a developer`,
+                                                    { 
+                                                        type: checked ? "success" : "info",
+                                                        icon: ""
+                                                    }
+                                                );
+                                            } else {
+                                                setHasPushNotifications(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable developer` : `Failed to enable developer`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
 
                                 <div className="flex flex-col gap-2">
                                     <CheckboxInput
-                                        label="Redirect to Nightly"
+                                        label="Redirect all urls to Nightly"
                                         checked={redirectToNightly}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setIsRedirectToNightly(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${apiBaseUrl}/v3/settings/nightly`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                window.location.reload();
+
+                                                toast.show(
+                                                    checked ? `You will now be automatically redirected to Nightly` : `You will now be automatically redirected to Stable`,
+                                                    { 
+                                                        type: checked ? "success" : "info",
+                                                        icon: ""
+                                                    }
+                                                );
+                                            } else {
+                                                setHasPushNotifications(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable nightly redirect` : `Failed to enable nightly redirect`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
