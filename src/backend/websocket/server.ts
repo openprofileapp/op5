@@ -70,9 +70,17 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
     const rawCookies = req.headers.cookie || "";
 
     const cookies = Object.fromEntries(
-        rawCookies.split("; ").filter(Boolean).map((cookie) => {
-            const [key, ...val] = cookie.split("=");
-            return [key.trim(), decodeURIComponent(val.join("="))];
+        rawCookies.split(";").filter(Boolean).map((cookie) => {
+            const trimmed = cookie.trim();
+            const eqIndex = trimmed.indexOf("=");
+            if (eqIndex <= 0) return ["", ""];
+            const key = trimmed.slice(0, eqIndex).trim();
+            const val = trimmed.slice(eqIndex + 1).trim();
+            try {
+                return [key, decodeURIComponent(val)];
+            } catch {
+                return [key, val];
+            }
         })
     );
 
@@ -221,6 +229,8 @@ export function attachWebsocket(server: Server, options: AttachWebsocketOptions)
         : null;
 
     const handleUpgrade = (req: IncomingMessage, socket: Socket, head: Buffer) => {
+        if (socket.destroyed) return;
+
         const host = normalizeHost(req);
         const pathname = (req.url || "/").split("?")[0];
 
@@ -237,6 +247,10 @@ export function attachWebsocket(server: Server, options: AttachWebsocketOptions)
         }
 
         wss.handleUpgrade(req, socket, head, (ws) => {
+            if (socket.destroyed) {
+                ws.terminate();
+                return;
+            }
             wss.emit("connection", ws, req);
         });
     };
