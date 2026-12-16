@@ -16,7 +16,7 @@ import healthRoute from "../_common/routes/health.route.js";
 import redirectRoute from "./routes/redirect.route.js";
 import commonRoutes from "../_common/routes/common.routes.js";
 import appRoute from "./routes/app.route.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
+import terminateApp from "../_common/helpers/terminateApp.js";
 import { log } from "./instances.js";
 import { apiApp } from "../api/server.js";
 import { authApp } from "../auth/server.js";
@@ -27,6 +27,7 @@ import { studioApp } from "../studio/server.js";
 import { supportApp } from "../support/server.js";
 import websocketRoute from "../websocket/routes/websocket.route.js";
 import { attachWebsocket, wsApp, wss } from "../websocket/server.js";
+import backupService from "../_common/services/backup.service.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -211,9 +212,14 @@ Scheduled events
 ———————————————————————————————————————————————————————————————— 
 */
 
+// Run every time the server starts
+backupService(config.folders.data, config.folders.backups);
+
 // Run everyday at midnight
 cron.schedule("0 0 * * *", () => {
     log.cron.info("Running daily tasks...");
 
     log.cleanLogs();
+
+    backupService(config.folders.data, config.folders.backups);
 });
