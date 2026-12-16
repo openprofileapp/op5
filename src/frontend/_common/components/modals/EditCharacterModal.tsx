@@ -950,7 +950,7 @@ const EditCharacterModal = forwardRef<EditCharacterModalRef>((_, ref) => {
                                         <textarea
                                             className="textarea w-full resize-none !h-auto min-h-[2.5rem] [field-sizing:content]"
                                             placeholder={
-                                                initialData?.about || "Tell us about yourself..."
+                                                initialData?.about || "Tell us about your character..."
                                             }
                                             value={data.about ?? ""}
                                             maxLength={320}
