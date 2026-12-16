@@ -1,3 +1,9 @@
+/* eslint-disable */
+
+import { assertNotNull } from "../../../_common/asserts/notNull.assert.js";
+import { config } from "../../../../app.config.js";
+import backupService from "../services/backup.service.js";
+
 /**
  * Gracefully shuts down the server/application.
  *
@@ -13,10 +19,6 @@
  *   await terminateApp(log, db);
  * });
  */
-
-import { assertNotNull } from "../asserts/notNull.assert.js";
-
-/* eslint-disable */
 export default async function terminateApp(
     log: any,
     db?: any
@@ -26,6 +28,8 @@ export default async function terminateApp(
     if (db) {
         await Promise.all(db.connections.map((c: { disconnect: () => any; }) => c.disconnect()));
     }
+
+    backupService(config.folders.data, config.folders.backups);
 
     await log.terminate("Application terminated").save();
     process.exit(0);
