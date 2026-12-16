@@ -2,12 +2,12 @@ import type { Request, Response } from "express";
 
 import { AdvancedError } from "kage-library";
 
-import { db } from "../databases/db.js";
-import { log } from "../instances.js";
-import { SessionType } from "../../../_common/types/session.type.js";
-import { i18n } from "../../_common/instances.js";
-import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
-import { assertBearer } from "../../_common/asserts/bearer.assert.js";
+import { db } from "../../databases/db.js";
+import { log } from "../../instances.js";
+import { SessionType } from "../../../../_common/types/session.type.js";
+import { i18n } from "../../../_common/instances.js";
+import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
+import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 
 export const sessionsController = async (req: Request, res: Response) => {
     try {
