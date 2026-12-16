@@ -439,8 +439,31 @@ export default function Settings() {
                                                     <button
                                                         type="button"
                                                         className="text-error w-8 cursor-pointer"
-                                                        onClick={() => {
-                                                            // Call API
+                                                        onClick={async () => {
+                                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                                            const response: any = await fetch(
+                                                                `${authBaseUrl}/session/terminate/${session.sessionId}`, 
+                                                                { credentials: "include" }
+                                                            );
+
+                                                            if (response.ok) {
+                                                                setSessions((prev) =>
+                                                                    prev.filter((s) => s.sessionId !== session.sessionId)
+                                                                );
+                                                                
+                                                                toast.show(
+                                                                    "Terminated session",
+                                                                    { type: "success" }
+                                                                );
+                                                            } else {
+                                                                toast.show(
+                                                                    "Failed to terminate session",
+                                                                    {
+                                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                                        type: "error",
+                                                                    }
+                                                                );
+                                                            }
                                                         }}
                                                     >
                                                         <span className="font-nerdfont text-lg leading-none">
