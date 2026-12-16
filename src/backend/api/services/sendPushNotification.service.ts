@@ -41,6 +41,7 @@ export default async function sendPushNotificationService(
     sourceId,
     targetId,
     count,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     geoIp,
     collectionId
 }: Props = {}): Promise<void> {
@@ -58,7 +59,13 @@ export default async function sendPushNotificationService(
 
     assertDbSuccess(userResult);
 
-    if (userResult.rowCount > 0 && userResult.rows[0].presence === "dnd") {
+    if (
+        userResult.rowCount > 0 
+        && (
+            userResult.rows[0].presence === "dnd"
+            || !userResult.rows[0].hasPushNotifications
+        )
+    ) {
         return;
     }
 
