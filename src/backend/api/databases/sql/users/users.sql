@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS users (
     flags TEXT NOT NULL DEFAULT '0',
     isDeveloper INTEGER NOT NULL DEFAULT 0,
     redirectToNightly INTEGER NOT NULL DEFAULT 0,
+    hasPushNotifications INTEGER NOT NULL DEFAULT 0,
     isSensitive INTEGER NOT NULL DEFAULT 0,
     isMature INTEGER NOT NULL DEFAULT 0,
     areFriendRequestsEnabled INTEGER NOT NULL DEFAULT 1,

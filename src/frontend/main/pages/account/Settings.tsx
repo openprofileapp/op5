@@ -96,7 +96,7 @@ export default function Settings() {
 
     const [isDeveloper, setIsDeveloper] = useState<boolean>(window.session.user?.isDeveloper ?? false);
     const [redirectToNightly, setIsRedirectToNightly] = useState<boolean>(window.session.user?.redirectToNightly ?? false);
-    const [pushNotifications, setPushNotifications] = useState<boolean>(false);
+    const [hasPushNotifications, setHasPushNotifications] = useState<boolean>(window.session.user?.hasPushNotifications ?? false);
     const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
     const groupedSections = sections.reduce<
@@ -875,9 +875,9 @@ export default function Settings() {
                                 <div className="flex flex-col gap-2 mt-4">
                                     <CheckboxInput
                                         label="Push Notifications"
-                                        checked={pushNotifications}
+                                        checked={hasPushNotifications}
                                         onChange={(checked) => {
-                                            setPushNotifications(checked as unknown as boolean);
+                                            setHasPushNotifications(checked as unknown as boolean);
 
                                             // Call API
                                         }}
