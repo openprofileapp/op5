@@ -4,7 +4,7 @@ import cron from "node-cron";
 import { config } from "../../../app.config.js"
 import getEnv from "../../_common/helpers/getEnv.js"
 import { discord, log } from "./instances.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
+import terminateApp from "../../backend/_common/helpers/terminateApp.js";
 import registerSlashCommands from "./hooks/registerSlashCommands.hook.js";
 import registerMessageCreate from "./hooks/registerMessageCreate.hook.js";
 
