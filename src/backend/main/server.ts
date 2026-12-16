@@ -212,9 +212,6 @@ Scheduled events
 ———————————————————————————————————————————————————————————————— 
 */
 
-// Run every time the server starts
-backupService(config.folders.data, config.folders.backups);
-
 // Run everyday at midnight
 cron.schedule("0 0 * * *", () => {
     log.cron.info("Running daily tasks...");
