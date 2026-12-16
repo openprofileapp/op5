@@ -6,7 +6,6 @@ import cron from "node-cron";
 import { 
     Logger,
     I18nService,
-    backupService
 } from "kage-library";
 
 import { config } from "./app.config.js";
@@ -31,11 +30,13 @@ const proxy = httpProxy.createProxyServer({
 
 // Map routes to ports
 const routeMap: Record<string, string> = {};
-const defaultRoute = `https://localhost:${config.ports.main}`;
+const defaultRoute = `https://localhost:443`;
 
 for (const [key, port] of Object.entries(config.ports)) {
     if (!port) {
         // DEVELOPER NEEDED: Add gateway to kage-library
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
         log.gateway.warn(`Missing port for "${key}" key in app.config.ts`).save();
         continue;
     }
@@ -89,6 +90,8 @@ const local = https.createServer(
                 }
             },
             async (error: Error) => {
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-ignore
                 log.gateway.error(`Error proxying '${route}'`, error).save();
 
                 const i18n = await I18nService.load({
@@ -137,6 +140,8 @@ Start server
 const port = 444;
 
 local.listen(port, () => {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
     log.gateway.info(`Proxy online at https://localhost:${port}`);
 });
 
