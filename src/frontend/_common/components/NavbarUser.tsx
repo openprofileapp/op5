@@ -9,7 +9,7 @@ import LoginModal from "../../_common/components/modals/LoginModal.js";
 import { toast } from "../../_common/scripts/toast.js";
 import { GetUserItemType } from "../../../_common/types/user.type.js";
 
-import { apiBaseUrl, authBaseUrl, cdnBaseUrl, studioBaseUrl } from "../../_common/scripts/domains.js";
+import { apiBaseUrl, authBaseUrl, cdnBaseUrl, mainBaseUrl, studioBaseUrl } from "../../_common/scripts/domains.js";
 import { ThemesType, applyTheme, themes } from "../../_common/scripts/themes.js";
 import ThemeOption from "../../_common/components/ThemeOption.js";
 import { cookie } from "../../_common/scripts/cookies.js";
@@ -314,7 +314,7 @@ export default function NavbarUser() {
                     <li>
                         <Link
                             className="flex items-center justify-between gap-4"
-                            to={`/user/${user.usernames?.find(u => u.isPrimary)?.username || user.id}`}
+                            to={`${mainBaseUrl}/user/${user.usernames?.find(u => u.isPrimary)?.username || user.id}`}
                             onClick={closeContextMenu}
                         >
                             View Profile
