@@ -1,15 +1,6 @@
-import https from "https";
 import express, { Router } from "express";
-import cookieParser from "cookie-parser";
 import cron from "node-cron";
 
-import { config } from "../../../app.config.js";
-import { log } from "./instances.js";
-import { db } from "./databases/db.js";
-import getEnv from "../../_common/helpers/getEnv.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
-import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
-import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
 import { fetchSessionMiddleware } from "./middlewares/fetchSession.middleware.js";
 import rateLimitMiddleware from "../_common/middlewares/rateLimit.middleware.js";
 import healthRoute from "../_common/routes/health.route.js";
@@ -32,12 +23,14 @@ import templateRoutes from "./routes/template.routes.js";
 import blockRoutes from "./routes/block.routes.js";
 import articleRoutes from "./routes/article.routes.js";
 import checkRoute from "./routes/check.route.js";
-import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
 import integrationRoute from "./routes/integration.route.js";
 import reportRoutes from "./routes/report.routes.js";
 import privateInviteRoutes from "./routes/privateInvite.routes.js";
 import moderateRoute from "./routes/moderate.route.js";
 import permissionsRoute from "./routes/permissions.route.js";
+import { db } from "./databases/db.js";
+import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
+import { log } from "./instances.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -45,23 +38,10 @@ Create server
 ———————————————————————————————————————————————————————————————— 
 */
 
-const app = express();
-app.set("trust proxy", 1);
-app.set("json spaces", 2);
+export const apiApp = express();
+apiApp.set("trust proxy", 1);
+apiApp.set("json spaces", 2);
 const v3 = Router();
-
-/* 
-————————————————————————————————————————————————————————————————
-Middlewares
-———————————————————————————————————————————————————————————————— 
-*/
-
-app.use(
-    express.json({ limit: "5mb" }),
-    cookieParser(),
-    corsMiddleware,
-    maintenanceMiddleware
-);
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -69,8 +49,8 @@ Routes
 ———————————————————————————————————————————————————————————————— 
 */
 
-app.use("/health", healthRoute);
-app.use("/v3", v3);
+apiApp.use("/health", healthRoute);
+apiApp.use("/v3", v3);
 
 v3.use(
     "/users", 
@@ -100,7 +80,7 @@ v3.use(
     pinRoutes
 );
 
-// WARNING: Do NOT validate session here. It will cause a recursion with auth server
+// WARNING: Do NOT validate session here. It will cause a recursion with auth subdomain
 v3.use(
     "/invites/private", 
     rateLimitMiddleware(240), 
@@ -230,23 +210,7 @@ v3.use(
     permissionsRoute
 );
 
-/* 
-————————————————————————————————————————————————————————————————
-Start server
-———————————————————————————————————————————————————————————————— 
-*/
-
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = config.ports.api
-
-server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-});
-
-process.once("SIGTERM", () => terminateApp(log, db));
-process.once("SIGINT", () => terminateApp(log, db));
-
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Scheduled events
 ———————————————————————————————————————————————————————————————— 

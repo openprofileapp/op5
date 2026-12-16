@@ -1,4 +1,3 @@
-import https from "https";
 import express, { Router } from "express";
 import cookieParser from "cookie-parser";
 import cron from "node-cron";
@@ -6,7 +5,6 @@ import cron from "node-cron";
 import { config } from "../../../app.config.js";
 import { log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
 import createViteServer from "../_common/helpers/createViteServer.js";
 import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
 import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
@@ -20,9 +18,9 @@ Create server
 ———————————————————————————————————————————————————————————————— 
 */
 
-const app = express();
-app.set("trust proxy", 1);
-app.set("json spaces", 2);
+export const studioApp = express();
+studioApp.set("trust proxy", 1);
+studioApp.set("json spaces", 2);
 const router = Router();
 
 const vitePort = config.ports.ws.studio
@@ -40,12 +38,15 @@ Middlewares
 ———————————————————————————————————————————————————————————————— 
 */
 
-app.use(express.json());
-app.use(cookieParser());
-if (vite) app.use(vite.middlewares);
-app.use(corsMiddleware);
-app.use(maintenanceMiddleware);
-app.use(rateLimitMiddleware(240));
+studioApp.use(
+    express.json({ limit: "5mb" }),
+    cookieParser(),
+    corsMiddleware,
+    maintenanceMiddleware,
+    rateLimitMiddleware(240)
+);
+
+if (vite) studioApp.use(vite.middlewares);
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -53,28 +54,11 @@ Routes
 ———————————————————————————————————————————————————————————————— 
 */
 
-if (!vite) app.use(express.static(path.join(config.folders.root, "src", "frontend")));
+if (!vite) studioApp.use(express.static(path.join(config.folders.root, "src", "frontend")));
 
-app.use("/", router);
+studioApp.use("/", router);
 
 router.use("/", appRoute);
-
-/* 
-————————————————————————————————————————————————————————————————
-Start server
-———————————————————————————————————————————————————————————————— 
-*/
-
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = config.ports.studio
-
-server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-    if (vite) log.server.info(`Vite online at wss://localhost:${vitePort}`);
-});
-
-process.once("SIGTERM", () => terminateApp(log));
-process.once("SIGINT", () => terminateApp(log));
 
 /* 
 ————————————————————————————————————————————————————————————————

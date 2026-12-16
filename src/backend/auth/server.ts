@@ -1,15 +1,6 @@
-import https from "https";
 import express, { Router } from "express";
-import cookieParser from "cookie-parser";
 import cron from "node-cron";
 
-import { config } from "../../../app.config.js";
-import { log } from "./instances.js";
-import { db } from "./databases/db.js";
-import getEnv from "../../_common/helpers/getEnv.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
-import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
-import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
 import sessionRoute from "./routes/session.routes.js";
 import loginRoutes from "./routes/login.routes.js";
 import captchaRoute from "./routes/captcha.route.js";
@@ -23,12 +14,15 @@ import logoutRoute from "./routes/logout.route.js";
 import connectRoute from "./routes/connection/connect.route.js";
 import disconnectRoute from "./routes/connection/disconnect.route.js";
 import checkRoute from "./routes/check.route.js";
-import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
 import integrationRoutes from "./routes/integration.route.js";
 import billingRoutes from "./routes/billing.routes.js";
 import permissionsRoute from "./routes/permissions.route.js";
 import suspendRoutes from "./routes/suspend.routes.js";
 import settingsRoute from "./routes/settings.route.js";
+import { db } from "./databases/db.js";
+import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
+import { log } from "./instances.js";
+import getEnv from "../../_common/helpers/getEnv.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -36,21 +30,10 @@ Create server
 ———————————————————————————————————————————————————————————————— 
 */
 
-const app = express();
-app.set("trust proxy", 1);
-app.set("json spaces", 2);
+export const authApp = express();
+authApp.set("trust proxy", 1);
+authApp.set("json spaces", 2);
 const router = Router();
-
-/* 
-————————————————————————————————————————————————————————————————
-Middlewares
-———————————————————————————————————————————————————————————————— 
-*/
-
-app.use(express.json());
-app.use(cookieParser());
-app.use(corsMiddleware);
-app.use(maintenanceMiddleware);
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -59,7 +42,7 @@ Routes
 */
 router.use("/health", healthRoute);
 
-app.use("/", router); // Do not attach middlewares on this
+authApp.use("/", router); // Do not attach middlewares on this
 
 router.use("/captcha", validateSessionMiddleware, rateLimitMiddleware(60), captchaRoute);
 router.use("/token", validateSessionMiddleware, rateLimitMiddleware(120), tokenRoute);
@@ -109,21 +92,6 @@ router.use(
     settingsRoute
 );
 
-/* 
-————————————————————————————————————————————————————————————————
-Start server
-———————————————————————————————————————————————————————————————— 
-*/
-
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = config.ports.auth
-
-server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-});
-
-process.once("SIGTERM", () => terminateApp(log, db));
-process.once("SIGINT", () => terminateApp(log, db));
 
 /* 
 ————————————————————————————————————————————————————————————————

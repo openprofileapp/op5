@@ -1,4 +1,3 @@
-import https from "https";
 import express, { Router } from "express";
 import cookieParser from "cookie-parser";
 import cron from "node-cron";
@@ -9,7 +8,6 @@ import { parseDuration } from "kage-library";
 import { config } from "../../../app.config.js";
 import { discord, log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
 import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
 import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
 import rateLimitMiddleware from "../_common/middlewares/rateLimit.middleware.js";
@@ -26,9 +24,9 @@ Create server
 ———————————————————————————————————————————————————————————————— 
 */
 
-const app = express();
-app.set("trust proxy", 1);
-app.set("json spaces", 2);
+export const discordApiApp = express();
+discordApiApp.set("trust proxy", 1);
+discordApiApp.set("json spaces", 2);
 const v1 = Router();
 
 /* 
@@ -37,7 +35,7 @@ Middlewares
 ———————————————————————————————————————————————————————————————— 
 */
 
-app.use(
+discordApiApp.use(
     express.json({ limit: "1mb" }),
     cookieParser(),
     corsMiddleware,
@@ -50,10 +48,10 @@ Routes
 ———————————————————————————————————————————————————————————————— 
 */
 
-app.use("/health", healthRoute);
-app.use("/", commonRoutes);
+discordApiApp.use("/health", healthRoute);
+discordApiApp.use("/", commonRoutes);
 
-app.use("/v1", v1);
+discordApiApp.use("/v1", v1);
 
 v1.use(
     "/notifications", 
@@ -137,22 +135,6 @@ await discord.login(getEnv("INTEGRATION_DISCORD_ASSISTANT_BOT_TOKEN") as string)
 
 /* 
 ————————————————————————————————————————————————————————————————
-Start server
-———————————————————————————————————————————————————————————————— 
-*/
-
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = config.ports.discord_api
-
-server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-});
-
-process.once("SIGTERM", () => terminateApp(log));
-process.once("SIGINT", () => terminateApp(log));
-
-/* 
-————————————————————————————————————————————————————————————————
 Scheduled events
 ———————————————————————————————————————————————————————————————— 
 */
@@ -164,9 +146,10 @@ cron.schedule("0 0 * * *", () => {
     log.cleanLogs();
 });
 
-// Run on start then every minute
-await getPlatformStatusService();
+// DO NOT CALL RIGHT AWAY. USING SINGLE SERVER SETUP BROKE IT
+// await getPlatformStatusService();
 
+// Run on start then every minute
 cron.schedule("* * * * *", async () => {
     await getPlatformStatusService();
 });

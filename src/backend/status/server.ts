@@ -1,4 +1,3 @@
-import https from "https";
 import express, { Router } from "express";
 import cookieParser from "cookie-parser";
 import cron from "node-cron";
@@ -6,7 +5,6 @@ import cron from "node-cron";
 import { config } from "../../../app.config.js";
 import { log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
 import createViteServer from "../_common/helpers/createViteServer.js";
 import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
 import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
@@ -22,9 +20,9 @@ Create server
 ———————————————————————————————————————————————————————————————— 
 */
 
-const app = express();
-app.set("trust proxy", 1);
-app.set("json spaces", 2);
+export const statusApp = express();
+statusApp.set("trust proxy", 1);
+statusApp.set("json spaces", 2);
 const router = Router();
 
 const vitePort = config.ports.ws.status
@@ -42,12 +40,15 @@ Middlewares
 ———————————————————————————————————————————————————————————————— 
 */
 
-app.use(express.json());
-app.use(cookieParser());
-if (vite) app.use(vite.middlewares);
-app.use(corsMiddleware);
-app.use(maintenanceMiddleware);
-app.use(rateLimitMiddleware(240));
+statusApp.use(
+    express.json({ limit: "5mb" }),
+    cookieParser(),
+    corsMiddleware,
+    maintenanceMiddleware,
+    rateLimitMiddleware(240)
+);
+
+if (vite) statusApp.use(vite.middlewares);
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -55,10 +56,10 @@ Routes
 ———————————————————————————————————————————————————————————————— 
 */
 
-if (!vite) app.use(express.static(path.join(config.folders.root, "src", "frontend")));
+if (!vite) statusApp.use(express.static(path.join(config.folders.root, "src", "frontend")));
 
-app.use("/", commonRoutes);
-app.use("/", router);
+statusApp.use("/", commonRoutes);
+statusApp.use("/", router);
 
 router.use("/check", statusRoute); // Must remain prioritized to prevent React controlling the path
 router.use("/", appRoute);
@@ -70,24 +71,6 @@ router.use("/", appRoute);
 // AUTO REPORT TO THE DISCORD SERVER
 
 // SEND BANNER REPORTS TO THE WEB APP IS SERVICES ARE SLOW
-
-/* 
-————————————————————————————————————————————————————————————————
-Start server
-———————————————————————————————————————————————————————————————— 
-*/
-
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = config.ports.status
-
-server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-    if (vite) log.server.info(`Vite online at wss://localhost:${vitePort}`);
-});
-
-process.once("SIGTERM", () => terminateApp(log));
-process.once("SIGINT", () => terminateApp(log));
-
 
 /* 
 ————————————————————————————————————————————————————————————————

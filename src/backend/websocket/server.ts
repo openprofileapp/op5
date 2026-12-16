@@ -1,78 +1,42 @@
-import https from "https";
 import express, { Router } from "express";
 import { WebSocket, WebSocketServer } from "ws";
-import cookieParser from "cookie-parser";
-import { IncomingMessage } from "http";
+import { IncomingMessage, Server } from "http";
+import { Socket } from "net";
 import cron from "node-cron";
 import { DateTime } from "luxon";
 
 import { config } from "../../../app.config.js";
 import { log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
-import terminateApp from "../../_common/helpers/terminateApp.js";
-import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
-import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
-import rateLimitMiddleware from "../_common/middlewares/rateLimit.middleware.js";
-import websocketRoute from "./routes/websocket.route.js";
 import { wc } from "../_common/instances.js";
 import { checkIdleTimer } from "./helpers/presence.js";
 import healthRoute from "../_common/routes/health.route.js";
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
-Create server
-———————————————————————————————————————————————————————————————— 
+Create Express app
+————————————————————————————————————————————————————————————————
 */
 
-const app = express();
-app.set("trust proxy", 1);
-app.set("json spaces", 2);
+export const wsApp = express();
+wsApp.set("trust proxy", 1);
+wsApp.set("json spaces", 2);
+
 const router = Router();
 
-/* 
-————————————————————————————————————————————————————————————————
-Middlewares
-———————————————————————————————————————————————————————————————— 
-*/
-
-app.use(express.json());
-app.use(cookieParser());
-app.use(corsMiddleware);
-app.use(maintenanceMiddleware);
-app.use(rateLimitMiddleware(240));
-
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Routes
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
-app.use("/health", healthRoute);
+wsApp.use("/health", healthRoute);
+wsApp.use("/", router);
 
-app.use("/", router);
-
-router.use("/websocket", websocketRoute);
-
-/* 
+/*
 ————————————————————————————————————————————————————————————————
-Start server
-———————————————————————————————————————————————————————————————— 
-*/
-
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = config.ports.websocket
-
-server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-});
-
-process.once("SIGTERM", () => terminateApp(log));
-process.once("SIGINT", () => terminateApp(log));
-
-/* 
+Websocket state
 ————————————————————————————————————————————————————————————————
-Websocket
-———————————————————————————————————————————————————————————————— 
 */
 
 interface ConnectedClient {
@@ -82,11 +46,25 @@ interface ConnectedClient {
 }
 
 export const connectedClients = new Map<string, ConnectedClient>();
-
 export const isUserIdle = new Map<string, boolean>();
 export const idleTimers = new Map<string, NodeJS.Timeout>();
 
-const wss = new WebSocketServer({ server });
+function clearUserPresenceState(sessionId?: string, userId?: string) {
+    if (sessionId) {
+        connectedClients.delete(sessionId);
+    }
+
+    if (userId) {
+        const timer = idleTimers.get(userId);
+        if (timer) {
+            clearTimeout(timer);
+            idleTimers.delete(userId);
+        }
+        isUserIdle.delete(userId);
+    }
+}
+
+export const wss = new WebSocketServer({ noServer: true });
 
 wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
     const rawCookies = req.headers.cookie || "";
@@ -100,39 +78,55 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
 
     const sessionId = cookies.sessionId;
 
-    if (!sessionId) return;
-
-    const response: { userId: string } = await wc.callAPI(
-        `https://${config.domains.auth}/connect/${sessionId}`,
-        { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-    );
-
-    ws.sessionId = sessionId;
-    ws.userId = response.userId;
-
-    const presenceResponse: { ok: boolean } = await wc.callAPI(
-        `https://${config.domains.api}/v3/presence/online/${response.userId}`,
-        { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-    );
-
-    if (presenceResponse.ok) {
-        ws.send(JSON.stringify({ 
-            presence: {
-                id: ws.userId,
-                presence: "online"
-            }
-        }));
+    if (!sessionId) {
+        ws.close(1008, "Missing sessionId");
+        return;
     }
 
-    log.ws.info("Client connected:", ws.sessionId);
+    try {
+        const response: { userId: string } = await wc.callAPI(
+            `https://${config.domains.auth}/connect/${sessionId}`,
+            { auth: `ApiSecret ${getEnv("API_SECRET")}` }
+        );
 
-    connectedClients.set(sessionId, {
-        ws,
-        sessionId: sessionId,
-        userId: response.userId
-    });
+        if (!response?.userId) {
+            ws.close(1008, "Invalid session");
+            return;
+        }
 
-   ws.on("message", (message: WebSocket.RawData) => {
+        ws.sessionId = sessionId;
+        ws.userId = response.userId;
+
+        const presenceResponse: { ok: boolean } = await wc.callAPI(
+            `https://${config.domains.api}/v3/presence/online/${response.userId}`,
+            { auth: `ApiSecret ${getEnv("API_SECRET")}` }
+        );
+
+        if (presenceResponse?.ok && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+                presence: {
+                    id: ws.userId,
+                    presence: "online"
+                }
+            }));
+        }
+
+        log.ws.info("Client connected:", ws.sessionId);
+
+        connectedClients.set(sessionId, {
+            ws,
+            sessionId,
+            userId: response.userId
+        });
+    } catch (err) {
+        log.ws.error("WS connection setup failed:", err instanceof Error ? err.message : String(err)).save();
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+            ws.close(1011, "Connection setup failed");
+        }
+        return;
+    }
+
+    ws.on("message", (message: WebSocket.RawData) => {
         let data;
 
         try {
@@ -144,9 +138,10 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
 
         log.ws.info(`Received from ${ws.sessionId}:`, data);
 
-        if (data.status === "ready") {
-            ws.send(JSON.stringify({ message: "connected" }));
+        if (!ws.userId) return;
 
+        if (data.status === "ready" && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ message: "connected" }));
             checkIdleTimer(sessionId, ws.userId);
         }
 
@@ -156,44 +151,110 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
     });
 
     ws.on("close", async () => {
-        await wc.callAPI(
-            `https://${config.domains.auth}/disconnect/${ws.sessionId}`,
-            { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-        );
+        const activeSessionId = ws.sessionId || sessionId;
+        const activeUserId = ws.userId;
 
-        await wc.callAPI(
-            `https://${config.domains.api}/v3/presence/offline/${ws.userId}`,
-            { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-        );
+        clearUserPresenceState(activeSessionId, activeUserId);
 
-        ws.send(JSON.stringify({ 
-            presence: {
-                id: ws.userId,
-                presence: "offline",
-                lastActive: DateTime.now().toUTC().toISO()
+        try {
+            if (activeSessionId) {
+                await wc.callAPI(
+                    `https://${config.domains.auth}/disconnect/${activeSessionId}`,
+                    { auth: `ApiSecret ${getEnv("API_SECRET")}` }
+                );
             }
-        }));
-        
-        connectedClients.delete(ws.sessionId);
 
-        log.ws.info("Client disconnected:", ws.sessionId);
+            if (activeUserId) {
+                await wc.callAPI(
+                    `https://${config.domains.api}/v3/presence/offline/${activeUserId}`,
+                    { auth: `ApiSecret ${getEnv("API_SECRET")}` }
+                );
+            }
+        } catch (err) {
+            log.ws.error("WS disconnect cleanup error:", err instanceof Error ? err.message : String(err)).save();
+        }
+
+        if (activeUserId && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+                presence: {
+                    id: activeUserId,
+                    presence: "offline",
+                    lastActive: DateTime.now().toUTC().toISO()
+                }
+            }));
+        }
+
+        log.ws.info("Client disconnected:", activeSessionId);
     });
 
-    ws.on("error", () => {
-        log.ws.error("Client crashed:", ws.sessionId).save();
-        connectedClients.delete(sessionId);
+    ws.on("error", (err) => {
+        log.ws.error("Client crashed:", ws.sessionId || sessionId, err.message).save();
+        clearUserPresenceState(ws.sessionId || sessionId, ws.userId);
     });
 });
 
-/* 
+export interface AttachWebsocketOptions {
+    wss: WebSocketServer;
+    allowedHosts?: string[];
+    allowedPaths?: string[];
+    onReject?: (reason: "host" | "path", req: IncomingMessage, socket: Socket) => void;
+}
+
+function normalizeHost(req: IncomingMessage): string {
+    const forwardedHost = req.headers["x-forwarded-host"];
+    const rawHost = Array.isArray(forwardedHost)
+        ? forwardedHost[0]
+        : forwardedHost || req.headers.host || "";
+
+    return rawHost.split(",")[0].trim().split(":")[0].toLowerCase();
+}
+
+export function attachWebsocket(server: Server, options: AttachWebsocketOptions) {
+    const { wss, allowedHosts, allowedPaths, onReject } = options;
+
+    const hostSet = allowedHosts?.length
+        ? new Set(allowedHosts.map((h) => h.toLowerCase()))
+        : null;
+
+    const pathSet = allowedPaths?.length
+        ? new Set(allowedPaths)
+        : null;
+
+    const handleUpgrade = (req: IncomingMessage, socket: Socket, head: Buffer) => {
+        const host = normalizeHost(req);
+        const pathname = (req.url || "/").split("?")[0];
+
+        if (hostSet && !hostSet.has(host)) {
+            onReject?.("host", req, socket);
+            socket.destroy();
+            return;
+        }
+
+        if (pathSet && !pathSet.has(pathname)) {
+            onReject?.("path", req, socket);
+            socket.destroy();
+            return;
+        }
+
+        wss.handleUpgrade(req, socket, head, (ws) => {
+            wss.emit("connection", ws, req);
+        });
+    };
+
+    server.on("upgrade", handleUpgrade);
+
+    return () => {
+        server.off("upgrade", handleUpgrade);
+    };
+}
+
+/*
 ————————————————————————————————————————————————————————————————
 Scheduled events
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
-// Run everyday at midnight
 cron.schedule("0 0 * * *", () => {
     log.cron.info("Running daily tasks...");
-    
     log.cleanLogs();
 });
