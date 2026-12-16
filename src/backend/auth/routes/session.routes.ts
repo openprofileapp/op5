@@ -5,7 +5,8 @@ import { validateSessionMiddleware } from "../middlewares/validateSession.middle
 import validateSession from "../services/validateSession.service.js";
 import { AdvancedError } from "kage-library";
 import { log } from "../instances.js";
-import { sessionsController } from "../controllers/sessions.controller.js";
+import { sessionsController } from "../controllers/sessions/sessions.controller.js";
+import { terminateSessionController } from "../controllers/sessions/terminateSession.controller.js";
 
 const sessionRoute = Router();
 
@@ -42,5 +43,6 @@ sessionRoute.post("/", async (req: Request, res: Response) => {
 });
 
 sessionRoute.get("/all", sessionsController)
+sessionRoute.get("/terminate/:sessionId", validateSessionMiddleware, terminateSessionController)
 
 export default sessionRoute;
