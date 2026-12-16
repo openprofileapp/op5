@@ -7,6 +7,7 @@ import { SessionActionType } from "../../../_common/types/validSession.type.ts";
 
 export type ClientConfig = {
     isProduction: Config["isProduction"];
+    useCAPTCHA: Config["useCAPTCHA"];
     useNerdFonts: Config["useNerdFonts"];
     maintenance: Config["maintenance"];
     theme: Config["theme"];

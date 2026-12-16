@@ -1,5 +1,5 @@
 export async function verifyCaptcha(token: string) {
-    if (!window.config.isProduction) return true;
+    if (!window.config.useCAPTCHA) return true;
 
     const response = await fetch(
         `https://${window.config.domains.auth}/captcha/verify`,

@@ -23,11 +23,14 @@ QUICK CONFIG
 ———————————————————————————————————————————————————————————————— 
 */
 
-// Disables Vite, unsafe SSL, dev domains, and CAPTCHA
+// Disables Vite, unsafe SSL, dev domains, and shared data
 const isProduction = false;
 
 // Enable nightly mode
 const isNightly = true;
+
+// Enable CAPTCHA
+const useCAPTCHA = false;
 
 // Enable maintenance mode
 const isMaintenance = false;
@@ -143,6 +146,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 export const config = {
     isProduction,
     isNightly,
+    useCAPTCHA,
 
     // https://nerdfonts.com
     useNerdFonts: true,

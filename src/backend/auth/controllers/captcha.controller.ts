@@ -18,7 +18,7 @@ export const captchaController = async (req: Request, res: Response) => {
     try {
         const { token } = req.body;
 
-        if (!config.isProduction) {
+        if (!config.useCAPTCHA) {
             return res.status(200).json({ 
                 ok: true
             });
