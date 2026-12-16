@@ -6,7 +6,7 @@ import Metadata from "../../_common/components/Metadata.js";
 import CharacterCard from "../../_common/components/CharacterCard.js";
 import SkeletonCharacterCard from "../../_common/components/SkeletonCharacterCard.js";
 import { GetPublishedCharacterItemType } from "../../../_common/types/characters/character.type.js";
-import { apiBaseUrl, cdnBaseUrl } from "../../_common/scripts/domains.js";
+import { apiBaseUrl } from "../../_common/scripts/domains.js";
 import { GetUserItemType } from "../../../_common/types/user.type.js";
 import UserCard from "../../_common/components/UserCard.js";
 
