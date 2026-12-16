@@ -42,6 +42,7 @@ export type UserType = {
     type: string;
     flags: string;
     isDeveloper: boolean;
+    redirectToNightly: boolean;
     isSensitive: boolean;
     isMature: boolean;
     visibility: VisibilityType;

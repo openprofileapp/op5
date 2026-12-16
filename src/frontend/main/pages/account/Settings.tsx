@@ -77,6 +77,8 @@ const sections = [
 export default function Settings() {
     const { section } = useParams();
     const navigate = useNavigate();
+    
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { t, ready: isTranslationReady } = useTranslation();
 
     const [activeSection, setActiveSection] = useState(section || sections[0].id);
@@ -93,6 +95,7 @@ export default function Settings() {
     const [allowAdditionalData, setAllowAdditionalData] = useState<boolean>(false);
 
     const [isDeveloper, setIsDeveloper] = useState<boolean>(window.session.user?.isDeveloper ?? false);
+    const [redirectToNightly, setIsRedirectToNightly] = useState<boolean>(window.session.user?.redirectToNightly ?? false);
     const [pushNotifications, setPushNotifications] = useState<boolean>(false);
     const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
@@ -887,6 +890,18 @@ export default function Settings() {
                                         checked={isDeveloper}
                                         onChange={(checked) => {
                                             setIsDeveloper(checked as unknown as boolean);
+
+                                            // Call API
+                                        }}
+                                    />
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <CheckboxInput
+                                        label="Redirect to Nightly"
+                                        checked={redirectToNightly}
+                                        onChange={(checked) => {
+                                            setIsRedirectToNightly(checked as unknown as boolean);
 
                                             // Call API
                                         }}
