@@ -13,6 +13,7 @@ import { apiBaseUrl } from "../../_common/scripts/domains.js";
 
 export default function Browse() {
     const { tag } = useParams();
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { t, ready: isTranslationReady } = useTranslation();
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -158,20 +159,36 @@ export default function Browse() {
                 />
 
                 <div className="flex flex-wrap gap-4">
-
-                    {loading && 
-                        Array.from({ length: 6 }).map((_, index) => (
-                            <SkeletonCharacterCard key={index} />
+                    {loading ? (
+                        Array.from({ length: 24 }).map((_, index) => (
+                            <SkeletonCharacterCard key={`skeleton-initial-${index}`} />
                         ))
-                    }
-
-                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                    {!loading && profiles.map((d: any, index: number) => (
-                        <CharacterCard
-                            key={index}
-                            data={d}
-                        />
-                    ))}
+                    ) : profiles.length > 0 ? (
+                        profiles.map((d, index) => {
+                            const item = d as { id?: string | number };
+                            return (
+                                <CharacterCard
+                                    key={item.id ?? index}
+                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                    // @ts-ignore
+                                    data={d}
+                                />
+                            );
+                        })
+                    ) : (
+                        <div className="flex w-full flex-col items-center justify-center py-16 text-center">
+                            <p className="text-lg font-medium">
+                                No results found for #{tag}
+                            </p>
+                            <p className="mt-1 text-sm text-sub">
+                                Be the first to bring this character to life!
+                            </p>
+                            <button className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium">
+                                {/* DEVELOPER NEEDED: Make this functional */}
+                                Create Character
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 <Pagination 
