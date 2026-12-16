@@ -2,7 +2,7 @@ import { DateTime } from "luxon";
 
 import { config } from "../../../../app.config.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
-import { GetUserItemType, GetUserType } from "../../../_common/types/user.type.js";
+import { GetUserItemType, GetUserType, UserType } from "../../../_common/types/user.type.js";
 import { GetFromType } from "../../../_common/types/getFrom.type.js";
 import { SortByType } from "../../../_common/types/sortBy.type.js";
 import { parseJson } from "../../_common/helpers/parseJson.js";
@@ -62,6 +62,19 @@ export default function getUsersService({
 
     if (getAs && !getAs.includes(".") && !getAs.includes(":")) {
         interests = getInterestsService(getAs);
+    }
+
+    if (isAdult) {
+        const result = db.users.query<UserType>(
+            "SELECT * FROM users WHERE id = ? LIMIT 1",
+            [id]
+        );
+
+        assertDbSuccess(result);
+
+        if (result.rows[0].hideMatureContent) {
+            isAdult = false;
+        }
     }
 
     const userInterestArray = interests?.items || [];

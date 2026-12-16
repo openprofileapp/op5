@@ -10,6 +10,7 @@ import { db } from "../databases/db.js";
 import getInterestsService from "./getInterests.service.js";
 import { InteractionNameType } from "../../../_common/types/interaction.type.js";
 import AssetPermissionsService from "./assetPermissions.service.js";
+import getUsersService from "./getUsers.service.js";
 
 type Props = {
     id?: string;
@@ -50,6 +51,18 @@ export default function getPublishedCharactersService({
 
     if (getAs && !getAs.includes(".") && !getAs.includes(":")) {
         interests = getInterestsService(getAs);
+    }
+
+    if (isAdult) {
+        const activeUser = getUsersService({
+            idOrUsername: getAs,
+            getAs,
+            isAdult: true
+        })
+
+        if (activeUser.items[0].hideMatureContent) {
+            isAdult = false;
+        }
     }
 
     const userInterestArray = interests?.items || [];
