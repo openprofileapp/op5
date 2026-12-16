@@ -96,7 +96,7 @@ db.users.transaction(async q => {
                     ? DateTime.fromSQL(d.founded as string, { zone: "utc" }).toISODate() 
                     : null,
                 d.founded_visibility,
-                d.theme,
+                "dark",
                 d.aura || 0,
                 "flow",
                 d.aura_primary,
