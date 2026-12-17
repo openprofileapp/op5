@@ -33,11 +33,13 @@ import { updateFields } from "../controllers/characters/updates/fields/updateFie
 import { updateValue } from "../controllers/characters/updates/updateValue.controller.js";
 import { getPublishedCharacterDataController } from "../controllers/characters/getPublishedCharacterData.controller.js";
 import { getDraftCharacterDataController } from "../controllers/characters/getDraftCharacterData.controller.js";
+import { getDraftCharactersCount } from "../controllers/characters/getDraftCharactersCount.controller.js";
 
 const characterRoutes = Router();
 
 characterRoutes.get("/", getPublishedCharacters);
 characterRoutes.get("/drafts", getDraftCharacters);
+characterRoutes.get("/count/:userId", getDraftCharactersCount);
 
 characterRoutes.get("/:id/data", getPublishedCharacterDataController);
 characterRoutes.get("/drafts/:id/data", getDraftCharacterDataController);
