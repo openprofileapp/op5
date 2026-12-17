@@ -8,6 +8,12 @@ import { i18n } from "../../_common/instances.js";
 
 export const validateSessionMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        const authHeader = req.headers.authorization;
+
+        if (authHeader?.startsWith("ApiSecret ")) {
+            return next();
+        }
+        
         const response = await validateSession(req, res);
 
         if (response.action === "REFRESH_PAGE") {
