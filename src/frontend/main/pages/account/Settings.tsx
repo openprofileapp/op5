@@ -313,10 +313,41 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="QUICK_ACTIONS_BAR"
                                         checked={quickActionsBar}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setQuickActionsBar(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${apiBaseUrl}/v3/settings/experiments/quickactionsbar`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                window.location.reload();
+
+                                                toast.show(
+                                                    checked ? `Enabled QUICK_ACTIONS_BAR` : `Disabled QUICK_ACTIONS_BAR`,
+                                                    { 
+                                                        type: checked ? "success" : "info",
+                                                        icon: ""
+                                                    }
+                                                );
+                                            } else {
+                                                setQuickActionsBar(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable QUICK_ACTIONS_BAR` : `Failed to enable QUICK_ACTIONS_BAR`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
@@ -331,10 +362,41 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="USE_BRANDFETCH_ICONS"
                                         checked={useBrandfetchIcons}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setUseBrandfetchIcons(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${apiBaseUrl}/v3/settings/experiments/usebrandfetchicons`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                window.location.reload();
+
+                                                toast.show(
+                                                    checked ? `Enabled USE_BRANDFETCH_ICONS` : `Disabled USE_BRANDFETCH_ICONS`,
+                                                    { 
+                                                        type: checked ? "success" : "info",
+                                                        icon: ""
+                                                    }
+                                                );
+                                            } else {
+                                                setUseBrandfetchIcons(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable USE_BRANDFETCH_ICONS` : `Failed to enable USE_BRANDFETCH_ICONS`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
