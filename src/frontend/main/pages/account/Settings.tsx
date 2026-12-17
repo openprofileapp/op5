@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -101,6 +100,7 @@ export default function Settings() {
     const [redirectToNightly, setIsRedirectToNightly] = useState<boolean>(window.session.user?.redirectToNightly ?? false);
     const [hideMatureContent, setHideMatureContent] = useState<boolean>(window.session.user?.hideMatureContent ?? false);
     
+    const [characterCount, setCharacterCount] = useState<number>(0);
     const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
     const [connections, setConnections] = useState<ConnectionType[]>([]);
@@ -152,6 +152,39 @@ export default function Settings() {
     }, [activeSection, section, navigate]);
 
     useEffect(() => {
+        const fetchCharacterCount = async () => {
+            try {
+                const response = await fetch(
+                    `${apiBaseUrl}/v3/characters/count/${window.session.userId}`,
+                    { credentials: "include" }
+                );
+
+                const data: { count: number } = await response.json();
+
+                if (!response.ok) {
+                    toast.show("Failed to get character count", {
+                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                        // @ts-ignore
+                        subtext: `${data.id || ""}${data.id ? ": " : ""}${data?.message}`,
+                        type: "error"
+                    });
+
+                    return;
+                }
+
+                setCharacterCount(data.count)
+            } catch (error) {
+                toast.show("Failed to get character count", {
+                    subtext: String(error),
+                    type: "error"
+                });
+            }
+        };
+
+        fetchCharacterCount();
+    }, []);
+
+    useEffect(() => {
         const fetchAccountData = async () => {
             try {
                 const response = await fetch(
@@ -162,7 +195,7 @@ export default function Settings() {
                 const data: UserAccountType = await response.json();
 
                 if (!response.ok) {
-                    toast.show("Failed to get moderation history", {
+                    toast.show("Failed to get account data", {
                         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                         // @ts-ignore
                         subtext: `${data.id || ""}${data.id ? ": " : ""}${data?.message}`,
@@ -180,7 +213,7 @@ export default function Settings() {
                 // @ts-ignore
                 setConnections(data?.connections);
             } catch (error) {
-                toast.show("Failed to get moderation history", {
+                toast.show("Failed to get account data", {
                     subtext: String(error),
                     type: "error"
                 });
@@ -1331,13 +1364,13 @@ export default function Settings() {
 
                                 <button 
                                     className="btn btn-accent"
-                                    disabled={true}
+                                    disabled={characterCount !== 0}
                                 >
                                     Delete Account
                                 </button>
 
                                 <span className="text-sub text-sm">
-                                    You must own 0 characters to delete your account. You currently own <span className="text-base-content font-medium">6</span>.
+                                    You must own 0 characters to delete your account. You currently own <span className="text-base-content font-medium">{characterCount}</span>.
                                 </span>
                             </div>
                         )}
