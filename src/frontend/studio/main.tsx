@@ -46,6 +46,7 @@ import Block from "./pages/Block.js"
 import Unavailable from "../_common/pages/Unavailable.js"
 import NotFound from "../_common/pages/NotFound.js"
 import Maintenance from "../_common/pages/Maintenance.js"
+import { syncVersionLocation } from "../_common/scripts/syncVersionLocation.js"
 
 // eslint-disable-next-line react-refresh/only-export-components
 function RootLayout() {
@@ -66,6 +67,8 @@ async function bootstrap() {
             const data = await response.json()
 
             window.session.user = data?.items?.[0];
+
+            syncVersionLocation(window.session.user?.redirectToNightly as boolean);
 
             setupWebPushNotifications();
         }

@@ -38,6 +38,7 @@ import Maintenance from "../_common/pages/Maintenance.js"
 
 import Article from "./pages/Article.js"
 import Index from "./pages/Index.js"
+import { syncVersionLocation } from "../_common/scripts/syncVersionLocation.js"
 
 async function bootstrap() {
     if (!window.config.maintenance.isEnabled) {
@@ -53,6 +54,8 @@ async function bootstrap() {
             const data = await response.json()
 
             window.session.user = data?.items?.[0];
+
+            syncVersionLocation(window.session.user?.redirectToNightly as boolean);
         }
 
         if (!cookie.get("theme")) {

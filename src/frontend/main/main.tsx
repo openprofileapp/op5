@@ -52,6 +52,7 @@ import { InviteType } from "../../_common/types/invite.type.js"
 import { GetSubscriptionType } from "../../_common/types/subscription.type.js"
 import { formatShortRelative } from "../_common/scripts/time.js"
 import Settings from "./pages/account/Settings.js"
+import { syncVersionLocation } from "../_common/scripts/syncVersionLocation.js"
 
 const markdownRoutes = [
     {
@@ -200,6 +201,8 @@ async function bootstrap() {
             const data = await response.json()
 
             window.session.user = data?.items?.[0];
+
+            syncVersionLocation(window.session.user?.redirectToNightly as boolean);
 
             setupWebPushNotifications();
         }
