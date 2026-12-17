@@ -14,7 +14,7 @@ export const suspendAccountController = async (req: Request, res: Response) => {
 
         await assertApiSecret(req);
 
-        const result = db.accounts.query(
+        const userResult = db.accounts.query(
             `
                 UPDATE users
                 SET isSuspended = ?
@@ -26,7 +26,21 @@ export const suspendAccountController = async (req: Request, res: Response) => {
             ]
         );
 
-        assertDbSuccess(result);
+        assertDbSuccess(userResult);
+
+        const emailResult = db.accounts.query(
+            `
+                UPDATE emails
+                SET isSuspended = ?
+                WHERE userId = ?
+            `,
+            [
+                1,
+                userId
+            ]
+        );
+
+        assertDbSuccess(emailResult);
 
         return res.status(200).json({
             ok: true
