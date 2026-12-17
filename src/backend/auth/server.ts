@@ -87,7 +87,8 @@ router.use(
 );
 
 router.use(
-    "/settings", 
+    "/settings",
+    validateSessionMiddleware,
     rateLimitMiddleware(240), 
     settingsRoute
 );
