@@ -23,6 +23,7 @@ import { db } from "./databases/db.js";
 import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
 import { log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
+import connectionRoutes from "./routes/connection.routes.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -93,6 +94,12 @@ router.use(
     settingsRoute
 );
 
+router.use(
+    "/connection",
+    validateSessionMiddleware,
+    rateLimitMiddleware(240), 
+    connectionRoutes
+);
 
 /* 
 ————————————————————————————————————————————————————————————————
