@@ -43,7 +43,6 @@ export type UserType = {
     flags: string;
     isDeveloper: boolean;
     redirectToNightly: boolean;
-    hasPushNotifications: boolean;
     hideMatureContent: boolean;
     isSensitive: boolean;
     isMature: boolean;
