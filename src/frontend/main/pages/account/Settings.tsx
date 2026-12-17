@@ -17,6 +17,7 @@ import MarkdownRenderer from "../../../_common/components/markdown/Renderer.js";
 import { showCaptcha } from "../../../_common/scripts/captchaService.js";
 import { loginWithGoogle, loginWithMicrosoft, loginWithX, loginWithDiscord, loginWithGitHub } from "../../../_common/scripts/oauth2.js";
 import { UserAccountType } from "../../../../_common/types/userAccount.type.js";
+import { ConnectionType } from "../../../../backend/auth/types/connection.type.js";
 
 const sections = [
     {
@@ -102,6 +103,14 @@ export default function Settings() {
     
     const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
+    const [connections, setConnections] = useState<ConnectionType[]>([]);
+
+    const googleConnection = connections?.find((connection) => connection.connectionName === "GOOGLE");
+    const microsoftConnection = connections?.find((connection) => connection.connectionName === "MICROSOFT");
+    const xConnection = connections?.find((connection) => connection.connectionName === "X");
+    const discordConnection = connections?.find((connection) => connection.connectionName === "DISCORD");
+    const githubConnection = connections?.find((connection) => connection.connectionName === "GITHUB");
+
     const groupedSections = sections.reduce<
         Record<string, typeof sections>
     >((groups, section) => {
@@ -167,6 +176,9 @@ export default function Settings() {
                 setAllowAdditionalData(data?.allowAdditionalData as boolean);
                 setAllowPersonalizedAds(data?.allowPersonalizedAds as boolean);
                 setAllowPersonalizedFeed(data?.allowPersonalizedFeed as boolean);
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-ignore
+                setConnections(data?.connections);
             } catch (error) {
                 toast.show("Failed to get moderation history", {
                     subtext: String(error),
@@ -877,29 +889,36 @@ export default function Settings() {
                                         className="btn flex-1 bg-white text-black border-white tooltip tooltip-top" 
                                         onClick={async () => {
                                             try {
-                                                setLoading("google");
-                                                (document.getElementById("login") as HTMLDialogElement)?.close();
-                                                const { token } = await showCaptcha();
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                if (connections.length <= 1 && Boolean(googleConnection)) {
+                                                    return toast.show("You need to have at least one active connection to access your account", { type: "error" });
+                                                }
 
-                                                const response = await loginWithGoogle(token);
+                                                setLoading("google");
+                                                const { token } = await showCaptcha();
+
+                                                const response = await loginWithGoogle(token, true, Boolean(googleConnection));
                                                 if (!response?.ok) throw new Error();
                                             } catch {
                                                 setLoading(null);
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
                                                 toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
                                             }
                                         }}
                                     >
-                                        <div className={`absolute left-2 ${loading === "google" ? "loading" : ""}`}>
-                                            <svg className={`${loading === "google" ? "hidden" : ""}`} height="30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g><path d="m0 0H512V512H0" fill="#fff"></path><path fill="#34a853" d="M153 292c30 82 118 95 171 60h62v48A192 192 0 0190 341"></path><path fill="#4285f4" d="m386 400a140 175 0 0053-179H260v74h102q-7 37-38 57"></path><path fill="#fbbc02" d="m90 341a208 200 0 010-171l63 49q-12 37 0 73"></path><path fill="#ea4335" d="m153 219c22-69 116-109 179-50l55-54c-78-75-230-72-297 55"></path></g></svg>
+                                        <div className="absolute left-2">
+                                            <svg height="30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g><path d="m0 0H512V512H0" fill="#fff"></path><path fill="#34a853" d="M153 292c30 82 118 95 171 60h62v48A192 192 0 0190 341"></path><path fill="#4285f4" d="m386 400a140 175 0 0053-179H260v74h102q-7 37-38 57"></path><path fill="#fbbc02" d="m90 341a208 200 0 010-171l63 49q-12 37 0 73"></path><path fill="#ea4335" d="m153 219c22-69 116-109 179-50l55-54c-78-75-230-72-297 55"></path></g></svg>
                                         </div>
 
-                                        Disconnect Google
-
-                                        <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "apple" ? "loading" : ""}`}>
-                                            
-                                        </div>
+                                        {googleConnection ? (
+                                            <>
+                                                <span>Disconnect Google ({googleConnection.connectionText})</span>
+                                                
+                                                <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "google" ? "loading" : ""}`}>
+                                                    
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span>Connect Google</span>
+                                        )}
                                     </button>
 
                                     {/* Microsoft */}
@@ -907,25 +926,36 @@ export default function Settings() {
                                         className="btn flex-1 bg-white text-black border-white tooltip tooltip-top" 
                                         onClick={async () => {
                                             try {
-                                                setLoading("microsoft");
-                                                (document.getElementById("login") as HTMLDialogElement)?.close();
-                                                const { token } = await showCaptcha();
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                if (connections.length <= 1 && Boolean(microsoftConnection)) {
+                                                    return toast.show("You need to have at least one active connection to access your account", { type: "error" });
+                                                }
 
-                                                const response = await loginWithMicrosoft(token);
+                                                setLoading("microsoft");
+                                                const { token } = await showCaptcha();
+
+                                                const response = await loginWithMicrosoft(token, true, Boolean(microsoftConnection));
                                                 if (!response?.ok) throw new Error();
                                             } catch {
                                                 setLoading(null);
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
                                                 toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
                                             }
                                         }}
                                     >
-                                        <div className={`absolute left-2 ${loading === "microsoft" ? "loading" : ""}`}>
-                                            {loading === "microsoft" ? (<></>) : (<svg height="30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M96 96H247V247H96" fill="#f24f23"></path><path d="M265 96V247H416V96" fill="#7eba03"></path><path d="M96 265H247V416H96" fill="#3ca4ef"></path><path d="M265 265H416V416H265" fill="#f9ba00"></path></svg>)}
+                                        <div className="absolute left-2">
+                                            <svg height="30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M96 96H247V247H96" fill="#f24f23"></path><path d="M265 96V247H416V96" fill="#7eba03"></path><path d="M96 265H247V416H96" fill="#3ca4ef"></path><path d="M265 265H416V416H265" fill="#f9ba00"></path></svg>
                                         </div>
 
-                                        Connect Microsoft
+                                        {microsoftConnection ? (
+                                            <>
+                                                <span>Disconnect Microsoft ({microsoftConnection.connectionText})</span>
+                                                
+                                                <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "microsoft" ? "loading" : ""}`}>
+                                                    
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span>Connect Microsoft</span>
+                                        )}
                                     </button>
 
                                     {/* Apple */}
@@ -935,7 +965,7 @@ export default function Settings() {
                                             setLoading("apple");
                                         }}
                                     >
-                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "apple" ? "loading" : ""}`}>
+                                        <div className="absolute left-3 text-2xl font-nerdfont">
                                             
                                         </div>
 
@@ -947,25 +977,36 @@ export default function Settings() {
                                         className="btn flex-1 bg-base-100 text-white border-[var(--color-base-300)] tooltip tooltip-top" 
                                         onClick={async () => {
                                             try {
-                                                setLoading("x");
-                                                (document.getElementById("login") as HTMLDialogElement)?.close();
-                                                const { token } = await showCaptcha();
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                if (connections.length <= 1 && Boolean(xConnection)) {
+                                                    return toast.show("You need to have at least one active connection to access your account", { type: "error" });
+                                                }
 
-                                                const response = await loginWithX(token);
+                                                setLoading("x");
+                                                const { token } = await showCaptcha();
+
+                                                const response = await loginWithX(token, true, Boolean(xConnection));
                                                 if (!response?.ok) throw new Error();
                                             } catch {
                                                 setLoading(null);
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
                                                 toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
                                             }
                                         }}
                                     >
-                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "x" ? "loading" : ""}`}>
+                                        <div className="absolute left-3 text-2xl font-nerdfont">
                                             
                                         </div>
 
-                                        Connect X
+                                        {xConnection ? (
+                                            <>
+                                                <span>Disconnect X ({xConnection.connectionText})</span>
+                                                
+                                                <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "x" ? "loading" : ""}`}>
+                                                    
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span>Connect X</span>
+                                        )}
                                     </button>
 
                                     {/* Facebook */}
@@ -975,7 +1016,7 @@ export default function Settings() {
                                             setLoading("facebook");
                                         }}
                                     >
-                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "facebook" ? "loading" : ""}`}>
+                                        <div className="absolute left-3 text-2xl font-nerdfont">
                                             
                                         </div>
 
@@ -989,7 +1030,7 @@ export default function Settings() {
                                             setLoading("reddit");
                                         }}
                                     >
-                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "reddit" ? "loading" : ""}`}>
+                                        <div className="absolute left-3 text-2xl font-nerdfont">
                                             
                                         </div>
 
@@ -1001,29 +1042,36 @@ export default function Settings() {
                                         className="btn flex-1 bg-[#5865F2] text-white border-[#5865F2] tooltip tooltip-top"
                                         onClick={async () => {
                                             try {
-                                                setLoading("discord");
-                                                (document.getElementById("login") as HTMLDialogElement)?.close();
-                                                const { token } = await showCaptcha();
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                if (connections.length <= 1 && Boolean(discordConnection)) {
+                                                    return toast.show("You need to have at least one active connection to access your account", { type: "error" });
+                                                }
 
-                                                const response = await loginWithDiscord(token);
+                                                setLoading("discord");
+                                                const { token } = await showCaptcha();
+
+                                                const response = await loginWithDiscord(token, true, Boolean(discordConnection));
                                                 if (!response?.ok) throw new Error();
                                             } catch {
                                                 setLoading(null);
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
                                                 toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
                                             }
                                         }}
                                     >
-                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "discord" ? "loading" : ""}`}>
+                                        <div className="absolute left-3 text-2xl font-nerdfont">
                                             
                                         </div>
 
-                                        Disconnect Discord
-
-                                        <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "apple" ? "loading" : ""}`}>
-                                            
-                                        </div>
+                                        {discordConnection ? (
+                                            <>
+                                                <span>Disconnect Discord ({discordConnection.connectionText})</span>
+                                                
+                                                <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "discord" ? "loading" : ""}`}>
+                                                    
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span>Connect Discord</span>
+                                        )}
                                     </button>
                                     
                                     {/* Bluesky */}
@@ -1033,7 +1081,7 @@ export default function Settings() {
                                             setLoading("bluesky");
                                         }}
                                     >
-                                        <div className={`absolute left-2 ${loading === "bluesky" ? "loading" : ""}`}>
+                                        <div className="absolute left-2">
                                             <svg height="24" fill="#ffffff" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg>
                                         </div>
 
@@ -1045,25 +1093,36 @@ export default function Settings() {
                                         className="btn flex-1 bg-[#6e5494] text-white border-[#6e5494] tooltip tooltip-top" 
                                         onClick={async () => {
                                             try {
-                                                setLoading("github");
-                                                (document.getElementById("login") as HTMLDialogElement)?.close();
-                                                const { token } = await showCaptcha();
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
+                                                if (connections.length <= 1 && Boolean(githubConnection)) {
+                                                    return toast.show("You need to have at least one active connection to access your account", { type: "error" });
+                                                }
 
-                                                const response = await loginWithGitHub(token);
+                                                setLoading("github");
+                                                const { token } = await showCaptcha();
+
+                                                const response = await loginWithGitHub(token, true, Boolean(githubConnection));
                                                 if (!response?.ok) throw new Error();
                                             } catch {
                                                 setLoading(null);
-                                                (document.getElementById("login") as HTMLDialogElement)?.show();
                                                 toast.show("CAPTCHA failed! Please try again.", { icon: "󰚩", type: "error" });
                                             }
                                         }}
                                     >
-                                        <div className={`absolute left-3 text-2xl font-nerdfont ${loading === "github" ? "loading" : ""}`}>
+                                        <div className="absolute left-3 text-2xl font-nerdfont">
                                             󰊤
                                         </div>
 
-                                        Connect GitHub
+                                        {githubConnection ? (
+                                            <>
+                                                <span>Disconnect GitHub ({githubConnection.connectionText})</span>
+                                                
+                                                <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "github" ? "loading" : ""}`}>
+                                                    
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span>Connect GitHub</span>
+                                        )}
                                     </button>
                                 </div>
                             </div>
