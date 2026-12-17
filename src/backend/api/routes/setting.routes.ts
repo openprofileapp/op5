@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { pushController } from "../controllers/settings/push.controller.js";
+import { pushController } from "../../auth/controllers/settings/push.controller.js";
 import { devController } from "../controllers/settings/dev.controller.js";
 import { nightlyController } from "../controllers/settings/nightly.controller.js";
 import { matureController } from "../controllers/settings/mature.controller.js";

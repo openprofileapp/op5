@@ -16,9 +16,9 @@ export const pushController = async (req: Request, res: Response) => {
         await assertBearer(req);
         assertAccount(req.session);
 
-        const result = db.users.query(
+        const result = db.accounts.query(
             `UPDATE users
-            SET hasPushNotifications = ?
+            SET arePushNotificationsEnabled = ?
             WHERE id = ?`,
             [
                 checked ? 1 : 0,

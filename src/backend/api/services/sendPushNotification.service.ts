@@ -8,11 +8,12 @@ import { db } from "../databases/db.js";
 import { config } from "../../../../app.config.js";
 import { WebPushType } from "../types/webpush.type.js";
 import { i18n } from "../../_common/instances.js";
-import { log } from "../instances.js";
+import { log, wc } from "../instances.js";
 import getEnv from "../../../_common/helpers/getEnv.js";
 import createNotificationBody from "../../../_common/helpers/createNotificationBody.js";
 import whatIs from "./whatIs.service.js";
 import { UserType } from "../../../_common/types/user.type.js";
+import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 
 webPush.setVapidDetails(
     `https://${config.domains.main}`,
@@ -59,11 +60,18 @@ export default async function sendPushNotificationService(
 
     assertDbSuccess(userResult);
 
+    const data = await wc.callAPI<UserAccountType>(
+        `https://${config.domains.auth}/settings/${userId}`,
+        {
+            auth: `ApiSecret ${getEnv("API_SECRET")}`,
+        }
+    );
+
     if (
         userResult.rowCount > 0 
         && (
             userResult.rows[0].presence === "dnd"
-            || !userResult.rows[0].hasPushNotifications
+            || !data?.arePushNotificationsEnabled
         )
     ) {
         return;
@@ -89,7 +97,7 @@ export default async function sendPushNotificationService(
 
     if (body.includes("{") || body.includes("}")) {
         if (sourceId) {
-            source = whatIs(sourceId);
+            source = await whatIs(sourceId);
             assertNotNull(source);
             formattedBody = formattedBody.replace(
                 "{SOURCE}", 
@@ -98,7 +106,7 @@ export default async function sendPushNotificationService(
         }
 
         if (targetId) {
-            target = whatIs(targetId);
+            target = await whatIs(targetId);
             assertNotNull(target);
             formattedBody = formattedBody.replace(
                 "{TARGET}", 
@@ -107,7 +115,7 @@ export default async function sendPushNotificationService(
         }
 
         if (collectionId) {
-            collection = whatIs(collectionId);
+            collection = await whatIs(collectionId);
             assertNotNull(collection);
             formattedBody = formattedBody.replace(
                 "{COLLECTION}", 
