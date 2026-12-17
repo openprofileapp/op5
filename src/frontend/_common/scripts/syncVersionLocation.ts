@@ -1,4 +1,6 @@
 export function syncVersionLocation(redirectToNightly: boolean): void {
+    if (!window.config.isProduction) return;
+
     const { protocol, hostname, pathname, search, hash } = window.location;
     const parts = hostname.split(".");
 
