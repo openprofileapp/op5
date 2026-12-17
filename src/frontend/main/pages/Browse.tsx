@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import Metadata from "../../_common/components/Metadata.js";
 import CharacterCard from "../../_common/components/CharacterCard.js";
 import SkeletonCharacterCard from "../../_common/components/SkeletonCharacterCard.js";
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Pagination } from "../../_common/components/Pagination.js";
 import { TypeableDropdownInput } from "../../_common/components/TypeableDropdownInput.js";
 import { apiBaseUrl } from "../../_common/scripts/domains.js";
@@ -17,10 +17,12 @@ export default function Browse() {
     const { t, ready: isTranslationReady } = useTranslation();
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
+
+    const parsedPage = parseInt(searchParams.get("page") || "1", 10);
+    const currentPage = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
+    const sortBy = searchParams.get("sortBy") || "recommended";
+
     const [profiles, setProfiles] = useState<unknown[]>([]);
-    const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get("page") || "1"));
-    const [sortBy, setSortBy] = useState(searchParams.get("sortBy") || "recommended");
-    const [nextOffset, setNextOffset] = useState<number | null>(null);
     const [count, setCount] = useState(0);
     const [loading, setLoading] = useState(true);
 
@@ -30,7 +32,7 @@ export default function Browse() {
     const isOnBrowsePage = location.pathname === "/browse";
     const isOnTagPage = location.pathname.startsWith("/browse/");
 
-    let endpoint: string = "";
+    let endpoint = "";
     if (isOnPopularPage) {
         endpoint = "/popular";
     } else if (isOnTrendingPage) {
@@ -41,27 +43,10 @@ export default function Browse() {
         endpoint = `/tag/${tag}`;
     }
 
-    useEffect(() => {
-        const pageParam = parseInt(searchParams.get("page") || "1");
-        const sortParam = searchParams.get("sortBy") || "recommended";
-
-        if (pageParam !== currentPage) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setCurrentPage(pageParam);
-            setNextOffset(null);
-        }
-        if (sortParam !== sortBy) {
-            setSortBy(sortParam);
-            setNextOffset(null);
-        }
-    }, [currentPage, searchParams, sortBy]);
-
     const handlePageChange = (page: number) => {
-        setCurrentPage(page);
-        setNextOffset(null);
         setSearchParams((prev) => {
             const params = new URLSearchParams(prev);
-            if (page === 1) {
+            if (page <= 1) {
                 params.delete("page");
             } else {
                 params.set("page", page.toString());
@@ -71,9 +56,6 @@ export default function Browse() {
     };
 
     const handleSortChange = (newSortBy: string) => {
-        setSortBy(newSortBy);
-        setCurrentPage(1);
-        setNextOffset(null);
         setSearchParams((prev) => {
             const params = new URLSearchParams(prev);
             params.set("sortBy", newSortBy);
@@ -83,41 +65,45 @@ export default function Browse() {
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setLoading(true);
+        const controller = new AbortController();
 
         const fetchProfiles = async () => {
+            setLoading(true);
             try {
-                const offset = nextOffset !== null ? `&offset=${nextOffset}` : "";
                 const res = await fetch(
-                    `${apiBaseUrl}/v3/characters${endpoint}?ref=browse&sortBy=${sortBy}&page=${currentPage}${offset}&includeMedia=true&includeChangelogs=true`, 
-                    { credentials: "include" }
+                    `${apiBaseUrl}/v3/characters${endpoint}?ref=browse&sortBy=${sortBy}&page=${currentPage}&includeMedia=true&includeChangelogs=true`,
+                    {
+                        credentials: "include",
+                        signal: controller.signal,
+                    }
                 );
                 const data = await res.json();
 
-                setProfiles(data.items || []);
-                setCount(data.pages || 0);
-                if (data.nextOffset !== undefined) {
-                    setNextOffset(data.nextOffset);
+                if (!controller.signal.aborted) {
+                    setProfiles(data.items || []);
+                    setCount(data.pages || 0);
                 }
             } catch (err) {
-                console.error(err);
+                if ((err as Error).name !== "AbortError") {
+                    console.error(err);
+                }
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchProfiles();
-    }, [location.pathname, currentPage, tag, endpoint, sortBy, nextOffset]);
+
+        return () => controller.abort();
+    }, [endpoint, sortBy, currentPage]);
 
     if (!isTranslationReady) return null;
-    
+
     return (
-        <>  
-            <Metadata
-                title="Search"
-                allowIndex={false}
-            />
+        <>
+            <Metadata title="Search" allowIndex={false} />
 
             <div className="px-4 py-4 md:px-14">
                 <div className="px-0 flex flex-row gap-3">
@@ -125,7 +111,7 @@ export default function Browse() {
                         {isOnPopularPage ? "Popular (Top 30)" : ""}
                         {isOnRecentPage ? "New & Updated (Last 30 Days)" : ""}
                         {isOnTrendingPage ? "Trending (Top 30)" : ""}
-                        {isOnBrowsePage ? `Browsing All` : ""}
+                        {isOnBrowsePage ? "Browsing All" : ""}
                         {isOnTagPage ? `Browsing #${tag}` : ""}
                     </div>
 
@@ -142,7 +128,7 @@ export default function Browse() {
                                     { id: "newest", name: "Newest First" },
                                     { id: "oldest", name: "Oldest First" },
                                     { id: "nameAsc", name: "Name (A-Z)" },
-                                    { id: "nameDesc", name: "Name (Z-A)" }
+                                    { id: "nameDesc", name: "Name (Z-A)" },
                                 ]}
                                 placeholder="Filter Results"
                                 typeable={false}
@@ -152,10 +138,10 @@ export default function Browse() {
                     )}
                 </div>
 
-                <Pagination 
-                    pageCount={count} 
+                <Pagination
+                    pageCount={count}
                     currentPage={currentPage}
-                    onPageChange={(page) => handlePageChange(page)}
+                    onPageChange={handlePageChange}
                 />
 
                 <div className="flex flex-wrap gap-4">
@@ -191,10 +177,10 @@ export default function Browse() {
                     )}
                 </div>
 
-                <Pagination 
-                    pageCount={count} 
+                <Pagination
+                    pageCount={count}
                     currentPage={currentPage}
-                    onPageChange={(page) => handlePageChange(page)}
+                    onPageChange={handlePageChange}
                 />
             </div>
         </>
