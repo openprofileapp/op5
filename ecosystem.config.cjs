@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "main",
+      name: "a-main",
       script: "./dist/src/backend/main/server.js",
       interpreter: "node",
       autorestart: true,
@@ -11,7 +11,7 @@ module.exports = {
       }
     },
     {
-      name: "discord_client",
+      name: "b-discord_client",
       script: "./dist/src/integrations/discord/client.js",
       interpreter: "node",
       autorestart: true,

@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "main",
+      name: "a-main",
       script: "./src/backend/main/server.ts",
       interpreter: "node",
       node_args: "--import tsx",
@@ -20,7 +20,7 @@ module.exports = {
       }
     },
     {
-      name: "discord_client",
+      name: "b-discord_client",
       script: "./src/integrations/discord/client.ts",
       interpreter: "node",
       node_args: "--import tsx",
