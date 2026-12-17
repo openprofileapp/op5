@@ -28,6 +28,7 @@ type Props = {
     includeChangelogs?: boolean;
     internalPermissionsBypass?: boolean;
     isAdult?: boolean;
+    allowPersonalizedFeed?: boolean;
 };
 
 export default function getPublishedCharactersService({
@@ -45,12 +46,15 @@ export default function getPublishedCharactersService({
     includeMedia = false,
     includeChangelogs = false,
     internalPermissionsBypass = false,
-    isAdult = false
+    isAdult = false,
+    allowPersonalizedFeed = false
 }: Props): GetPublishedCharacterType {    
     let interests;
 
     if (getAs && !getAs.includes(".") && !getAs.includes(":")) {
-        interests = getInterestsService(getAs);
+        if (allowPersonalizedFeed) {
+            interests = getInterestsService(getAs);
+        }
     }
 
     if (isAdult) {

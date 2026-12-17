@@ -28,6 +28,7 @@ type Props = {
     includeLinks?: boolean;
     internalPermissionsBypass?: boolean;
     isAdult?: boolean;
+    allowPersonalizedFeed?: boolean;
 };
 
 export default function getUsersService({
@@ -43,7 +44,8 @@ export default function getUsersService({
     includeInteractionItems = false,
     includeLinks = false,
     internalPermissionsBypass = false,
-    isAdult = false
+    isAdult = false,
+    allowPersonalizedFeed = false
 }: Props): GetUserType {    
     let interests;
 
@@ -61,7 +63,9 @@ export default function getUsersService({
     }
 
     if (getAs && !getAs.includes(".") && !getAs.includes(":")) {
-        interests = getInterestsService(getAs);
+        if (allowPersonalizedFeed) {
+            interests = getInterestsService(getAs);
+        }
     }
 
     if (isAdult) {

@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import { AdvancedError } from "kage-library";
 
-import { log } from "../../instances.js";
+import { log, wc } from "../../instances.js";
 import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { config } from "../../../../../app.config.js";
@@ -10,6 +10,8 @@ import getPublishedCharactersService from "../../services/getPublishedCharacters
 import { SortByType } from "../../../../_common/types/sortBy.type.js";
 import { GetFromType } from "../../../../_common/types/getFrom.type.js";
 import { i18n } from "../../../_common/instances.js";
+import { UserAccountType } from "../../../../_common/types/userAccount.type.js";
+import getEnv from "../../../../_common/helpers/getEnv.js";
 
 export const getPublishedCharacters = async (req: Request, res: Response) => {
     try {
@@ -33,6 +35,13 @@ export const getPublishedCharacters = async (req: Request, res: Response) => {
             Number(limit) - 
             Number(limit);
 
+        const data = await wc.callAPI<UserAccountType>(
+            `https://${config.domains.auth}/settings/${req.session?.userId}`,
+            {
+                auth: `ApiSecret ${getEnv("API_SECRET")}`,
+            }
+        );
+
         const characters = getPublishedCharactersService({
             id: id as string, 
             ownerId: owner as string, 
@@ -45,7 +54,8 @@ export const getPublishedCharacters = async (req: Request, res: Response) => {
             delegatedAccounts: req.session?.delegatedAccounts,
             includeMedia: includeMedia === "true" ? true : false,
             includeChangelogs: includeChangelogs === "true" ? true : false,
-            isAdult: req.session.isAdult
+            isAdult: req.session.isAdult,
+            allowPersonalizedFeed: data.allowPersonalizedFeed
         })
 
         res.status(200).json({

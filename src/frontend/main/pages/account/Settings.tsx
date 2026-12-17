@@ -16,6 +16,7 @@ import getModerationReason from "../../../../_common/helpers/getModerationReason
 import MarkdownRenderer from "../../../_common/components/markdown/Renderer.js";
 import { showCaptcha } from "../../../_common/scripts/captchaService.js";
 import { loginWithGoogle, loginWithMicrosoft, loginWithX, loginWithDiscord, loginWithGitHub } from "../../../_common/scripts/oauth2.js";
+import { UserAccountType } from "../../../../_common/types/userAccount.type.js";
 
 const sections = [
     {
@@ -93,11 +94,12 @@ export default function Settings() {
     const [allowPersonalizedFeed, setAllowPersonalizedFeed] = useState<boolean>(false);
     const [allowPersonalizedAds, setAllowPersonalizedAds] = useState<boolean>(false);
     const [allowAdditionalData, setAllowAdditionalData] = useState<boolean>(false);
+    const [arePushNotificationsEnabled, setArePushNotificationsEnabled] = useState<boolean>(false);
 
     const [isDeveloper, setIsDeveloper] = useState<boolean>(window.session.user?.isDeveloper ?? false);
     const [redirectToNightly, setIsRedirectToNightly] = useState<boolean>(window.session.user?.redirectToNightly ?? false);
     const [hideMatureContent, setHideMatureContent] = useState<boolean>(window.session.user?.hideMatureContent ?? false);
-    const [hasPushNotifications, setHasPushNotifications] = useState<boolean>(window.session.user?.hasPushNotifications ?? false);
+    
     const [deleteAllData, setDeleteAllData] = useState<boolean>(false);
 
     const groupedSections = sections.reduce<
@@ -139,6 +141,42 @@ export default function Settings() {
             navigate(`/account/settings/${activeSection}`, { replace: true });
         }
     }, [activeSection, section, navigate]);
+
+    useEffect(() => {
+        const fetchAccountData = async () => {
+            try {
+                const response = await fetch(
+                    `${authBaseUrl}/settings/${window.session.userId}`,
+                    { credentials: "include" }
+                );
+
+                const data: UserAccountType = await response.json();
+
+                if (!response.ok) {
+                    toast.show("Failed to get moderation history", {
+                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                        // @ts-ignore
+                        subtext: `${data.id || ""}${data.id ? ": " : ""}${data?.message}`,
+                        type: "error"
+                    });
+
+                    return;
+                }
+
+                setArePushNotificationsEnabled(data?.arePushNotificationsEnabled as boolean);
+                setAllowAdditionalData(data?.allowAdditionalData as boolean);
+                setAllowPersonalizedAds(data?.allowPersonalizedAds as boolean);
+                setAllowPersonalizedFeed(data?.allowPersonalizedFeed as boolean);
+            } catch (error) {
+                toast.show("Failed to get moderation history", {
+                    subtext: String(error),
+                    type: "error"
+                });
+            }
+        };
+
+        fetchAccountData();
+    }, []);
 
     useEffect(() => {
         const fetchSessions = async () => {
@@ -686,10 +724,38 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="Allow OpenProfile to personalize my feed based on my interests and activity."
                                         checked={allowPersonalizedFeed}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setAllowPersonalizedFeed(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${authBaseUrl}/settings/data/feed`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                toast.show(
+                                                    checked ? `You will now get personalized feed` : `You will no longer get personalized feed`,
+                                                    { 
+                                                        type: checked ? "success" : "info"
+                                                    }
+                                                );
+                                            } else {
+                                                setAllowPersonalizedFeed(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable personalized feed` : `Failed to enable personalized feed`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
@@ -698,10 +764,38 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="Allow OpenProfile to personalize the ads and promotions I see based on my interests and activity."
                                         checked={allowPersonalizedAds}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setAllowPersonalizedAds(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${authBaseUrl}/settings/data/ads`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                toast.show(
+                                                    checked ? `You will now get personalized ads` : `You will no longer get personalized ads`,
+                                                    { 
+                                                        type: checked ? "success" : "info"
+                                                    }
+                                                );
+                                            } else {
+                                                setAllowPersonalizedAds(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable personalized ads` : `Failed to enable personalized ads`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
@@ -715,10 +809,38 @@ export default function Settings() {
                                     <CheckboxInput
                                         label="Allow OpenProfile to collect and analyze anonymous usage data, such as navigation patterns and time spent interacting with pages. This helps us understand how people use our services, identify areas for improvement, and create a better user experience."
                                         checked={allowAdditionalData}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setAllowAdditionalData(checked as unknown as boolean);
 
-                                            // Call API
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const response: any = await fetch(
+                                                `${authBaseUrl}/settings/data/additional`, 
+                                                { 
+                                                    credentials: "include", 
+                                                    method: "POST", 
+                                                    headers: {"Content-Type": "application/json"}, 
+                                                    body: JSON.stringify({ checked })
+                                                }
+                                            );
+
+                                            if (response.ok) {
+                                                toast.show(
+                                                    checked ? `Thank you for allowing us to collect additional data` : `We will no longer collect additional data`,
+                                                    { 
+                                                        type: checked ? "success" : "info"
+                                                    }
+                                                );
+                                            } else {
+                                                setAllowAdditionalData(!checked as unknown as boolean)
+
+                                                toast.show(
+                                                    checked ? `Failed to disable additional data collection` : `Failed to enable additional data collection`,
+                                                    {
+                                                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
+                                                        type: "error",
+                                                    }
+                                                );
+                                            }
                                         }}
                                     />
                                 </div>
@@ -961,13 +1083,13 @@ export default function Settings() {
                                 <div className="flex flex-col gap-2 mt-4">
                                     <CheckboxInput
                                         label="Push Notifications"
-                                        checked={hasPushNotifications}
+                                        checked={arePushNotificationsEnabled}
                                         onChange={async (checked) => {
-                                            setHasPushNotifications(checked as unknown as boolean);
+                                            setArePushNotificationsEnabled(checked as unknown as boolean);
 
                                             // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                             const response: any = await fetch(
-                                                `${apiBaseUrl}/v3/settings/push`, 
+                                                `${authBaseUrl}/settings/toggle/push`, 
                                                 { 
                                                     credentials: "include", 
                                                     method: "POST", 
@@ -985,7 +1107,7 @@ export default function Settings() {
                                                     }
                                                 );
                                             } else {
-                                                setHasPushNotifications(!checked as unknown as boolean)
+                                                setArePushNotificationsEnabled(!checked as unknown as boolean)
 
                                                 toast.show(
                                                     checked ? `Failed to disable push notifications` : `Failed to enable push notifications`,
@@ -1028,7 +1150,7 @@ export default function Settings() {
                                                     }
                                                 );
                                             } else {
-                                                setHasPushNotifications(!checked as unknown as boolean)
+                                                setIsDeveloper(!checked as unknown as boolean)
 
                                                 toast.show(
                                                     checked ? `Failed to disable developer` : `Failed to enable developer`,
@@ -1071,7 +1193,7 @@ export default function Settings() {
                                                     }
                                                 );
                                             } else {
-                                                setHasPushNotifications(!checked as unknown as boolean)
+                                                setIsRedirectToNightly(!checked as unknown as boolean)
 
                                                 toast.show(
                                                     checked ? `Failed to disable nightly redirect` : `Failed to enable nightly redirect`,
@@ -1114,7 +1236,7 @@ export default function Settings() {
                                                     }
                                                 );
                                             } else {
-                                                setHasPushNotifications(!checked as unknown as boolean)
+                                                setHideMatureContent(!checked as unknown as boolean)
 
                                                 toast.show(
                                                     checked ? `Failed to disable mature content` : `Failed to enable mature content`,
