@@ -86,6 +86,16 @@ export default function getUsersService({
     const idClause = id ? "AND users.id = ?" : "";
     const idParams = id ? [id] : [];
 
+    const blockClause = getAs
+        ? `AND NOT EXISTS (
+            SELECT 1
+            FROM interactions.blocks b
+            WHERE b.source = users.id AND b.target = ?
+        )`
+        : "";
+
+    const blockParams = getAs ? [getAs] : [];
+
     const matureClause = isAdult
         ? ""
         : "AND (users.isMature IS NULL OR users.isMature = 0)";
@@ -440,6 +450,7 @@ export default function getUsersService({
                 AND friendsIn.target = ?
             ${trendingJoin}
             WHERE hides.source IS NULL
+                ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
                 ${verifiedClause}
@@ -459,6 +470,7 @@ export default function getUsersService({
             ...notificationsParams,
             ...Array(4).fill(getAs),
             ...trendingParams,
+            ...blockParams,
             ...visibilityParams,
             ...recentParams,
             ...homeParams,
@@ -498,6 +510,7 @@ export default function getUsersService({
                 AND friendsIn.target = ?
             ${trendingJoin}
             WHERE hides.source IS NULL
+                ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
                 ${verifiedClause}
@@ -513,6 +526,7 @@ export default function getUsersService({
             ...Array(4).fill(getAs),
             ...trendingParams,
             ...visibilityParams,
+            ...blockParams,
             ...recentParams,
             ...homeParams,
             ...homeRecentParams,
@@ -558,8 +572,9 @@ export default function getUsersService({
 
     const parsedRows = result.rows.map(row => {
         const isOwner = Boolean(getAs && row.id === getAs);
-        const areFriendRequestsEnabled = Boolean(row.areFriendRequestsEnabled);
-        const isMutualFriend = areFriendRequestsEnabled && Boolean(row.isFriendOut && row.isFriendIn);
+        const isMutualFriend = Boolean(row.isFriendOut && row.isFriendIn);
+        const isOutFriend = Boolean(row.isFriendOut);
+        const isInFriend = Boolean(row.isFriendIn);
         const isDelegated = Boolean(hasDelegatedAccounts && delegatedAccounts.includes(row.id as string));
         const hasFullAccess = isOwner || isDelegated || hasDirectViewPermission;
         const parsedInteractions = parseJson(row.interactions);
@@ -668,6 +683,8 @@ export default function getUsersService({
             flags: ExperimentsService.decode(row.flags as string),
             interactions: parsedInteractions,
             isFriends: isMutualFriend,
+            isFriendsSent: isOutFriend,
+            isFriendsRecieved: isInFriend,
             isFollowed,
             statistics,
             notifications: parseJson(row.notifications),
