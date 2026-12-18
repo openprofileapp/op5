@@ -21,6 +21,7 @@ import { snowflake } from "../instances.js";
 import { config } from "../../../../app.config.js";
 import getEnv from "../../../_common/helpers/getEnv.js";
 import { AwardType } from "../../../_common/types/award.type.js";
+import { EmailType } from "../types/email.type.js";
 
 type Props = {
     session: ValidSessionType;
@@ -258,7 +259,7 @@ export async function registerAccount({
         })
     }
 
-    const emailResult = db.accounts.query(
+    const emailResult = db.accounts.query<EmailType>(
         "SELECT 1 FROM emails WHERE email = ? LIMIT 1", 
         [email]
     );
@@ -266,10 +267,19 @@ export async function registerAccount({
     assertDbSuccess(emailResult);
 
     if (emailResult.rowCount !== 0) {
-        throw new AdvancedError({
-            code: 409,
-            message: i18n.t("responses.takenEmail")
-        })
+        if (emailResult.rows[0].isSuspended) {
+            throw new AdvancedError({
+                code: 403,
+                message: "This email belongs to a suspended account."
+            })
+        }
+
+        if (emailResult.rows[0].userId !== "deleted_user") {
+            throw new AdvancedError({
+                code: 409,
+                message: i18n.t("responses.takenEmail")
+            })
+        }
     }
 
     if (formattedUsername) {
