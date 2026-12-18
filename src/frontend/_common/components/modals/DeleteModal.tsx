@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import { GetDraftCharacterItemType } from "../../../../_common/types/characters/character.type.js";
-import { apiBaseUrl } from "../../scripts/domains.js";
+import { apiBaseUrl, authBaseUrl } from "../../scripts/domains.js";
 import { toast } from "../../scripts/toast.js";
 import { DatasetItemType } from "../../../../_common/types/template/dataset.type.js";
 
@@ -18,6 +18,7 @@ export interface InteractionOptions {
     setIsDismissed?: Dispatch<SetStateAction<boolean>>;
     isTemplate?: boolean;
     type?:
+        | "account"
         | "blockAsset"
         | "character"
         | "template"
@@ -35,6 +36,7 @@ export interface InteractionOptions {
     ) => void;
     isBlockAsset: boolean;
     isCharacter: boolean;
+    deleteAllData: boolean;
 }
 
 export interface DeleteModalRef {
@@ -125,6 +127,9 @@ const DeleteModal = forwardRef<DeleteModalRef>((_, ref) => {
         const id = getItemId();
 
         switch (options.type) {
+            case "account":
+                return `${authBaseUrl}/settings/delete`;
+
             case "template":
             case "blockAsset":
                 return `${apiBaseUrl}/v3/${options.isBlockAsset ? "blocks" : "templates"}/delete/${id}`;
@@ -200,8 +205,12 @@ const DeleteModal = forwardRef<DeleteModalRef>((_, ref) => {
             setIsLoading(true);
 
             const response = await fetch(getEndpoint(), {
-                method: "DELETE",
+                method: options.type === "account" ? "POST" : "DELETE",
                 credentials: "include",
+                ...(options.type === "account" && {
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ deleteAllData: options.deleteAllData }),
+                }),
             });
 
             const responseData = await response.json();

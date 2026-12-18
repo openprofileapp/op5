@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import Metadata from "../../../_common/components/Metadata.js";
 import { CheckboxInput } from "../../../_common/components/CheckboxInput.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { apiBaseUrl, authBaseUrl } from "../../../_common/scripts/domains.js";
+import { apiBaseUrl, authBaseUrl, mainBaseUrl } from "../../../_common/scripts/domains.js";
 import { toast } from "../../../_common/scripts/toast.js";
 import { SessionType } from "../../../../_common/types/session.type.js";
 import { formatShortRelative } from "../../../_common/scripts/time.js";
@@ -17,6 +17,7 @@ import { showCaptcha } from "../../../_common/scripts/captchaService.js";
 import { loginWithGoogle, loginWithMicrosoft, loginWithX, loginWithDiscord, loginWithGitHub } from "../../../_common/scripts/oauth2.js";
 import { UserAccountType } from "../../../../_common/types/userAccount.type.js";
 import { ConnectionType } from "../../../../backend/auth/types/connection.type.js";
+import { useModals } from "../../../_common/hooks/ModalContext.hook.js";
 
 const sections = [
     {
@@ -81,6 +82,7 @@ export default function Settings() {
     
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { t, ready: isTranslationReady } = useTranslation();
+    const { deleteModal } = useModals();
 
     const [activeSection, setActiveSection] = useState(section || sections[0].id);
     const [loading, setLoading] = useState<string | null>(null);
@@ -272,7 +274,7 @@ export default function Settings() {
         const fetchModerationHistory = async () => {
             try {
                 const response = await fetch(
-                    `${apiBaseUrl}/v3/moderate/history`,
+                    `${apiBaseUrl}/v3/moderate/history/${window.session.userId}`,
                     { credentials: "include" }
                 );
 
@@ -1345,19 +1347,18 @@ export default function Settings() {
                                 <hr />
 
                                 <p className="text-sm text-sub mt-1">
-                                        Deleting your account will remove most* of the data we have on you including your interactions.
-                                        If your account has moderation or payment history, we may retain some information such as your IP addresses and emails for legal purposes.
-                                        Read our privacy policy <Link className="link" to="/privacy">here</Link>.
-                                    </p>
+                                    Deleting your account will remove most of the data we have on you including your interactions.
+                                    If your account has moderation or payment history, we may retain your IP addresses, emails, and connections for legal purposes.
+                                    The edits you made on characters you do not own will not be deleted.
+                                    Read our privacy policy <Link className="link" to="/privacy">here</Link>.
+                                </p>
 
                                 <div className="flex flex-col gap-2">
                                     <CheckboxInput
-                                        label="*Delete my comments, messages, and collaboration notes on account deletion."
+                                        label="Delete my comments and messages on account deletion."
                                         checked={deleteAllData}
-                                        onChange={(checked) => {
+                                        onChange={async (checked) => {
                                             setDeleteAllData(checked as unknown as boolean);
-
-                                            // Call API
                                         }}
                                     />
                                 </div>
@@ -1365,6 +1366,22 @@ export default function Settings() {
                                 <button 
                                     className="btn btn-accent"
                                     disabled={characterCount !== 0}
+                                    onClick={() => {
+                                        deleteModal.open(
+                                            {
+                                                id: window.session.userId, 
+                                                displayName: "Account"
+                                            },
+                                            { 
+                                                assetId: window.session.userId,
+                                                type: "account",
+                                                deleteAllData,
+                                                onConfirm: () => {
+                                                    window.location.replace(mainBaseUrl);
+                                                },
+                                            }
+                                        )
+                                    }}
                                 >
                                     Delete Account
                                 </button>
