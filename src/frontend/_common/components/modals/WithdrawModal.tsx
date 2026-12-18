@@ -207,7 +207,7 @@ const WithdrawModal = forwardRef<WithdrawModalRef>((_, ref) => {
                                 if (!response.ok) {
                                     setIsLoading(false);
 
-                                    toast.show("Failed to unsubscribe", {
+                                    toast.show("Failed to withdraw", {
                                         subtext: `${data.id || ""}${data.id ? ": " : ""}${data.message}`,
                                         type: "error"
                                     });
@@ -223,7 +223,7 @@ const WithdrawModal = forwardRef<WithdrawModalRef>((_, ref) => {
                             } catch (error) {
                                 setIsLoading(false);
 
-                                toast.show("Failed to unsubscribe", {
+                                toast.show("Failed to withdraw", {
                                     subtext: String(error),
                                     type: "error"
                                 });
