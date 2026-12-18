@@ -5,7 +5,7 @@ import { moderateHistoryController } from "../controllers/moderateHistory.contro
 
 const moderateRoute = Router();
 
-moderateRoute.get("/history", moderateHistoryController);
+moderateRoute.get("/history/:userId", moderateHistoryController);
 moderateRoute.post("/", moderateController);
 
 export default moderateRoute;

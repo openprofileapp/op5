@@ -8,14 +8,30 @@ import { i18n } from "../../_common/instances.js";
 import { assertAccount } from "../../_common/asserts/account.assert.js";
 import ModerationService from "../services/moderation.service.js";
 import PlatformPermissionsService from "../../_common/services/platformPermissions.service.js";
+import { assertApiSecret } from "../../_common/asserts/apiSecret.assert.js";
 
 export const moderateHistoryController = async (req: Request, res: Response) => {
     try {
-        await assertBearer(req);
-        assertAccount(req.session);
+        const { userId } = req.params;
+
+        const authHeader = req.headers.authorization;
+
+        if (authHeader?.startsWith("ApiSecret ")) {
+            await assertApiSecret(req);
+        } else {
+            await assertBearer(req);
+            assertAccount(req.session);
+
+            if (req.session?.userId !== userId) {
+                throw new AdvancedError({
+                    code: 401,
+                    message: i18n.t("responses.unauthorized")
+                });
+            }
+        }
 
         const cases = ModerationService.getCases(
-            req.session.userId
+            userId as string
         );
 
         const casesWithDecodedPermissions = cases.map((moderation) => ({
