@@ -77,7 +77,7 @@ export default function UserProfile() {
     const { id } = useParams();
     const { t, ready: isTranslationReady } = useTranslation();
     const navigate = useNavigate();
-    const { editUserProfileModal, characterModal } = useModals();
+    const { editUserProfileModal, characterModal, friendReviewModal, friendRemoveModal } = useModals();
     const { handleViewInteraction } = useInteractions();
     const [searchParams, setSearchParams] = useSearchParams();
     const viewCharacterId = searchParams.get("view");
@@ -131,6 +131,10 @@ export default function UserProfile() {
 
     const [isFollowingBack, setIsFollowingBack] = useState<boolean>(false);
     const [isFollowBackInteractionLoading, setIsFollowBackInteractionLoading] = useState<boolean>(false);
+
+    const [isFriend, setIsFriend] = useState<boolean>(false);
+    const [hasRecievedFriendRequest, setHasRecievedFriendRequest] = useState<boolean>(false);
+    const [hasSentFriendRequest, setHasSentFriendRequest] = useState<boolean>(false);
 
     const [isHidden, setIsHidden] = useState<boolean>(false);
     const [isHideInteractionLoading, setIsHideInteractionLoading] = useState<boolean>(false);
@@ -343,6 +347,9 @@ export default function UserProfile() {
                 setIsHidden(data?.interactions?.hides?.hasInteracted || false);
                 setIsRestricted(data?.interactions?.restricts?.hasInteracted || false);
                 setIsBlocked(data?.interactions?.blocks?.hasInteracted || false);
+                setIsFriend(data?.isFriends || false);
+                setHasRecievedFriendRequest(data?.isFriendsRecieved || false);
+                setHasSentFriendRequest(data?.isFriendsSent || false);
 
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                 // @ts-ignore
@@ -484,6 +491,12 @@ export default function UserProfile() {
         isFollowBackInteractionLoading,
         setIsFollowingBack,
         setIsFollowBackInteractionLoading,
+        isFriend,
+        setIsFriend,
+        hasRecievedFriendRequest,
+        setHasRecievedFriendRequest,
+        hasSentFriendRequest,
+        setHasSentFriendRequest,
         isHidden,
         isHideInteractionLoading,
         setIsHidden,
@@ -952,15 +965,42 @@ export default function UserProfile() {
                                                         </button>
                                                     )}
 
-                                                    {data?.visibility === "friends" && !data?.isFriends && data?.sendMessages === "private" && (
+                                                    {window.session.userId !== data?.id 
+                                                        && (data && "isFriends" in data && data.isFriends) 
+                                                    && (
+                                                        <button
+                                                            className={`${buttonClassList} btn-success`}
+                                                            onClick={() => { 
+                                                                friendRemoveModal.open(
+                                                                    data,
+                                                                    isFriend,
+                                                                    setIsFriend,
+                                                                    hasRecievedFriendRequest,
+                                                                    setHasRecievedFriendRequest,
+                                                                    hasSentFriendRequest,
+                                                                    setHasSentFriendRequest,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <span className={buttonTextClassList}>
+                                                                
+                                                            </span>
+                                                            Friends
+                                                        </button>
+                                                    )}
+
+                                                    {data?.visibility === "friends" && !isFriend && data?.sendMessages === "private" && (
                                                         <button
                                                             className={buttonClassList}
                                                             onClick={() => { 
-                                                                // friendModal.open(data);
-                                                                // If friend, display modal to unfrend, else add a friend or cancel
-                                                                toast.show(
-                                                                    "DEVELOPER NEEDED: Add friend modal", 
-                                                                    { type: "warning" }
+                                                                friendReviewModal.open(
+                                                                    data,
+                                                                    isFriend,
+                                                                    setIsFriend,
+                                                                    hasRecievedFriendRequest,
+                                                                    setHasRecievedFriendRequest,
+                                                                    hasSentFriendRequest,
+                                                                    setHasSentFriendRequest,
                                                                 );
                                                             }}
                                                         >
@@ -977,7 +1017,7 @@ export default function UserProfile() {
                                                         && !isHidden 
                                                         && !isBlocked
                                                         && ((data?.sendMessages === "followers" && data?.interactions?.follows?.hasInteracted) ||
-                                                        (data?.sendMessages === "friends" && data?.isFriends) ||
+                                                        (data?.sendMessages === "friends" && isFriend) ||
                                                         (data?.sendMessages !== "followers" && data?.sendMessages !== "friends" && data?.sendMessages !== "private"))
                                                     && (
                                                         <button

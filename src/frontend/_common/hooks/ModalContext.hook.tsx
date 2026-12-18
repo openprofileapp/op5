@@ -38,6 +38,8 @@ import UnsubscribeModal from "../components/modals/UnsubscribeModal.js";
 import WithdrawModal from "../components/modals/WithdrawModal.js";
 import ModerateModal from "../components/modals/ModerateModal.js";
 import AutomodModal from "../components/modals/AutomodModal.js";
+import FriendReviewModal from "../components/modals/FriendReview.js";
+import FriendRemoveModal from "../components/modals/FriendRemove.js";
 
 const modals = {
     notificationsModal: NotificationsModal,
@@ -69,6 +71,8 @@ const modals = {
     withdrawModal: WithdrawModal,
     moderateModal: ModerateModal,
     automodModal: AutomodModal,
+    friendReviewModal: FriendReviewModal,
+    friendRemoveModal: FriendRemoveModal,
 } as const;
 
 type ModalKey = keyof typeof modals;

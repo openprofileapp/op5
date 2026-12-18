@@ -9,6 +9,7 @@ import { ContextMenuBuilder } from "./ContextMenuBuilder.js";
 import { cdnBaseUrl } from "../scripts/domains.js";
 import Badges from "./Badges.js";
 import Presence from "./Presence.js";
+import { useModals } from "../hooks/ModalContext.hook.js";
 
 type Props = {
     data: GetUserItemType;
@@ -20,7 +21,7 @@ export default function UserCard({
     isPreview = false
 }: Props) {
     const { t, ready: isTranslationReady } = useTranslation();
-
+    const { friendReviewModal, friendRemoveModal } = useModals();
     const { handleFollowInteraction } = useInteractions();
 
     const [isContextMenuOpen, setIsContextMenuOpen] = useState<boolean>(false);
@@ -37,6 +38,10 @@ export default function UserCard({
     const [isFollowingBack, setIsFollowingBack] = useState<boolean>(data.isFollowed);
     const [isFollowBackInteractionLoading, setIsFollowBackInteractionLoading] = useState<boolean>(false);
 
+    const [isFriend, setIsFriend] = useState<boolean>(data.isFriends);
+    const [hasRecievedFriendRequest, setHasRecievedFriendRequest] = useState<boolean>(data.isFriendsRecieved);
+    const [hasSentFriendRequest, setHasSentFriendRequest] = useState<boolean>(data.isFriendsSent);
+
     const [isHidden, setIsHidden] = useState<boolean>(Boolean(data.interactions?.hides?.hasInteracted));
     const [isHideInteractionLoading, setIsHideInteractionLoading] = useState<boolean>(false);
 
@@ -48,7 +53,7 @@ export default function UserCard({
     const [isBlockRevealed, setIsBlockRevealed] = useState<boolean>(false);
 
     const contextMenuBuilder = ContextMenuBuilder({
-        data,
+        data: data!,
         isContextMenuOpen,
         setIsContextMenuOpen,
         isFollowing,
@@ -60,6 +65,12 @@ export default function UserCard({
         isFollowBackInteractionLoading,
         setIsFollowingBack,
         setIsFollowBackInteractionLoading,
+        isFriend,
+        setIsFriend,
+        hasRecievedFriendRequest,
+        setHasRecievedFriendRequest,
+        hasSentFriendRequest,
+        setHasSentFriendRequest,
         isHidden,
         isHideInteractionLoading,
         setIsHidden,
@@ -353,9 +364,55 @@ export default function UserCard({
                         </span>
                     </div>
 
-                    {
-                        window.session.userId !== data.id &&
-                        (data.visibility !== "friends" && data.createdDate)
+                    {window.session.userId !== data?.id 
+                        && (data && "isFriends" in data && data.isFriends) 
+                    && (
+                        <button
+                            className="flex gap-2 h-7 px-3 text-xs btn btn-success border-base-300 uppercase pointer-events-auto"
+                            onClick={() => { 
+                                friendRemoveModal.open(
+                                    data,
+                                    isFriend,
+                                    setIsFriend,
+                                    hasRecievedFriendRequest,
+                                    setHasRecievedFriendRequest,
+                                    hasSentFriendRequest,
+                                    setHasSentFriendRequest,
+                                );
+                            }}
+                        >
+                            <span className="text-base font-nerdfont w-3">
+                                
+                            </span>
+                            Friends
+                        </button>
+                    )}
+
+                    {data?.visibility === "friends" && !isFriend && data?.sendMessages === "private" && (
+                        <button
+                            className="flex gap-2 h-7 px-3 text-xs btn btn-base-200 border-base-300 uppercase pointer-events-auto"
+                            onClick={() => { 
+                                friendReviewModal.open(
+                                    data,
+                                    isFriend,
+                                    setIsFriend,
+                                    hasRecievedFriendRequest,
+                                    setHasRecievedFriendRequest,
+                                    hasSentFriendRequest,
+                                    setHasSentFriendRequest,
+                                );
+                            }}
+                        >
+                            <span className="text-base font-nerdfont w-3">
+                                
+                            </span>
+
+                            {t("words.AddFriend")}
+                        </button>
+                    )}
+
+                    {window.session.userId !== data?.id 
+                        && (data && data?.visibility !== "friends" && "isFriends" in data && !data.isFriends) 
                     && (
                         <button
                             className="flex gap-2 h-7 px-3 text-xs btn btn-base-200 border-base-300 uppercase pointer-events-auto"
@@ -376,7 +433,7 @@ export default function UserCard({
                             <span className={`${isFollowInteractionLoading ? "loading" : ""} text-base font-nerdfont w-3`}>
                                 {isFollowing ? "" : ""}
                             </span>
-                            {isFollowing ? t("words.Unfollow") : t("words.Follow")}
+                            {isFollowing ? t("words.Unfollow") : data?.isFollowed ? "Follow Back" : t("words.Follow")}
                         </button>
                     )}
 

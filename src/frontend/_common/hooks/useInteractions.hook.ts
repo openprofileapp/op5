@@ -9,6 +9,35 @@ import { toast } from "../scripts/toast.js";
 import { GetAssetType } from "../../../_common/types/asset.type.js";
 import { apiBaseUrl } from "../scripts/domains.js";
 
+export interface FriendInteractionOptions {
+    isFriend: boolean;
+    hasReceivedFriendRequest?: boolean;
+    hasSentFriendRequest?: boolean;
+    isFriendInteractionLoading?: boolean;
+    setIsFriend?: Dispatch<SetStateAction<boolean>>;
+    setHasReceivedFriendRequest?: Dispatch<SetStateAction<boolean>>;
+    setHasSentFriendRequest?: Dispatch<SetStateAction<boolean>>;
+    setIsFriendInteractionLoading?: (loading: boolean) => void;
+}
+
+function getAssetLabel(data: GetAssetType): string {
+    const primaryUsername =
+        "usernames" in data && Array.isArray(data.usernames)
+            ? data.usernames.find(u => u.isPrimary)?.username
+            : undefined;
+
+    return data.displayName || primaryUsername || data.id;
+}
+
+function callSetter(
+    setter: Dispatch<SetStateAction<boolean>> | undefined,
+    value: boolean
+): void {
+    if (typeof setter === "function") {
+        setter(value);
+    }
+}
+
 export const useInteractions = () => {
     const { t, ready: isTranslationReady } = useTranslation();
 
@@ -22,6 +51,7 @@ export const useInteractions = () => {
         if (!isTranslationReady || isDismissedInteractionLoading) return false;
 
         setIsDismissedInteractionLoading(true);
+        const label = getAssetLabel(data);
 
         try {
             const response = await postInteraction(data.id, "dismisses");
@@ -30,22 +60,22 @@ export const useInteractions = () => {
                 setIsDismissed(!isDismissed);
 
                 toast.show(
-                    `${t("words.You")} ${t("words.dismissed")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
+                    `${t("words.You")} ${t("words.dismissed")} ${label}`,
                     { type: isDismissed ? "info" : "success" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} ${t("words.dismiss")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
-                    {
-                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} ${t("words.dismiss")} ${label}`,
+                {
+                    subtext: `${response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsDismissedInteractionLoading(false);
         }
@@ -67,38 +97,33 @@ export const useInteractions = () => {
         try {
             const response = await postInteraction(data.id, "views");
 
-            if (response.ok) {
-                setIsViewed(true);
+            if (!response.ok) return false;
 
-                let shouldIncrementCount = false;
+            setIsViewed(true);
 
-                if (!lastViewDate) {
-                    shouldIncrementCount = true;
-                } else {
-                    const lastInteraction = DateTime.fromISO(lastViewDate, { zone: "utc" }).toLocal();
-                    const now = DateTime.local();
+            let shouldIncrementCount = false;
 
-                    const diffInHours = now.diff(lastInteraction, "hours").hours;
-                    const isLoggedUser = Boolean(window.session?.userId);
-
-                    const requiredHours = isLoggedUser ? 1 : 24;
-
-                    if (diffInHours >= requiredHours) {
-                        shouldIncrementCount = true;
-                    }
-                }
-
-                if (shouldIncrementCount) {
-                    setViewCount(prev => prev + 1);
-                    setLastViewDate(DateTime.now().toUTC().toISO());
-
-                    return true;
-                }
-
-                return false;
+            if (!lastViewDate) {
+                shouldIncrementCount = true;
             } else {
-                return false;
+                const lastInteraction = DateTime.fromISO(lastViewDate, { zone: "utc" }).toLocal();
+                const now = DateTime.local();
+                const diffInHours = now.diff(lastInteraction, "hours").hours;
+                const isLoggedUser = Boolean(window.session?.userId);
+                const requiredHours = isLoggedUser ? 1 : 24;
+
+                if (diffInHours >= requiredHours) {
+                    shouldIncrementCount = true;
+                }
             }
+
+            if (shouldIncrementCount) {
+                setViewCount(prev => prev + 1);
+                setLastViewDate(DateTime.now().toUTC().toISO() ?? "");
+                return true;
+            }
+
+            return false;
         } finally {
             setIsViewInteractionLoading(false);
         }
@@ -115,10 +140,10 @@ export const useInteractions = () => {
         if (!isTranslationReady || isFollowInteractionLoading) return false;
 
         setIsFollowInteractionLoading(true);
+        const label = getAssetLabel(data);
 
         try {
             const response = await postInteraction(data.id, "follows");
-
             const is422 = response.code === 422;
 
             if (response.ok) {
@@ -126,22 +151,22 @@ export const useInteractions = () => {
                 setFollowCount(prev => (isFollowing ? prev - 1 : prev + 1));
 
                 toast.show(
-                    `${t("words.You")} ${isFollowing ? t("words.unfollowed") : t("words.followed")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
+                    `${t("words.You")} ${isFollowing ? t("words.unfollowed") : t("words.followed")} ${label}`,
                     { type: isFollowing ? "info" : "success" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} ${isFollowing ? t("words.unfollow") : t("words.follow")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
-                    {
-                        subtext: `${is422 ? "" : `${response.id || ""}${response.id ? ": " : ""}` }${response.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} ${isFollowing ? t("words.unfollow") : t("words.follow")} ${label}`,
+                {
+                    subtext: `${is422 ? "" : response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsFollowInteractionLoading(false);
         }
@@ -157,14 +182,20 @@ export const useInteractions = () => {
         if (!isTranslationReady || isFollowBackInteractionLoading) return false;
 
         setIsFollowBackInteractionLoading(true);
+        const possessedLabel = possessivize(getAssetLabel(data));
 
         try {
             const response = await fetch(
-                `${apiBaseUrl}/v3/interactions/remove-follower/${data.id}`, 
-                { credentials: "include" }
+                `${apiBaseUrl}/v3/interactions/remove-follower/${data.id}`,
+                { method: "POST", credentials: "include" }
             );
 
-            const responseData = await response.json();
+            let responseData: { code?: number; id?: string; message?: string } = {};
+            try {
+                responseData = await response.json();
+            } catch {
+                // Non-JSON response body
+            }
 
             const is422 = responseData.code === 422;
 
@@ -172,24 +203,112 @@ export const useInteractions = () => {
                 setIsFollowingBack(false);
 
                 toast.show(
-                    `${t("words.You")} removed ${possessivize(data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id)} follow`,
+                    `${t("words.You")} removed ${possessedLabel} follow`,
                     { type: "error" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} remove ${possessivize(data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id)} follow`,
-                    {
-                        subtext: `${is422 ? "" : `${responseData.id || ""}${responseData.id ? ": " : ""}` }${responseData.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} remove ${possessedLabel} follow`,
+                {
+                    subtext: `${is422 ? "" : responseData.id ? `${responseData.id}: ` : ""}${responseData.message ?? response.statusText}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsFollowBackInteractionLoading(false);
+        }
+    };
+
+    const handleFriendInteraction = async (
+        data: GetAssetType,
+        options: FriendInteractionOptions
+    ): Promise<boolean> => {
+        const {
+            isFriend,
+            hasReceivedFriendRequest = false,
+            hasSentFriendRequest = false,
+            isFriendInteractionLoading,
+            setIsFriend,
+            setHasReceivedFriendRequest,
+            setHasSentFriendRequest,
+            setIsFriendInteractionLoading
+        } = options;
+
+        if (!isTranslationReady || isFriendInteractionLoading) {
+            return false;
+        }
+
+        if (typeof setIsFriendInteractionLoading === "function") {
+            setIsFriendInteractionLoading(true);
+        }
+
+        const username = getAssetLabel(data);
+        const actionVerb = isFriend
+            ? "unfriend"
+            : hasReceivedFriendRequest
+              ? "accept friend request from"
+              : hasSentFriendRequest
+                ? "cancel friend request to"
+                : "friend";
+
+        try {
+            const response = await postInteraction(data.id, "friends");
+
+            if (!response.ok) {
+                const is422 = response.code === 422;
+
+                toast.show(
+                    `${t("words.FailedTo")} ${actionVerb} ${username}`,
+                    {
+                        subtext: `${is422 ? "" : response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                        type: "error"
+                    }
+                );
+
+                return false;
+            }
+
+            if (isFriend) {
+                callSetter(setIsFriend, false);
+                callSetter(setHasReceivedFriendRequest, false);
+                callSetter(setHasSentFriendRequest, false);
+                toast.show(`${t("words.You")} unfriended ${username}`, { type: "info" });
+            } else if (hasReceivedFriendRequest) {
+                callSetter(setIsFriend, true);
+                callSetter(setHasReceivedFriendRequest, false);
+                callSetter(setHasSentFriendRequest, false);
+                toast.show(`${t("words.You")} friended ${username}`, { type: "success" });
+            } else if (hasSentFriendRequest) {
+                callSetter(setHasSentFriendRequest, false);
+                toast.show(`${t("words.You")} canceled friend request to ${username}`, { type: "info" });
+            } else {
+                callSetter(setHasSentFriendRequest, true);
+                toast.show(`${t("words.You")} sent friend request to ${username}`, { type: "success" });
+            }
+
+            return true;
+        } catch (error) {
+            toast.show(
+                `${t("words.FailedTo")} ${actionVerb} ${username}`,
+                {
+                    subtext:
+                        error instanceof Error
+                            ? error.message
+                            : "An unexpected error occurred.",
+                    type: "error"
+                }
+            );
+
+            return false;
+        } finally {
+            if (typeof setIsFriendInteractionLoading === "function") {
+                setIsFriendInteractionLoading(false);
+            }
         }
     };
 
@@ -204,10 +323,10 @@ export const useInteractions = () => {
         if (!isTranslationReady || isLikeInteractionLoading) return false;
 
         setIsLikeInteractionLoading(true);
+        const label = getAssetLabel(data);
 
         try {
             const response = await postInteraction(data.id, "likes");
-
             const is422 = response.code === 422;
 
             if (response.ok) {
@@ -215,22 +334,22 @@ export const useInteractions = () => {
                 setLikeCount(prev => (isLiked ? prev - 1 : prev + 1));
 
                 toast.show(
-                    `${t("words.You")} ${isLiked ? t("words.unliked") : t("words.liked")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
+                    `${t("words.You")} ${isLiked ? t("words.unliked") : t("words.liked")} ${label}`,
                     { type: isLiked ? "info" : "success" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} ${isLiked ? t("words.unlike") : t("words.like")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
-                    {
-                        subtext: `${is422 ? "" : `${response.id || ""}${response.id ? ": " : ""}` }${response.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} ${isLiked ? t("words.unlike") : t("words.like")} ${label}`,
+                {
+                    subtext: `${is422 ? "" : response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsLikeInteractionLoading(false);
         }
@@ -246,6 +365,7 @@ export const useInteractions = () => {
         if (!isTranslationReady || isHideInteractionLoading) return false;
 
         setIsHideInteractionLoading(true);
+        const label = getAssetLabel(data);
 
         try {
             const response = await postInteraction(data.id, "hides");
@@ -254,25 +374,24 @@ export const useInteractions = () => {
                 setIsHidden(!isHidden);
 
                 toast.show(
-                    `${!isHidden 
-                        ? `${t("components.toasts.notInterested")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`
-                        : `${t("components.toasts.interested")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id} ${t("words.again")}`
-                    }`,
+                    !isHidden
+                        ? `${t("components.toasts.notInterested")} ${label}`
+                        : `${t("components.toasts.interested")} ${label} ${t("words.again")}`,
                     { type: isHidden ? "success" : "info" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} ${isHidden ? t("words.hide") : t("words.unhide")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
-                    {
-                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} ${isHidden ? t("words.hide") : t("words.unhide")} ${label}`,
+                {
+                    subtext: `${response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsHideInteractionLoading(false);
         }
@@ -288,6 +407,7 @@ export const useInteractions = () => {
         if (!isTranslationReady || isRestrictInteractionLoading) return false;
 
         setIsRestrictInteractionLoading(true);
+        const label = getAssetLabel(data);
 
         try {
             const response = await postInteraction(data.id, "restricts");
@@ -296,22 +416,22 @@ export const useInteractions = () => {
                 setIsRestricted(!isRestricted);
 
                 toast.show(
-                    `${t("words.You")} ${isRestricted ? t("words.unrestricted") : t("words.restricted")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
+                    `${t("words.You")} ${isRestricted ? t("words.unrestricted") : t("words.restricted")} ${label}`,
                     { icon: isRestricted ? "" : "", type: isRestricted ? "info" : "error" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} ${isRestricted ? t("words.unrestrict") : t("words.restrict")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
-                    {
-                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} ${isRestricted ? t("words.unrestrict") : t("words.restrict")} ${label}`,
+                {
+                    subtext: `${response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsRestrictInteractionLoading(false);
         }
@@ -327,6 +447,7 @@ export const useInteractions = () => {
         if (!isTranslationReady || isBlockInteractionLoading) return false;
 
         setIsBlockInteractionLoading(true);
+        const label = getAssetLabel(data);
 
         try {
             const response = await postInteraction(data.id, "blocks");
@@ -335,22 +456,22 @@ export const useInteractions = () => {
                 setIsBlocked(!isBlocked);
 
                 toast.show(
-                    `${t("words.You")} ${isBlocked ? t("words.unblocked") : t("words.blocked")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
+                    `${t("words.You")} ${isBlocked ? t("words.unblocked") : t("words.blocked")} ${label}`,
                     { icon: isBlocked ? "" : "", type: isBlocked ? "info" : "error" }
                 );
 
                 return true;
-            } else {
-                toast.show(
-                    `${t("words.FailedTo")} ${isBlocked ? t("words.unblock") : t("words.block")} ${data.displayName || ("usernames" in data && data.usernames.find(u => u.isPrimary)?.username) || data.id}`,
-                    {
-                        subtext: `${response.id || ""}${response.id ? ": " : ""}${response.message}`,
-                        type: "error",
-                    }
-                );
-                
-                return false;
             }
+
+            toast.show(
+                `${t("words.FailedTo")} ${isBlocked ? t("words.unblock") : t("words.block")} ${label}`,
+                {
+                    subtext: `${response.id ? `${response.id}: ` : ""}${response.message ?? ""}`,
+                    type: "error",
+                }
+            );
+
+            return false;
         } finally {
             setIsBlockInteractionLoading(false);
         }
@@ -372,38 +493,33 @@ export const useInteractions = () => {
         try {
             const response = await postInteraction(data.id, "shares");
 
-            if (response.ok) {
-                setIsShared(true);
+            if (!response.ok) return false;
 
-                let shouldIncrementCount = false;
+            setIsShared(true);
 
-                if (!lastShareDate) {
-                    shouldIncrementCount = true;
-                } else {
-                    const lastInteraction = DateTime.fromISO(lastShareDate, { zone: "utc" }).toLocal();
-                    const now = DateTime.local();
+            let shouldIncrementCount = false;
 
-                    const diffInHours = now.diff(lastInteraction, "hours").hours;
-                    const isLoggedUser = Boolean(window.session?.userId);
-
-                    const requiredHours = isLoggedUser ? 1 : 24;
-
-                    if (diffInHours >= requiredHours) {
-                        shouldIncrementCount = true;
-                    }
-                }
-
-                if (shouldIncrementCount) {
-                    setShareCount(prev => prev + 1);
-                    setLastShareDate(DateTime.now().toUTC().toISO());
-
-                    return true;
-                }
-
-                return false;
+            if (!lastShareDate) {
+                shouldIncrementCount = true;
             } else {
-                return false;
+                const lastInteraction = DateTime.fromISO(lastShareDate, { zone: "utc" }).toLocal();
+                const now = DateTime.local();
+                const diffInHours = now.diff(lastInteraction, "hours").hours;
+                const isLoggedUser = Boolean(window.session?.userId);
+                const requiredHours = isLoggedUser ? 1 : 24;
+
+                if (diffInHours >= requiredHours) {
+                    shouldIncrementCount = true;
+                }
             }
+
+            if (shouldIncrementCount) {
+                setShareCount(prev => prev + 1);
+                setLastShareDate(DateTime.now().toUTC().toISO() ?? "");
+                return true;
+            }
+
+            return false;
         } finally {
             setIsShareInteractionLoading(false);
         }
@@ -414,6 +530,7 @@ export const useInteractions = () => {
         handleViewInteraction,
         handleFollowInteraction,
         handleRemoveFollowerInteraction,
+        handleFriendInteraction,
         handleLikeInteraction,
         handleHideInteraction,
         handleRestrictInteraction,

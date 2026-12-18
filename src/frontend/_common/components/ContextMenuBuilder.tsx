@@ -47,6 +47,12 @@ export type ContextMenuBuilderOptions = {
     isFollowBackInteractionLoading?: boolean;
     setIsFollowingBack?: Dispatch<SetStateAction<boolean>>;
     setIsFollowBackInteractionLoading?: (loading: boolean) => void;
+    isFriend?: boolean;
+    setIsFriend?: Dispatch<SetStateAction<boolean>>;
+    hasRecievedFriendRequest?: boolean;
+    setHasRecievedFriendRequest?: Dispatch<SetStateAction<boolean>>;
+    hasSentFriendRequest?: boolean;
+    setHasSentFriendRequest?: Dispatch<SetStateAction<boolean>>;
     isLiked?: boolean;
     isLikeInteractionLoading?: boolean;
     setIsLiked?: Dispatch<SetStateAction<boolean>>;
@@ -90,6 +96,12 @@ export function ContextMenuBuilder({
     isFollowBackInteractionLoading,
     setIsFollowingBack,
     setIsFollowBackInteractionLoading,
+    isFriend,
+    setIsFriend,
+    hasRecievedFriendRequest,
+    setHasRecievedFriendRequest,
+    hasSentFriendRequest,
+    setHasSentFriendRequest,
     isLiked,
     isLikeInteractionLoading,
     setIsLiked,
@@ -116,7 +128,8 @@ export function ContextMenuBuilder({
         handleFollowInteraction,
         handleRemoveFollowerInteraction,
         handleLikeInteraction,
-        handleHideInteraction
+        handleHideInteraction,
+        handleFriendInteraction
     } = useInteractions();
 
     const { 
@@ -130,7 +143,9 @@ export function ContextMenuBuilder({
         editUserProfileModal,
         editTemplateModal,
         editCharacterModal,
-        moderateModal
+        moderateModal,
+        friendReviewModal,
+        friendRemoveModal
     } = useModals();
     
     const [isSubMenuFlipped, setIsSubMenuFlipped] = useState<boolean>(false);
@@ -147,6 +162,8 @@ export function ContextMenuBuilder({
     const [collections, setCollections] = useState<GetCollectionItemType[]>();
     const [isCollectionsLoading, setIsCollectionsLoading] = useState<boolean>(true);
     const [isInCollection, setIsInCollection] = useState<boolean>(false);
+
+    const [isFriendInteractionLoading, setIsFriendInteractionLoading] = useState<boolean>(false);
 
     const [notificationSubscriptions, setNotificationSubscriptions] = useState<GetNotificationSubscriptionType>();
 
@@ -821,26 +838,79 @@ export function ContextMenuBuilder({
         && (
             <li
                 className={props.isQuickAction ? `${quickActionClassList} ${tooltipClassList}` : ""}
-                data-tip={t("words.AddFriend")}
+                data-tip={
+                    isFriend
+                        ? "Remove Friend"
+                        : hasRecievedFriendRequest
+                        ? "Review Friend Request"
+                        : hasSentFriendRequest
+                            ? "Cancel Friend Request"
+                            : "Add Friend"
+                }
                 onClick={async () => {
                     closeContextMenu(data.id);
 
-                    // friendModal.open(data);
-                    // If friend, display modal to unfrend, else add a friend or cancel
-                    toast.show(
-                        "DEVELOPER NEEDED: Add friend modal", 
-                        { type: "warning" }
-                    );
+                    if (isFriend) {
+                        friendRemoveModal.open(
+                            data,
+                            isFriend,
+                            setIsFriend,
+                            hasRecievedFriendRequest,
+                            setHasRecievedFriendRequest,
+                            hasSentFriendRequest,
+                            setHasSentFriendRequest,
+                        );
+                    } else if (hasRecievedFriendRequest) {
+                        friendReviewModal.open(
+                            data,
+                            isFriend,
+                            setIsFriend,
+                            hasRecievedFriendRequest,
+                            setHasRecievedFriendRequest,
+                            hasSentFriendRequest,
+                            setHasSentFriendRequest,
+                        );
+                    } else {
+                        await handleFriendInteraction(
+                            data,
+                            isFriend,
+                            hasRecievedFriendRequest,
+                            hasSentFriendRequest,
+                            setIsFriend,
+                            setHasRecievedFriendRequest,
+                            setHasSentFriendRequest,
+                            setIsFriendInteractionLoading
+                        );
+
+                        setHasSentFriendRequest(true);
+                    }
                 }}
             >
                 <button className={`
                     justify-between
                     ${props.isQuickAction && quickActionClassList}
+                    ${isFriend || hasSentFriendRequest ? "text-error" : ""}
                 `}>
-                    {!props.isQuickAction ? (t("words.AddFriend")) : ""}
+                    {!props.isQuickAction
+                        ? isFriend
+                            ? "Remove Friend"
+                            : hasRecievedFriendRequest
+                            ? "Review Friend Request"
+                            : hasSentFriendRequest
+                                ? "Cancel Friend Request"
+                                : "Add Friend"
+                        : null}
 
                     <span className={friendTextClassList}>
-                        
+                        {!props.isQuickAction
+                            ? isFriend
+                                ? ""
+                                : hasRecievedFriendRequest
+                                ? "󰈈"
+                                : hasSentFriendRequest
+                                    ? ""
+                                    : ""
+                            : null}
                     </span>
                 </button>
             </li>
