@@ -79,6 +79,19 @@ export default function getPublishedCharactersService({
         ? [id, id]
         : [];
 
+    const blockClause = getAs
+        ? `AND NOT EXISTS (
+            SELECT 1
+            FROM interactions.blocks b
+            WHERE
+                (b.source = ? AND b.target = users.id)
+                OR
+                (b.source = users.id AND b.target = ?)
+        )`
+        : "";
+
+    const blockParams = getAs ? [getAs, getAs] : [];
+
     const ownerIdClause = ownerId ? "AND published.ownerId = ?" : "";
     const ownerIdParams = ownerId ? [ownerId] : [];
 
@@ -544,6 +557,7 @@ export default function getPublishedCharactersService({
                 AND friendsIn.target = ?
             ${trendingJoin}
             WHERE hides.source IS NULL
+                ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
                 ${verifiedClause}
@@ -565,6 +579,7 @@ export default function getPublishedCharactersService({
             ...notificationsParams,
             ...Array(4).fill(getAs),
             ...trendingParams,
+            ...blockParams,
             ...visibilityParams,
             ...recentParams,
             ...homeParams,
@@ -607,6 +622,7 @@ export default function getPublishedCharactersService({
                 AND friendsIn.target = ?
             ${trendingJoin}
             WHERE hides.source IS NULL
+                ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
                 ${verifiedClause}
@@ -622,6 +638,7 @@ export default function getPublishedCharactersService({
         [
             ...Array(4).fill(getAs),
             ...trendingParams,
+            ...blockParams,
             ...visibilityParams,
             ...recentParams,
             ...homeParams,
