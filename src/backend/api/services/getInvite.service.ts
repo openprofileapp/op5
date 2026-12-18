@@ -1,3 +1,4 @@
+import { AdvancedError } from "kage-library";
 import { config } from "../../../../app.config.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
 import { assertNotNull } from "../../../_common/asserts/notNull.assert.js";
@@ -33,6 +34,40 @@ async function getSubscriptionMap(
             body: { userIds: uniqueUserIds }
         }
     );
+}
+
+function resolveUserInfo(
+    userId: string,
+    includeDetails: boolean,
+    getAs?: string
+): Record<string, unknown> | null {
+    try {
+        const info = whatIs(userId, includeDetails, getAs);
+
+        if (!info || info instanceof Error || (info as { error?: unknown }).error) {
+            return null;
+        }
+
+        return info as Record<string, unknown>;
+    } catch (err) {
+        if (
+            err instanceof AdvancedError &&
+            (err.code === 404 || String(err.code) === "404")
+        ) {
+            return null;
+        }
+
+        if (
+            err &&
+            typeof err === "object" &&
+            "code" in err &&
+            (err.code === 404 || err.code === "404")
+        ) {
+            return null;
+        }
+
+        throw err;
+    }
 }
 
 export default async function getInviteService({
@@ -140,13 +175,20 @@ export default async function getInviteService({
 
         assertDbSuccess(usersResult);
 
-        const users = usersResult.rows
-            .map(row => ({
-                ...whatIs(String(row.userId), false, getAs),
+        const users = usersResult.rows.flatMap(row => {
+            const userId = String(row.userId);
+            const info = resolveUserInfo(userId, false, getAs);
+
+            if (!info) {
+                return [];
+            }
+
+            return [{
+                ...info,
                 date: row.date,
-                subscriptionType:
-                    subscriptions[String(row.userId)] ?? null
-            }))
+                subscriptionType: subscriptions[userId] ?? null
+            }];
+        });
 
         return {
             ...invite,
@@ -259,14 +301,21 @@ export default async function getInviteService({
 
     assertDbSuccess(usersResult);
 
-    const users = usersResult.rows
-        .map(row => ({
+    const users = usersResult.rows.flatMap(row => {
+        const userId = String(row.userId);
+        const info = resolveUserInfo(userId, true, getAs);
+
+        if (!info) {
+            return [];
+        }
+
+        return [{
             code: row.code,
-            ...whatIs(String(row.userId), true, getAs),
+            ...info,
             date: row.date,
-            subscriptionType:
-                subscriptions[String(row.userId)] ?? null
-        }))
+            subscriptionType: subscriptions[userId] ?? null
+        }];
+    });
 
     return {
         invites: enrichedInvites,
