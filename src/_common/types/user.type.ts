@@ -68,6 +68,8 @@ export type GetUserItemType = Omit<
     links: GetLinkType[];
     interactions?: Partial<GetInteractionCollection>;
     isFriends: boolean;
+    isFriendsSent: boolean;
+    isFriendsRecieved: boolean;
     isFollowed: boolean;
     statistics :Partial<StatisticsType>
     collections?: CollectionType[]
