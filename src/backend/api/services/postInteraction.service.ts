@@ -16,11 +16,12 @@ import sendNotificationService, { notificationMilestones } from "./sendNotificat
 import { NotificationNameType } from "../../../_common/types/notification.type.js";
 import whatIs from "./whatIs.service.js";
 import { i18n } from "../../_common/instances.js";
+import checkBlockStatus from "../helpers/checkBlockStatus.js";
 
 type InteractionEventResult = {
     newInteraction: boolean;
     count?: number;
-}
+};
 
 const interactionEventsIndex: Partial<Record<InteractionNameType, AlgorithmEventNameType>> = {
     chats: "CHAT",
@@ -31,10 +32,10 @@ const interactionEventsIndex: Partial<Record<InteractionNameType, AlgorithmEvent
 
 async function postInteractionEvent(
     sourceId: string,
-    targetId: string, 
+    targetId: string,
     type: InteractionNameType,
     session?: ValidSessionType
-): Promise<InteractionEventResult> {   
+): Promise<InteractionEventResult> {
     if (targetId) {
         const whatIsData = whatIs(targetId);
         const isOwner = sourceId === whatIsData.ownerId || sourceId === whatIsData.id;
@@ -46,7 +47,7 @@ async function postInteractionEvent(
                     message: i18n.t("responses.ownerInteraction.follow")
                 });
             }
-            
+
             if (type === "likes") {
                 throw new AdvancedError({
                     code: 422,
@@ -99,6 +100,15 @@ async function postInteractionEvent(
         assertPlatformPermissions(session, requiredPermission);
     }
 
+    const blockStatus = checkBlockStatus(sourceId, targetId, type);
+
+    if (blockStatus.isBlocked) {
+        throw new AdvancedError({
+            code: 403,
+            message: "You cannot interact with a blocked account"
+        });
+    }
+
     const eventKey = interactionEventsIndex[type];
     const eventConfig = index.events[eventKey || ""];
     let cooldown = eventConfig?.cooldown;
@@ -106,25 +116,73 @@ async function postInteractionEvent(
     let newInteraction = false;
 
     db.interactions.transaction(q => {
-        const appendOnlyInteractions = 
+        if (type === "friends") {
+            const existingResult = q(
+                `SELECT source, target FROM friends
+                 WHERE (source = ? AND target = ?)
+                    OR (source = ? AND target = ?)`,
+                [sourceId, targetId, targetId, sourceId]
+            );
+
+            assertDbSuccess(existingResult);
+
+            const rows = existingResult.rows as Array<{ source: string; target: string }>;
+            const hasForward = rows.some(r => r.source === sourceId && r.target === targetId);
+            const hasReverse = rows.some(r => r.source === targetId && r.target === sourceId);
+
+            if (hasForward && hasReverse) {
+                const deleteBothResult = q(
+                    `DELETE FROM friends
+                     WHERE (source = ? AND target = ?)
+                        OR (source = ? AND target = ?)`,
+                    [sourceId, targetId, targetId, sourceId]
+                );
+
+                assertDbSuccess(deleteBothResult);
+                newInteraction = false;
+                return;
+            }
+
+            if (hasForward) {
+                const deleteOneResult = q(
+                    "DELETE FROM friends WHERE source = ? AND target = ?",
+                    [sourceId, targetId]
+                );
+
+                assertDbSuccess(deleteOneResult);
+                newInteraction = false;
+                return;
+            }
+
+            const insertResult = q(
+                "INSERT INTO friends (source, target) VALUES (?, ?)",
+                [sourceId, targetId]
+            );
+
+            assertDbSuccess(insertResult);
+            newInteraction = true;
+            return;
+        }
+
+        const appendOnlyInteractions =
             new Set([
-                "views", 
-                "reads", 
-                "shares", 
+                "views",
+                "reads",
+                "shares",
                 "chats"
             ]
         );
-        
+
         const doNotDelete = appendOnlyInteractions.has(type);
 
         if (cooldown) {
             if (!session?.userId) {
-                cooldown = "24h"
-            } 
+                cooldown = "24h";
+            }
 
             const result = q(
-                `SELECT * FROM ${type} 
-                    WHERE source = ? AND target = ? 
+                `SELECT * FROM ${type}
+                    WHERE source = ? AND target = ?
                     ORDER BY date DESC LIMIT 1`,
                 [sourceId, targetId]
             );
@@ -169,7 +227,7 @@ async function postInteractionEvent(
                 const notificationResult = db.notifications.query(
                     `INSERT OR IGNORE INTO subscriptions (
                         source,
-                        target, 
+                        target,
                         isSubscribedToContent,
                         isSubscribedToCollaborationChanges,
                         isSubscribedToNewComments,
@@ -189,6 +247,31 @@ async function postInteractionEvent(
             }
         }
     });
+
+    if (type === "blocks") {
+        db.interactions.transaction(q => {
+            const follows = q(
+                "DELETE FROM follows WHERE (source = ? AND target = ?) OR (source = ? AND target = ?)",
+                [sourceId, targetId, targetId, sourceId]
+            );
+
+            assertDbSuccess(follows);
+
+            const friends = q(
+                "DELETE FROM friends WHERE (source = ? AND target = ?) OR (source = ? AND target = ?)",
+                [sourceId, targetId, targetId, sourceId]
+            );
+
+            assertDbSuccess(friends);
+
+            const likes = q(
+                "DELETE FROM likes WHERE (source = ? AND target = ?) OR (source = ? AND target = ?)",
+                [sourceId, targetId, targetId, sourceId]
+            );
+
+            assertDbSuccess(likes);
+        });
+    }
 
     let algorithmEvent: AlgorithmEventNameType | undefined;
 
@@ -287,7 +370,7 @@ async function postInteractionNotification(
     if (isMilestone) {
         let milestoneType: NotificationNameType | undefined;
 
-        switch(type) {
+        switch (type) {
             case "reads":
                 milestoneType = "READS_MILESTONE";
                 break;
@@ -311,21 +394,21 @@ async function postInteractionNotification(
 
 export default async function postInteractionService(
     sourceId: string,
-    targetId: string, 
+    targetId: string,
     type: InteractionNameType,
     session?: ValidSessionType
 ): Promise<InteractionEventResult> {
     const result = await postInteractionEvent(
-        sourceId, 
-        targetId, 
-        type, 
+        sourceId,
+        targetId,
+        type,
         session
     );
 
     postInteractionNotification(
-        sourceId, 
-        targetId, 
-        type, 
+        sourceId,
+        targetId,
+        type,
         result
     ).catch(err => {
         console.error("Failed to process postInteraction notification in background:", err);
