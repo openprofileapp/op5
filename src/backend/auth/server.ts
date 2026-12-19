@@ -27,6 +27,7 @@ import connectionRoutes from "./routes/connection.routes.js";
 import { SubscriptionType } from "../../_common/types/subscription.type.js";
 import { wc } from "../_common/instances.js";
 import { config } from "../../../app.config.js";
+import accountRoutes from "./routes/account.routes.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -102,6 +103,13 @@ router.use(
     validateSessionMiddleware,
     rateLimitMiddleware(240), 
     connectionRoutes
+);
+
+router.use(
+    "/account",
+    validateSessionMiddleware,
+    rateLimitMiddleware(240), 
+    accountRoutes
 );
 
 /* 
