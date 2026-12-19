@@ -13,7 +13,7 @@ export type UserAccountType = {
     availableEarningsUSD: number;
     lifetimeEarningsUSD: number;
     hasReadTerms: boolean;
-    lastReadTermsVersion: string;
+    lastReadTermsDate: string;
     allowPersonalizedFeed: boolean;
     allowPersonalizedAds: boolean;
     allowAdditionalData: boolean;

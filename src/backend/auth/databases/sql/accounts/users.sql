@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     availableEarningsUSD INTEGER NOT NULL DEFAULT 0,
     lifetimeEarningsUSD INTEGER NOT NULL DEFAULT 0,
     hasReadTerms INTEGER NOT NULL DEFAULT 0,
-    lastReadTermsVersion TEXT NOT NULL DEFAULT '0',
+    lastReadTermsDate TEXT,
     allowPersonalizedFeed INTEGER NOT NULL DEFAULT 1,
     allowPersonalizedAds INTEGER NOT NULL DEFAULT 1,
     allowAdditionalData INTEGER NOT NULL DEFAULT 0,
