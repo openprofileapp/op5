@@ -17,6 +17,7 @@ import getPlatformStatusService from "./services/getPlatformStatus.service.js";
 import commonRoutes from "../_common/routes/common.routes.js";
 import registerSlashCommands from "./hooks/registerSlashCommands.hook.js";
 import rolesRoute from "./routes/roles.route.js";
+import syncRoles from "./helpers/syncRoles.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -149,7 +150,12 @@ cron.schedule("0 0 * * *", () => {
 // DO NOT CALL RIGHT AWAY. USING SINGLE SERVER SETUP BROKE IT
 // await getPlatformStatusService();
 
-// Run on start then every minute
+// Run every minute
 cron.schedule("* * * * *", async () => {
     await getPlatformStatusService();
+});
+
+// Run every hour
+cron.schedule("0 * * * *", async () => {
+    await syncRoles();
 });
