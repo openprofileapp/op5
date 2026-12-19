@@ -4,7 +4,6 @@ import { discord, discordRoles, log, wc } from "../instances.js";
 import { config } from "../../../../app.config.js";
 import getEnv from "../../../_common/helpers/getEnv.js";
 import { WhatIsType } from "../../../_common/types/whatIs.type.js";
-import { parseDuration } from "kage-library";
 
 interface Props {
     isConnected: boolean;
@@ -60,7 +59,7 @@ export default async function syncRoles() {
         } catch (error) {
             log.discord.error(error).save();
         } finally {
-            await sleep(parseDuration("1s"));
+            await sleep(100);
         }
     }
 
