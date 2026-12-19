@@ -223,7 +223,7 @@ cron.schedule("0 * * * *", async () => {
             }
 
             const effectiveEndMs =
-                row.method === "PAYPAL" ? endedMs + config.limits.payPalGraceTime : endedMs;
+                row.method === "PAYPAL" ? endedMs + config.limits.paypalGraceTime : endedMs;
 
             return effectiveEndMs < nowMs;
         });

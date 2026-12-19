@@ -180,7 +180,7 @@ export const config = {
         uploadSize: 1 * 1024 * 1024, // 1 MB
         accessTokenExpireInMinutes: 15,
         setIdlePresenceInMinutes: 10,
-        payPalGraceTime: 5 * 24 * 60 * 60 * 1000 // 5 days
+        paypalGraceTime: 5 * 24 * 60 * 60 * 1000 // 5 days
     },
 
     // Platform mascot
