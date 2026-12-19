@@ -2,10 +2,11 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 
 import { BadgeNameType, GetBadgeType } from "../../../_common/types/badge.type.js";
-import { cdnBaseUrl, supportBaseUrl } from "../scripts/domains.js";
+import { cdnBaseUrl, mainBaseUrl, supportBaseUrl } from "../scripts/domains.js";
 import { formatLongRelative } from "../scripts/time.js";
 import { AssetNameType, GetAssetType } from "../../../_common/types/asset.type.js";
 import { Tooltip } from "./Tooltip.js";
+import { Link } from "react-router-dom";
 
 type Props = {
     data: GetAssetType;
@@ -204,7 +205,7 @@ export default function Badges({
         },
         PREMIUM: {
             name: t("components.badges.premiumName"),
-            icon: <span className={`${largeIcons ? "text-xl" : "text-lg"} font-nerdfont leading-none text-[var(--color-premium)]`}></span>,
+            icon: <Link to={`${mainBaseUrl}/premium`}><span className={`${largeIcons ? "text-xl" : "text-lg"} font-nerdfont leading-none text-[var(--color-premium)]`}></span></Link>,
             graphic: `${cdnBaseUrl}/graphics/premium.png`,
         },
         LIMITED: {
