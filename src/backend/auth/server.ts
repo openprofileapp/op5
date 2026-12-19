@@ -24,6 +24,9 @@ import { assertDbSuccess } from "../../_common/asserts/dbSuccess.assert.js";
 import { log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
 import connectionRoutes from "./routes/connection.routes.js";
+import { SubscriptionType } from "../../_common/types/subscription.type.js";
+import { wc } from "../_common/instances.js";
+import { config } from "../../../app.config.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -176,18 +179,90 @@ async function registerDiscordMetadata() {
 registerDiscordMetadata();
 
 // Run everyday at midnight
-cron.schedule("0 0 * * *", () => {
-    log.cron.info("Running daily tasks...");
+cron.schedule("0 0 * * *", async () => {
+    try {
+        log.cron.info("Running daily tasks...");
+        log.cleanLogs();
 
-    log.cleanLogs();
+        const sessionsResult = db.accounts.query(
+            `DELETE FROM sessions WHERE isTerminated = 1`,
+        );
 
-    const sessionsResult = db.accounts.query(
-        `DELETE FROM sessions WHERE isTerminated = 1`,
-    );
-
-    if (!sessionsResult.success) {
-        log.db.error(sessionsResult.error).save();
+        if (!sessionsResult.success) {
+            log.db.error(sessionsResult.error).save();
+        }
+    } catch (err) {
+        log.cron.error("Daily cron failed", err);
     }
+});
 
-    // DEVELOPER NEEDED: On premium expire, remove badges, and edit permissions
+// Run every hour
+cron.schedule("0 * * * *", async () => {
+    try {
+        log.cron.info("Running hourly tasks...");
+
+        const subscriptions = db.billing.query<SubscriptionType>(
+            `
+                SELECT *
+                FROM subscriptions
+                WHERE dateEnded IS NOT NULL
+                    AND status = 'ACTIVE'
+                    AND plan = 'PREMIUM_MONTHLY'
+                    AND datetime(dateEnded) < datetime('now')
+            `
+        );
+
+        assertDbSuccess(subscriptions);
+
+        const nowMs = Date.now();
+
+        const rowsToExpire = subscriptions.rows.filter((row) => {
+            const endedMs = Date.parse(row.dateEnded);
+            if (Number.isNaN(endedMs)) {
+                return false;
+            }
+
+            const effectiveEndMs =
+                row.method === "PAYPAL" ? endedMs + config.limits.payPalGraceTime : endedMs;
+
+            return effectiveEndMs < nowMs;
+        });
+
+        if (rowsToExpire.length !== 0) {
+            const ids = rowsToExpire.map((row) => row.id);
+            const placeholders = ids.map(() => "?").join(", ");
+
+            const updateResult = db.billing.query(
+                `
+                    UPDATE subscriptions
+                    SET status = 'EXPIRED'
+                    WHERE id IN (${placeholders})
+                        AND status = 'ACTIVE'
+                `,
+                ids
+            );
+
+            assertDbSuccess(updateResult);
+
+            const uniqueUserIds = [...new Set(rowsToExpire.map((row) => row.userId))];
+            const apiSecret = getEnv("API_SECRET");
+
+            for (const userId of uniqueUserIds) {
+                try {
+                    await wc.callAPI(
+                        `https://${config.domains.api}/v3/post/unsubscribe`,
+                        {
+                            method: "POST",
+                            auth: `ApiSecret ${apiSecret}`,
+                            body: { id: userId },
+                        }
+                    );
+                } catch (err) {
+                    log.cron.error(`Failed to unsubscribe user ${userId}`, err);
+                }
+            }
+        }
+    } catch (err) {
+        log.cron.error("Hourly cron failed", err);
+    }
 });
