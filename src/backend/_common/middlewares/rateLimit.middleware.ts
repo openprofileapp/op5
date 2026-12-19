@@ -20,6 +20,14 @@ export default function rateLimitMiddleware(requests: number = 240) {
         },
 
         skip: (req: Request): boolean => {
+            const authHeader = req.headers.authorization;
+
+            if (authHeader?.startsWith("ApiSecret ")) {
+                if (authHeader.slice("ApiSecret ".length).trim() === getEnv("API_SECRET")) {
+                    return true;
+                }
+            }
+
             if (req.session?.permissions?.value) {
                 return PlatformPermissionsService.has(
                     req.session?.permissions?.value,
