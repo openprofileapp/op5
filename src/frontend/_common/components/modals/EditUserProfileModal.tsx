@@ -11,7 +11,7 @@ import { useObjectURL } from "../../hooks/useObjectURL.hook.js";
 import ColorInput from "../ColorInput.js";
 import { TypeableDropdownInput } from "../TypeableDropdownInput.js";
 import UserCard from "../UserCard.js";
-import { apiBaseUrl, cdnBaseUrl, supportBaseUrl } from "../../scripts/domains.js";
+import { apiBaseUrl, cdnBaseUrl, mainBaseUrl, supportBaseUrl } from "../../scripts/domains.js";
 import ExternalLink from "../ExternalLink.js";
 import { GetLinkType } from "../../../../_common/types/link.type.js";
 import { VisibilityType } from "../../../../_common/types/visibility.type.js";
@@ -26,7 +26,8 @@ import { useModals } from "../../hooks/ModalContext.hook.js";
 export interface EditUserProfileModalRef {
     open: (
         incomingData: GetUserItemType,
-        onSave?: (updatedData: GetUserItemType) => void
+        onSave?: (updatedData: GetUserItemType) => void,
+        initial?: boolean
     ) => Promise<GetUserItemType | null>;
     close: () => void;
 }
@@ -218,6 +219,7 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
 
     const [data, setData] = useState<GetUserItemType | null>(null);
     const [initialData, setInitialData] = useState<GetUserItemType | null>(null);
+    const [initialOpen, setInitialOpen] = useState<boolean>(false);
 
     const [isSaving, setIsSaving] = useState<boolean>(false);
 
@@ -238,6 +240,7 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
     const resetState = () => {
         setData(null);
         setInitialData(null);
+        setInitialOpen(false);
         setActiveTab("appearance");
         setAvatar(null);
         setAnimatedAvatar(null);
@@ -249,7 +252,8 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
         // @ts-ignore
         open: (
             incomingData: GetUserItemType,
-            onSave?: (updatedData: GetUserItemType) => void
+            onSave?: (updatedData: GetUserItemType) => void,
+            initial?: boolean
         ) => {
             onSaveRef.current = onSave || null;
 
@@ -280,6 +284,7 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
             }
 
             setData(cloned);
+            setInitialOpen(initial ?? false)
             setInitialData(structuredClone(cloned));
 
             setTimeout(() => {
@@ -480,6 +485,10 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
                     onSaveRef?.current(data as GetUserItemType);
                 }
 
+                if (initialOpen) {
+                    window.location.assign(`${mainBaseUrl}/user/${window.session.userId}`);
+                }
+
                 handleClose();
 
                 setIsSaving(false);
@@ -539,19 +548,27 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
     return (
         <dialog ref={dialogRef} className="modal" onClose={resetState}>
             <div className="modal-box max-w-235">
-                <form method="dialog">
-                    <button
-                        type="button"
-                        className="cursor-pointer absolute right-0 top-0 m-5 text-2xl font-nerdfont z-30"
-                        onClick={handleClose}
-                    >
-                        
-                    </button>
-                </form>
+                {!initialOpen && (
+                    <form method="dialog">
+                        <button
+                            type="button"
+                            className="cursor-pointer absolute right-0 top-0 m-5 text-2xl font-nerdfont z-30"
+                            onClick={handleClose}
+                        >
+                            
+                        </button>
+                    </form>
+                )}
 
-                <h3 className="font-bold text-2xl text-center pb-6">
+                <h3 className={`font-bold text-2xl text-center ${initialOpen ? "pb-2" : "pb-6"}`}>
                     {t("words.EditProfile")}
                 </h3>
+
+                {initialOpen && (
+                    <div className="rounded text-center text-xs pb-4">
+                        Don't forget to set your profile public in the privacy tab once you're ready - this won't be shown again. Enjoy your time on OpenProfile!
+                    </div>
+                )}
 
                 <div className="flex flex-col md:flex-row">
                     <div className="w-full">
@@ -711,8 +728,7 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
 
                                     <div className="divider text-xs my-0 mt-3">
                                         <span 
-                                            className="flex gap-2 tooltip" 
-                                            data-tip="Premium Feature"
+                                            className="flex gap-2" 
                                         >
                                             Activity
                                         </span>
@@ -1413,28 +1429,37 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
 
                     return (
                         <div className="flex items-center gap-2 sm:gap-3 flex-row w-full pt-4 z-10 shrink-0">
-                            <button
-                                type="button"
-                                className="btn btn-neutral flex-1"
-                                onClick={handleClose}
-                            >
-                                {t("words.Close")}
-                            </button>
-
+                            {!initialOpen && (
+                                <button
+                                    type="button"
+                                    className="btn btn-neutral flex-1"
+                                    onClick={handleClose}
+                                >
+                                    {t("words.Close")}
+                                </button>
+                            )}
+                            
                             <button
                                 type="button"
                                 className={`btn flex-3 flex items-center justify-center border rounded gap-2 transition-colors ${
-                                    !hasChanges 
-                                        ? "bg-base-200 border-base-300 cursor-not-allowed opacity-60" 
+                                    !(initialOpen || hasChanges)
+                                        ? "bg-base-200 border-base-300 cursor-not-allowed opacity-60"
                                         : "bg-success border-success text-white cursor-pointer"
                                 }`}
                                 onClick={handleSave}
-                                disabled={isSaving || !hasChanges}
+                                disabled={isSaving || (!initialOpen && !hasChanges)}
                             >
                                 <span className={`font-nerdfont leading-none ${isSaving ? "loading w-6 h-6" : ""}`}>
-                                    {!isSaving && (!hasChanges ? "" : "󰆓")}
+                                    {!isSaving && (!initialOpen || hasChanges ? "󰆓" : "")}
                                 </span>
-                                {!isSaving && (hasChanges ? t("words.Save") : t("words.Saved"))}
+
+                                {initialOpen
+                                    ? "Save & Visit Profile"
+                                    : isSaving
+                                        ? t("words.Saving")
+                                        : hasChanges
+                                            ? t("words.Save")
+                                            : t("words.Saved")}
                             </button>
                         </div>
                     );
