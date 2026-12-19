@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { cdnBaseUrl, shortlinkBaseUrl, supportBaseUrl } from "../../_common/scripts/domains.js";
+import { authBaseUrl, cdnBaseUrl, shortlinkBaseUrl, supportBaseUrl } from "../../_common/scripts/domains.js";
 import Metadata from "../../_common/components/Metadata.js";
 import MarkdownRenderer from "../../_common/components/markdown/Renderer.js";
 import { formatShortRelative } from "../../_common/scripts/time.js";
@@ -34,6 +34,14 @@ export default function MarkdownFile({ fileName }: Props) {
                 }
 
                 setFile(result);
+
+                const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+                if (new Set(["/tos", "/terms", "/terms-of-service"]).has(pathname)) {
+                    await fetch(`${authBaseUrl}/account/tos`, {
+                        credentials: "include",
+                        signal: controller.signal,
+                    });
+                }
             } catch (error) {
                 if (error instanceof Error && error.name === "AbortError") {
                     return;
