@@ -714,6 +714,13 @@ export default async function validateSession(
                     today.getDate()
                 ) >= birthDate;
         }
+
+        if (
+            action !== "DISPLAY_503" &&
+            !account.hasCompletedOnboarding
+        ) {
+            action = "DISPLAY_ONBOARDING"
+        }
     } else {
         permissions = PlatformPermissionsService.getRole("guest");
     }

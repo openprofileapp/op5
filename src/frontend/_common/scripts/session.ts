@@ -1,6 +1,6 @@
 import { banner } from "./banner.js";
 import { cookie } from "./cookies.js";
-import { authBaseUrl } from "./domains.js";
+import { authBaseUrl, mainBaseUrl } from "./domains.js";
 
 export const verifySession = async (): Promise<void> => {
     try {
@@ -16,6 +16,11 @@ export const verifySession = async (): Promise<void> => {
         const is503Page = window.location.pathname === "/503";
         const is503Action = window.session?.action === "DISPLAY_503";
         const is503BypassAction = window.session?.action === "DISPLAY_503_BYPASS";
+        const isOnboarding = window.session?.action === "DISPLAY_ONBOARDING";
+        const onboardingUrl = new URL(`${mainBaseUrl}/account/onboarding`, window.location.origin);
+        const isOnboardingPage =
+            window.location.origin === onboardingUrl.origin &&
+            window.location.pathname === onboardingUrl.pathname;
 
         if (
             is503BypassAction &&
@@ -26,22 +31,39 @@ export const verifySession = async (): Promise<void> => {
                 "Your permissions bypass the maximum connected user limit. OpenProfile may run slower than normal.",
                 {
                     type: "warning",
-                    closeAction: { 
+                    closeAction: {
                         onClick: () => {
                             cookie.set(
-                                "hasSeen503BypassBanner", 
+                                "hasSeen503BypassBanner",
                                 new Date().toISOString()
                             );
-                        } 
+                        }
                     }
                 }
             );
         }
 
-        if (is503Action && !is503Page) {
-            window.location.href = "/503";
-        } else if (!is503Action && is503Page) {
-            window.location.href = "/";
+        if (is503Action) {
+            if (!is503Page) {
+                window.location.replace("/503");
+            }
+            return;
+        }
+
+        if (isOnboarding) {
+            if (!isOnboardingPage && window.location.href !== onboardingUrl.href) {
+                window.location.replace(onboardingUrl.href);
+            }
+            return;
+        }
+
+        if (isOnboardingPage && !isOnboarding) {
+            window.location.replace(`${mainBaseUrl}/user/${window.session?.userId}`);
+            return;
+        }
+
+        if (is503Page && window.location.pathname !== "/") {
+            window.location.replace("/");
         }
     } catch (error) {
         console.error("Failed to verify session:", error);

@@ -2,6 +2,7 @@ export type SessionActionType =
     | "DISPLAY_503"
     | "DISPLAY_503_BYPASS"
     | "REFRESH_PAGE"
+    | "DISPLAY_ONBOARDING"
 ;
 
 export type ValidSessionType = {
