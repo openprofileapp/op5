@@ -148,8 +148,7 @@ export const discordLoginController = async (req: Request, res: Response) => {
                 );
 
                 return res.redirect(
-                    // DEVELOPER NEEDED: hasCompletedOnboarding
-                    `https://${config.domains.main}` // ?redirect=LINK OR /onboarding thing
+                    `https://${config.domains.main}` // ?redirect=LINK
                 );
             }
         }
