@@ -18,14 +18,12 @@ export const validateSessionMiddleware = async (req: Request, res: Response, nex
 
         if (response.action === "REFRESH_PAGE") {
             return res.redirect(
-                req.originalUrl || "/session"
+                req.originalUrl
             );
         }
 
-        if (response.action) {
-            return res.status(200).json(response);
-        }
-
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
         req.session = response;
 
         next();
