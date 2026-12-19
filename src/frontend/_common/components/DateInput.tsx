@@ -24,18 +24,23 @@ export const DateInput: React.FC<Props> = ({ value = "", onChange }) => {
     const [dateState, setDateState] = useState(() => parseValue(value));
 
     useEffect(() => {
-        const parts = [];
-        if (dateState.year) parts.push(dateState.year);
-        if (dateState.year && dateState.month) parts.push(dateState.month);
-        if (dateState.year && dateState.month && dateState.day) parts.push(dateState.day);
-
-        const currentFormatted = parts.join("-");
-
-        if (value !== currentFormatted) {
+        if (!value) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setDateState(parseValue(value));
+            setDateState({ year: "", month: "", day: "" });
+            return;
         }
-    }, [dateState.day, dateState.month, dateState.year, value]);
+
+        const parsed = parseValue(value);
+        if (parsed.year && parsed.month && parsed.day) {
+            setDateState((prev) =>
+                prev.year === parsed.year &&
+                prev.month === parsed.month &&
+                prev.day === parsed.day
+                    ? prev
+                    : parsed
+            );
+        }
+    }, [value]);
 
     const currentYear = new Date().getFullYear();
 
@@ -44,7 +49,7 @@ export const DateInput: React.FC<Props> = ({ value = "", onChange }) => {
         ...Array.from({ length: 100 }, (_, i) => {
             const y = String(currentYear - i);
             return { id: y, name: y };
-        })
+        }),
     ];
 
     const monthOptions: Option[] = [
@@ -65,26 +70,21 @@ export const DateInput: React.FC<Props> = ({ value = "", onChange }) => {
 
     const { year, month, day } = dateState;
 
-    const daysInMonth = month && year ? new Date(Number(year), Number(month), 0).getDate() : 31;
+    const daysInMonth =
+        month && year ? new Date(Number(year), Number(month), 0).getDate() : 31;
+
     const dayOptions: Option[] = [
         { id: "", name: "Day" },
         ...Array.from({ length: daysInMonth }, (_, i) => {
             const d = String(i + 1).padStart(2, "0");
             return { id: d, name: String(i + 1) };
-        })
+        }),
     ];
 
     const updateField = (field: "year" | "month" | "day", selectedId: string) => {
         const newYear = field === "year" ? selectedId : year;
-        let newMonth = field === "month" ? selectedId : month;
+        const newMonth = field === "month" ? selectedId : month;
         let newDay = field === "day" ? selectedId : day;
-
-        if (!newYear) {
-            newMonth = "";
-            newDay = "";
-        } else if (!newMonth) {
-            newDay = "";
-        }
 
         if (newYear && newMonth && newDay) {
             const maxDays = new Date(Number(newYear), Number(newMonth), 0).getDate();
@@ -93,15 +93,10 @@ export const DateInput: React.FC<Props> = ({ value = "", onChange }) => {
             }
         }
 
-        const newState = { year: newYear, month: newMonth, day: newDay };
-        setDateState(newState);
+        setDateState({ year: newYear, month: newMonth, day: newDay });
 
         if (newYear && newMonth && newDay) {
             onChange(`${newYear}-${newMonth}-${newDay}`);
-        } else if (newYear && newMonth) {
-            onChange(`${newYear}-${newMonth}`);
-        } else if (newYear) {
-            onChange(newYear);
         } else {
             onChange("");
         }
