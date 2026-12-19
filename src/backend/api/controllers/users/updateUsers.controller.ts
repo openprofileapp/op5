@@ -41,10 +41,16 @@ export const updateUsers = async (req: Request, res: Response) => {
             });
         }
 
-        if (!data || typeof data !== "object" || Object.keys(data).length === 0) {
+        if (!data || typeof data !== "object") {
             throw new AdvancedError({
                 code: 400,
                 message: i18n.t("responses.malformedRequest")
+            });
+        }
+
+        if (Object.keys(data).length === 0) {
+            return res.status(200).json({
+                ok: true,
             });
         }
 
