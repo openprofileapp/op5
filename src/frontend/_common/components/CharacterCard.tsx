@@ -25,6 +25,25 @@ type Props = {
     dragHandleProps?: unknown;
 };
 
+function resolveMediaUrl(url?: string | null, fallback?: string): string {
+    if (!url) {
+        return fallback ?? "";
+    }
+
+    if (
+        url.startsWith("blob:") ||
+        url.startsWith("data:") ||
+        url.startsWith("http://") ||
+        url.startsWith("https://")
+    ) {
+        return url;
+    }
+
+    const base = cdnBaseUrl.endsWith("/") ? cdnBaseUrl.slice(0, -1) : cdnBaseUrl;
+    const path = url.startsWith("/") ? url : `/${url}`;
+    return `${base}${path}`;
+}
+
 export default function CharacterCard({
     data: rawData,
     isPinVisible = false,
@@ -158,7 +177,9 @@ export default function CharacterCard({
         !isTranslationReady ||
         !contextMenuBuilder ||
         isDismissed
-    ) return null;
+    ) {
+        isPreview = true;
+    }
 
     const auraStyle: React.CSSProperties = data.isAuraEnabled
         ? {
@@ -171,6 +192,10 @@ export default function CharacterCard({
         };
 
     const avatarClassList = "mask-graident absolute z-1 top-0 left-0 rounded-t-lg h-[221px] w-full object-cover";
+
+    const noImageUrl = resolveMediaUrl(window.config.metadata.assets.noImage);
+    const avatarSrc = resolveMediaUrl(data.avatar, noImageUrl);
+    const animatedAvatarSrc = resolveMediaUrl(data.animatedAvatar);
 
     const hasNotification = (
         data.owner?.id !== window.session?.userId &&
@@ -368,75 +393,75 @@ export default function CharacterCard({
             </div>
 
             {(!isPreview && !isTrash) && 
-                contextMenuBuilder.items([
+                contextMenuBuilder?.items([
                     window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
-                        contextMenuBuilder.quickActions([
-                            (props) => contextMenuBuilder.view(props),
-                            (props) => contextMenuBuilder.read(props),
-                            (props) => contextMenuBuilder.chat(props),
+                        contextMenuBuilder?.quickActions([
+                            (props) => contextMenuBuilder?.view(props),
+                            (props) => contextMenuBuilder?.read(props),
+                            (props) => contextMenuBuilder?.chat(props),
                             // @ts-ignore
                             ...(!isStudio || data.isPublished
                                 // @ts-ignore
-                                ? [(props) => contextMenuBuilder.share(props)]
+                                ? [(props) => contextMenuBuilder?.share(props)]
                                 : [])
                         ]),
                     isHomeScreen && 
-                        contextMenuBuilder.dismiss(),
+                        contextMenuBuilder?.dismiss(),
                     isStudio && 
-                        contextMenuBuilder.editCharacter(),
+                        contextMenuBuilder?.editCharacter(),
                     window.session.userId && (isHomeScreen || isStudio) &&
-                        contextMenuBuilder.separator(),
-                    !isStudio && contextMenuBuilder.viewInStudio(),
+                        contextMenuBuilder?.separator(),
+                    !isStudio && contextMenuBuilder?.viewInStudio(),
                     !isStudio && window.session.userId === data.owner?.id && 
-                        contextMenuBuilder.separator(),
+                        contextMenuBuilder?.separator(),
                     isUserProfile && 
-                        contextMenuBuilder.pin(),
+                        contextMenuBuilder?.pin(),
                     window.session.userId === data.owner?.id && 
                         isUserProfile && 
-                        contextMenuBuilder.separator(),
+                        contextMenuBuilder?.separator(),
                     !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
-                        contextMenuBuilder.view(),
+                        contextMenuBuilder?.view(),
                     !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
-                        contextMenuBuilder.read(),
+                        contextMenuBuilder?.read(),
                     !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
-                        contextMenuBuilder.chat(),
+                        contextMenuBuilder?.chat(),
                     !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && window.session.userId && !isHidden && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.follow(),
-                    contextMenuBuilder.like(),
-                    contextMenuBuilder.collections(),
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.follow(),
+                    contextMenuBuilder?.like(),
+                    contextMenuBuilder?.collections(),
                     window.session.userId && !isHidden && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.notifications(),
-                    contextMenuBuilder.mute(),
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.notifications(),
+                    contextMenuBuilder?.mute(),
                     isFollowing && window.session.userId !== data.owner?.id && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.notInterested(),
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.notInterested(),
                     isHidden && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.report(),
-                    contextMenuBuilder.moderate(),
-                    contextMenuBuilder.manage(),
-                    isStudio && contextMenuBuilder.separator(),
-                    isStudio && contextMenuBuilder.trash(),
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.report(),
+                    contextMenuBuilder?.moderate(),
+                    contextMenuBuilder?.manage(),
+                    isStudio && contextMenuBuilder?.separator(),
+                    isStudio && contextMenuBuilder?.trash(),
                     (Boolean(window.session.user?.isDeveloper) || !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR")) && 
-                        contextMenuBuilder.separator(),
+                        contextMenuBuilder?.separator(),
                     !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
                         // @ts-ignore
                         ((isStudio && data.isPublished) || !isStudio) &&
-                        contextMenuBuilder.share(),
-                    contextMenuBuilder.copyId()
+                        contextMenuBuilder?.share(),
+                    contextMenuBuilder?.copyId()
                 ].filter(Boolean))
             }
 
             {(!isPreview && isTrash) && 
-                contextMenuBuilder.items([
-                    contextMenuBuilder.restore(),
-                    contextMenuBuilder.separator(),
-                    contextMenuBuilder.delete(),
+                contextMenuBuilder?.items([
+                    contextMenuBuilder?.restore(),
+                    contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.delete(),
                     Boolean(window.session.user?.isDeveloper) && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.copyId()
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.copyId()
                 ].filter(Boolean))
             }
 
@@ -472,14 +497,14 @@ export default function CharacterCard({
                     
                     <img
                         className={avatarClassList}
-                        src={data.avatar ? `${cdnBaseUrl}${data.avatar}` : `${cdnBaseUrl}${window.config.metadata.assets.noImage}`}
+                        src={avatarSrc}
                         alt={t("words.avatar")}
                     />
 
                     {data.animatedAvatar && data.owner.isPremium && (
                         <img
                             className={`${avatarClassList} opacity-0 group-hover:opacity-100`}
-                            src={data.animatedAvatar}
+                            src={animatedAvatarSrc}
                             alt={t("words.avatar")}
                         />
                     )}
@@ -519,7 +544,7 @@ export default function CharacterCard({
                 </div>
             </div>
 
-            <div className="flex flex-row gap-8 justify-center w-full">
+            <div className={`flex flex-row gap-8 justify-center w-full ${isPreview ? "hidden" : ""}`}>
                 <div className="absolute z-9 bottom-3 flex flex-row gap-8 justify-center text-sm w-full p-1 pointer-events-auto">
                     <div className="flex items-center justify-center">
                         <span className={`font-nerdfont text-base w-4 h-6 ${isViewInteractionLoading ? "loading" : ""} ${isViewed ? "text-accent" : ""}`}>

@@ -44,7 +44,9 @@ export default function TemplateCard({
         !isTranslationReady ||
         !contextMenuBuilder ||
         isDismissed
-    ) return null;
+    ) {
+        isPreview = true;
+    }
 
     const avatarClassList = "mask-graident absolute z-1 top-0 left-0 rounded-t-lg h-[221px] w-full object-cover";
 
@@ -82,24 +84,24 @@ export default function TemplateCard({
             }}
         >
             {!isTrash && !isPreview &&
-                contextMenuBuilder.items([
-                    contextMenuBuilder.editTemplate(),
-                    contextMenuBuilder.separator(),
-                    contextMenuBuilder.trash({ isTemplate: true }),
+                contextMenuBuilder?.items([
+                    contextMenuBuilder?.editTemplate(),
+                    contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.trash({ isTemplate: true }),
                     Boolean(window.session.user?.isDeveloper) && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.copyId()
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.copyId()
                 ].filter(Boolean))
             }
 
             {isTrash && !isPreview &&
-                contextMenuBuilder.items([
-                    contextMenuBuilder.restore({ isTemplate: true }),
-                    contextMenuBuilder.separator(),
-                    contextMenuBuilder.delete({ isTemplate: true }),
+                contextMenuBuilder?.items([
+                    contextMenuBuilder?.restore({ isTemplate: true }),
+                    contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.delete({ isTemplate: true }),
                     Boolean(window.session.user?.isDeveloper) && 
-                        contextMenuBuilder.separator(),
-                    contextMenuBuilder.copyId()
+                        contextMenuBuilder?.separator(),
+                    contextMenuBuilder?.copyId()
                 ].filter(Boolean))
             }
 
