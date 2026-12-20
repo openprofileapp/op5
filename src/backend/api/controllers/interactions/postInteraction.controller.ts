@@ -34,6 +34,13 @@ export const postInteractionController = async (req: Request, res: Response) => 
 
         assertNotNull([targetId, type]);
 
+        if (targetId === "") {
+            throw new AdvancedError({
+                code: 400,
+                message: i18n.t("responses.malformedRequest")
+            });
+        }
+
         await postInteractionService(
             req.session.userId || req.ip as string,
             targetId, 
