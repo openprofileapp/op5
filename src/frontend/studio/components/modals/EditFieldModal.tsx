@@ -420,6 +420,24 @@ const EditFieldModal = forwardRef<EditFieldModalRef, object>((_, ref) => {
                                                             {/* @ts-ignore */}
                                                             {optionsRef.current?.resolveDynamicValues("{display-name.capitalize}")}
                                                         </div>
+                                                        <div className="mb-2">
+                                                            <code className="bg-base-100 border border-base-300 rounded p-1">{"{pronouns/1}"}</code>
+                                                            <span className="mx-1.5 font-nerdfont leading-none"></span>
+                                                            {/* @ts-ignore */}
+                                                            {optionsRef.current?.resolveDynamicValues("{pronouns/1}")}
+                                                        </div>
+                                                        <div className="mb-2">
+                                                            <code className="bg-base-100 border border-base-300 rounded p-1">{"{pronouns/2}"}</code>
+                                                            <span className="mx-1.5 font-nerdfont leading-none"></span>
+                                                            {/* @ts-ignore */}
+                                                            {optionsRef.current?.resolveDynamicValues("{pronouns/2}")}
+                                                        </div>
+                                                        <div className="mb-2">
+                                                            <code className="bg-base-100 border border-base-300 rounded p-1">{"{pronouns/3}"}</code>
+                                                            <span className="mx-1.5 font-nerdfont leading-none"></span>
+                                                            {/* @ts-ignore */}
+                                                            {optionsRef.current?.resolveDynamicValues("{pronouns/3}")}
+                                                        </div>
                                                     </div>
                                                 )}>
                                                     <span className="font-nerdfont text-sm"></span>
