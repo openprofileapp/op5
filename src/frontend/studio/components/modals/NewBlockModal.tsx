@@ -1,17 +1,17 @@
-import { 
-    useState, 
-    useRef, 
-    useEffect, 
-    useCallback, 
-    useImperativeHandle, 
-    forwardRef 
+import {
+    useState,
+    useRef,
+    useEffect,
+    useCallback,
+    useImperativeHandle,
+    forwardRef
 } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatNumber } from "kage-library/client";
 
 import { CategoryIdType, categories } from "../../../../_common/scripts/categories.js";
-import { apiBaseUrl, cdnBaseUrl } from "../../../_common/scripts/domains.js";
+import { apiBaseUrl, cdnBaseUrl, studioBaseUrl } from "../../../_common/scripts/domains.js";
 import { toast } from "../../../_common/scripts/toast.js";
 import { TypeableDropdownInput } from "../../../_common/components/TypeableDropdownInput.js";
 import ImageInput from "../../../_common/components/ImageInput.js";
@@ -27,7 +27,8 @@ export type NewBlockType = {
     description?: string;
     icon?: string | null;
     rows?: unknown[];
-    type?: string;
+    type?: CategoryIdType;
+    tags?: string[];
 };
 
 export interface NewBlockModalOptions {
@@ -63,7 +64,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
 
     const [label, setLabel] = useState("");
     const [description, setDescription] = useState("");
-    const [type, setType] = useState<CategoryIdType>();
+    const [type, setType] = useState<CategoryIdType | undefined>(undefined);
     const [tags, setTags] = useState<string[]>([]);
 
     const [blocks, setBlocks] = useState<GetBlockItemType[]>([]);
@@ -86,7 +87,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
         setSortBy("popularDesc");
         setBlocks([]);
         setCount(0);
-        setType();
+        setType(undefined);
         setTags([]);
     }, []);
 
@@ -96,7 +97,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
             setIsOpen(true);
 
             if (modalOptions.skipSelect) {
-                setScreen("configure")
+                setScreen("configure");
             }
         },
         close: () => {
@@ -180,8 +181,9 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
                     blocksMap.set(draft.blockId, draft);
                 }
 
-                setBlocks([...blocksMap.values()]);
-                setCount(blocks.length);
+                const mergedBlocks = [...blocksMap.values()];
+                setBlocks(mergedBlocks);
+                setCount(mergedBlocks.length);
             } catch (err: unknown) {
                 if ((err as Error).name !== "AbortError") {
                     console.error(err);
@@ -197,7 +199,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
         return () => {
             controller.abort();
         };
-    }, [isOpen, screen, debouncedSearchQuery, sortBy, blocks.length]);
+    }, [isOpen, screen, debouncedSearchQuery, sortBy]);
 
     function handleSelect(item?: GetBlockItemType) {
         setIcon(null);
@@ -213,7 +215,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
                 description: "",
                 rows: [],
             } as unknown as GetBlockItemType);
-            
+
             setPreviewUrl("");
             setLabel("");
             setDescription("");
@@ -239,6 +241,8 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
 
         if (isSuccess) {
             modalRef.current?.close();
+
+            window.location.assign(`${studioBaseUrl}/blocks`);
         } else {
             setIsSaving(false);
         }
@@ -247,6 +251,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
     if (!isTranslationReady) return null;
 
     const showLoadingState = isLoading || isSearching;
+    const skipSelect = Boolean(optionsRef.current?.skipSelect);
 
     return (
         <dialog
@@ -257,8 +262,8 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
         >
             <div
                 className={`
-                    modal-box flex flex-col relative max-h-[90vh] overflow-x-hidden
-                    ${screen === "menu" ? "max-w-245" : `${optionsRef.current?.skipSelect ? "" : "max-w-398"} p-0`}
+                    modal-box flex flex-col relative max-h-[90vh] overflow-hidden
+                    ${screen === "menu" ? "max-w-245" : `${skipSelect ? "" : "max-w-398"} p-0`}
                 `}
             >
                 <form method="dialog">
@@ -270,7 +275,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
                     </button>
                 </form>
 
-                {screen === "configure" && !optionsRef.current?.skipSelect && (
+                {screen === "configure" && !skipSelect && (
                     <button
                         type="button"
                         className="absolute left-0 top-0 m-5 flex items-center gap-2 cursor-pointer z-10"
@@ -285,30 +290,26 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
                 )}
 
                 {screen === "menu" && (
-                    <div className="absolute top-12 left-6 right-6 md:relative md:top-0 md:right-0 md:left-0 pointer-events-none mb-6">
-                        {!optionsRef.current?.skipSelect && (
-                            <>
-                                <h3 className="font-nerdfont text-6xl text-center mb-4">
-                                    {screen === "menu" ? "" : ""}
-                                </h3>
-
-                                <h3 className="text-center text-2xl font-bold">
-                                    Add New Block
-                                </h3>
-                            </>
-                        )}
-
-                        {optionsRef.current?.skipSelect && (
-                            <h3 className="text-center text-2xl font-bold">
-                                New Block
-                            </h3>
-                        )}
-                    </div>
-                )}
-
-                {screen === "menu" && (
                     <>
-                        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                        <div className="shrink-0 mb-4 pr-10">
+                            {!skipSelect ? (
+                                <>
+                                    <h3 className="font-nerdfont text-6xl text-center mb-2">
+                                        
+                                    </h3>
+
+                                    <h3 className="text-center text-2xl font-bold">
+                                        Add New Block
+                                    </h3>
+                                </>
+                            ) : (
+                                <h3 className="text-center text-2xl font-bold">
+                                    New Block
+                                </h3>
+                            )}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-3 mb-4 shrink-0">
                             <fieldset className="fieldset flex-1">
                                 <legend className="fieldset-legend">
                                     Search
@@ -348,42 +349,22 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
                                 <TypeableDropdownInput
                                     value={sortBy}
                                     options={[
-                                        {
-                                            id: "popularDesc",
-                                            name: "Most Popular"
-                                        },
-                                        {
-                                            id: "popularAsc",
-                                            name: "Least Popular"
-                                        },
-                                        {
-                                            id: "newest",
-                                            name: "Newest First"
-                                        },
-                                        {
-                                            id: "oldest",
-                                            name: "Oldest First"
-                                        },
-                                        {
-                                            id: "nameAsc",
-                                            name: "Name (A-Z)"
-                                        },
-                                        {
-                                            id: "nameDesc",
-                                            name: "Name (Z-A)"
-                                        }
+                                        { id: "popularDesc", name: "Most Popular" },
+                                        { id: "popularAsc", name: "Least Popular" },
+                                        { id: "newest", name: "Newest First" },
+                                        { id: "oldest", name: "Oldest First" },
+                                        { id: "nameAsc", name: "Name (A-Z)" },
+                                        { id: "nameDesc", name: "Name (Z-A)" }
                                     ]}
                                     placeholder="Filter Results"
                                     typeable={false}
-                                    onChange={(id) =>
-                                        setSortBy(id as string)
-                                    }
+                                    onChange={(id) => setSortBy(id as string)}
                                 />
                             </fieldset>
                         </div>
 
-                        {showLoadingState && (
-                            <div className="col-span-full py-16 text-center text-sub flex flex-col items-center gap-2">
+                        {showLoadingState ? (
+                            <div className="flex-1 min-h-0 py-16 text-center text-sub flex flex-col items-center justify-center gap-2">
                                 <span className="loading loading-spinner loading-lg" />
                                 <span>
                                     {isSearching
@@ -391,267 +372,239 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
                                         : "Loading blocks..."}
                                 </span>
                             </div>
-                        )}
-
-                        {!showLoadingState && (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-h-[60vh] overflow-y-auto p-1 auto-rows-max">
-                                {!searchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSelect()}
-                                        className="aspect-square w-full min-h-0 min-w-0 cursor-pointer border-2 border-dashed border-base-300 rounded flex items-center justify-center transition-colors text-sm opacity-70 hover:opacity-100"
-                                    >
-                                        <span className="font-nerdfont text-3xl">
-                                            
-                                        </span>
-                                    </button>
-                                )}
-
-                                {blocks.map((item) => (
-                                    <button
-                                        key={item.blockId}
-                                        type="button"
-                                        className="aspect-square w-full min-h-0 min-w-0 relative flex flex-col items-center justify-center p-4 bg-base-200 hover:bg-[#151515] border border-base-300 rounded cursor-pointer text-center group overflow-hidden"
-                                        onClick={() => handleSelect(item)}
-                                    >
-                                        {item.source === "official" && (
-                                            <div className="absolute top-1 left-1">
-                                                <span className="flex gap-2 text-xs font-medium rounded-br items-center px-3 py-1.5">
-                                                    <span className="font-nerdfont leading-none text-sm">
-                                                        󰏔
-                                                    </span>
-
-                                                    {formatNumber(
-                                                        item.uses || 0
-                                                    ).short} use{item.uses === 1 ? "" : "s"}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        <div className="flex flex-col items-center justify-center w-full min-h-0 overflow-hidden">
-                                            {item.icon && (
-                                                <img
-                                                    className="h-16 w-16 shrink-0 object-contain rounded"
-                                                    src={`${cdnBaseUrl}${item.icon}`}
-                                                    alt="icon"
-                                                />
-                                            )}
-
-                                            <span className="text-base font-semibold mt-2 line-clamp-2">
-                                                {item.displayName ||
-                                                    item.blockId}
+                        ) : (
+                            <div className="flex-1 min-h-0 overflow-y-auto p-1">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 auto-rows-max">
+                                    {!searchQuery && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSelect()}
+                                            className="aspect-square w-full min-h-0 min-w-0 cursor-pointer border-2 border-dashed border-base-300 rounded flex items-center justify-center transition-colors text-sm opacity-70 hover:opacity-100"
+                                        >
+                                            <span className="font-nerdfont text-3xl">
+                                                
                                             </span>
+                                        </button>
+                                    )}
 
-                                            {item.about && (
-                                                <span className="text-xs text-sub mt-1 line-clamp-4">
-                                                    {item.about}
-                                                </span>
+                                    {blocks.map((item) => (
+                                        <button
+                                            key={item.blockId}
+                                            type="button"
+                                            className="aspect-square w-full min-h-0 min-w-0 relative flex flex-col items-center justify-center p-4 bg-base-200 hover:bg-[#151515] border border-base-300 rounded cursor-pointer text-center group overflow-hidden"
+                                            onClick={() => handleSelect(item)}
+                                        >
+                                            {item.source === "official" && (
+                                                <div className="absolute top-1 left-1">
+                                                    <span className="flex gap-2 text-xs font-medium rounded-br items-center px-3 py-1.5">
+                                                        <span className="font-nerdfont leading-none text-sm">
+                                                            󰏔
+                                                        </span>
+
+                                                        {formatNumber(
+                                                            item.uses || 0
+                                                        ).short} use{item.uses === 1 ? "" : "s"}
+                                                    </span>
+                                                </div>
                                             )}
-                                        </div>
-                                    </button>
-                                ))}
 
-                                {searchQuery && blocks.length === 0 && (
-                                    <div className="col-span-full py-12 text-center text-sub">
-                                        {`No blocks found matching "${debouncedSearchQuery}"`}
-                                    </div>
-                                )}
+                                            <div className="flex flex-col items-center justify-center w-full min-h-0 overflow-hidden">
+                                                {item.icon && (
+                                                    <img
+                                                        className="h-16 w-16 shrink-0 object-contain rounded"
+                                                        src={`${cdnBaseUrl}${item.icon}`}
+                                                        alt="icon"
+                                                    />
+                                                )}
+
+                                                <span className="text-base font-semibold mt-2 line-clamp-2">
+                                                    {item.displayName ||
+                                                        item.blockId}
+                                                </span>
+
+                                                {item.about && (
+                                                    <span className="text-xs text-sub mt-1 line-clamp-4">
+                                                        {item.about}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </button>
+                                    ))}
+
+                                    {searchQuery && blocks.length === 0 && (
+                                        <div className="col-span-full py-12 text-center text-sub">
+                                            {`No blocks found matching "${debouncedSearchQuery}"`}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         )}
                     </>
                 )}
 
-                {screen === "configure" &&
-                    (selectedBlock || optionsRef.current?.skipSelect) && (
-                        <div className="flex flex-row flex-1 min-w-0 min-h-0">
-                            <div className="flex flex-col flex-1 min-w-0 min-h-0 p-6">
-                                <div className="mb-6">
-                                    {!optionsRef.current?.skipSelect && (
-                                        <>
-                                            <h3 className="font-nerdfont text-center text-6xl mb-4">
-                                                
-                                            </h3>
-
-                                            <h3 className="text-2xl text-center font-bold">
-                                                Configure Block
-                                            </h3>
-                                        </>
-                                    )}
-
-                                    {optionsRef.current?.skipSelect && (
-                                        <h3 className="text-2xl font-bold">
-                                            New Block
+                {screen === "configure" && (selectedBlock || skipSelect) && (
+                    <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
+                        <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-y-auto p-6">
+                            <div className="mb-6 shrink-0">
+                                {!skipSelect ? (
+                                    <>
+                                        <h3 className="font-nerdfont text-center text-6xl mb-4">
+                                            
                                         </h3>
-                                    )}
-                                </div>
 
-                                <div className="flex flex-col gap-6 py-4 w-full">
-                                    <div className="flex flex-col gap-4">
-                                        <fieldset className="fieldset w-full">
-                                            <div className="flex flex-col justify-center items-center gap-1 mt-1">
-                                                <label className="label self-start">
-                                                    Icon
-                                                </label>
-
-                                                <div className="flex justify-center items-center w-full">
-                                                    <ImageInput
-                                                        className="aspect-square h-24 w-24"
-                                                        value={icon}
-                                                        defaultUrl={previewUrl}
-                                                        onChange={(
-                                                            file,
-                                                            base64Url
-                                                        ) => {
-                                                            if (
-                                                                file &&
-                                                                file.size >
-                                                                    1 *
-                                                                        1024 *
-                                                                        1024
-                                                            ) {
-                                                                toast.show(
-                                                                    "File is too large (1 MB maximum)",
-                                                                    {
-                                                                        type: "error"
-                                                                    }
-                                                                );
-                                                                return;
-                                                            }
-
-                                                            setIcon(file);
-                                                            setPreviewUrl(
-                                                                base64Url || ""
-                                                            );
-                                                        }}
-                                                        accept="image/png, image/jpeg, image/jpg, image/svg+xml"
-                                                        label="icon"
-                                                        skipCrop={true}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="flex flex-col gap-1 mt-1">
-                                                <label className="label">
-                                                    Label
-                                                </label>
-
-                                                <input
-                                                    type="text"
-                                                    className="input w-full"
-                                                    placeholder="What is the name of your block?"
-                                                    value={label}
-                                                    maxLength={64}
-                                                    onChange={(e) =>
-                                                        setLabel(e.target.value)
-                                                    }
-                                                />
-                                            </div>
-
-                                            <div className="flex flex-col gap-1 mt-1">
-                                                <label className="label">
-                                                    Description
-                                                </label>
-
-                                                <input
-                                                    type="text"
-                                                    className="input w-full"
-                                                    placeholder="What does this block cover?"
-                                                    value={description}
-                                                    maxLength={64}
-                                                    onChange={(e) =>
-                                                        setDescription(
-                                                            e.target.value
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-
-                                            {optionsRef.current?.skipSelect && (
-                                                <>
-                                                    <div className="flex flex-col gap-1 mt-1">
-                                                        <label className="label">
-                                                            Type
-                                                        </label>
-
-                                                        <TypeableDropdownInput
-                                                            value={type}
-                                                            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                                            // @ts-ignore
-                                                            options={categories}
-                                                            typeable={false}
-                                                            onChange={(values) =>
-                                                                setType(
-                                                                    values as CategoryIdType[]
-                                                                )
-                                                            }
-                                                            placeholder="What type of block is this?"
-                                                        />
-                                                    </div>
-
-                                                    <div className="flex flex-col gap-1 mt-1">
-                                                        <label className="label">
-                                                            Tags
-                                                        </label>
-
-                                                        <TagInput
-                                                            id="tags"
-                                                            value={tags}
-                                                            onChange={(tags) =>
-                                                                setTags(tags)
-                                                            }
-                                                            maxTags={10}
-                                                            minLength={3}
-                                                            maxLength={24}
-                                                            onInvalid={(message) =>
-                                                                toast.show(
-                                                                    message,
-                                                                    {
-                                                                        type: "error"
-                                                                    }
-                                                                )
-                                                            }
-                                                        />
-                                                    </div>
-                                                </>
-                                            )}
-                                        </fieldset>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={handleSave}
-                                        className="btn btn-accent w-full mt-2"
-                                    >
-                                        <span
-                                            className={
-                                                isSaving ? "loading" : ""
-                                            }
-                                        >
-                                            {optionsRef.current?.skipSelect
-                                                ? "Create"
-                                                : "Add Block"}
-                                        </span>
-                                    </button>
-                                </div>
+                                        <h3 className="text-2xl text-center font-bold">
+                                            Configure Block
+                                        </h3>
+                                    </>
+                                ) : (
+                                    <h3 className="text-2xl font-bold">
+                                        New Block
+                                    </h3>
+                                )}
                             </div>
 
-                            {!optionsRef.current?.skipSelect && (
-                                <aside className="w-240 shrink-0 border-l border-base-300 p-6 flex flex-col bg-base-100 min-h-0">
-                                    <div className="shrink-0 mb-4">
-                                        <h3 className="text-2xl font-bold capitalize">
-                                            Preview
-                                        </h3>
+                            <div className="flex flex-col gap-6 w-full">
+                                <fieldset className="fieldset w-full flex flex-col gap-4">
+                                    <div className="flex flex-col justify-center items-center gap-1 mt-1">
+                                        <label className="label self-start">
+                                            Icon
+                                        </label>
+
+                                        <div className="flex justify-center items-center w-full">
+                                            <ImageInput
+                                                className="aspect-square h-24 w-24"
+                                                value={icon}
+                                                defaultUrl={previewUrl}
+                                                onChange={(file, base64Url) => {
+                                                    if (
+                                                        file &&
+                                                        file.size > 1 * 1024 * 1024
+                                                    ) {
+                                                        toast.show(
+                                                            "File is too large (1 MB maximum)",
+                                                            { type: "error" }
+                                                        );
+                                                        return;
+                                                    }
+
+                                                    setIcon(file);
+                                                    setPreviewUrl(base64Url || "");
+                                                }}
+                                                accept="image/png, image/jpeg, image/jpg, image/svg+xml"
+                                                label="icon"
+                                                skipCrop={false}
+                                            />
+                                        </div>
                                     </div>
 
-                                    <div className="flex-1 min-h-0 max-h-[90vh] overflow-y-auto">
-                                        <BlockPreview
-                                            blockId={selectedBlock?.blockId as string}
+                                    <div className="flex flex-col gap-1 mt-1">
+                                        <label className="label">
+                                            Label
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            className="input w-full"
+                                            placeholder="What is the name of your block?"
+                                            value={label}
+                                            maxLength={64}
+                                            onChange={(e) =>
+                                                setLabel(e.target.value)
+                                            }
                                         />
                                     </div>
-                                </aside>
-                            )}
+
+                                    <div className="flex flex-col gap-1 mt-1">
+                                        <label className="label">
+                                            Description
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            className="input w-full"
+                                            placeholder="What does this block cover?"
+                                            value={description}
+                                            maxLength={64}
+                                            onChange={(e) =>
+                                                setDescription(e.target.value)
+                                            }
+                                        />
+                                    </div>
+
+                                    {skipSelect && (
+                                        <>
+                                            <div className="flex flex-col gap-1 mt-1">
+                                                <label className="label">
+                                                    Type
+                                                </label>
+
+                                                <TypeableDropdownInput
+                                                    value={type}
+                                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                                    // @ts-ignore
+                                                    options={categories}
+                                                    typeable={false}
+                                                    onChange={(value) =>
+                                                        setType(value as CategoryIdType)
+                                                    }
+                                                    placeholder="What type of block is this?"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1 mt-1">
+                                                <label className="label">
+                                                    Tags
+                                                </label>
+
+                                                <TagInput
+                                                    id="tags"
+                                                    value={tags}
+                                                    onChange={(nextTags) =>
+                                                        setTags(nextTags)
+                                                    }
+                                                    maxTags={10}
+                                                    minLength={3}
+                                                    maxLength={24}
+                                                    onInvalid={(message) =>
+                                                        toast.show(message, {
+                                                            type: "error"
+                                                        })
+                                                    }
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+                                </fieldset>
+
+                                <button
+                                    type="button"
+                                    onClick={handleSave}
+                                    className="btn btn-accent w-full"
+                                >
+                                    <span className={isSaving ? "loading" : ""}>
+                                        {skipSelect ? "Create" : "Add Block"}
+                                    </span>
+                                </button>
+                            </div>
                         </div>
-                    )}
+
+                        {!skipSelect && (
+                            <aside className="w-240 shrink-0 border-l border-base-300 p-6 flex flex-col bg-base-100 min-h-0 overflow-hidden">
+                                <div className="shrink-0 mb-4">
+                                    <h3 className="text-2xl font-bold capitalize">
+                                        Preview
+                                    </h3>
+                                </div>
+
+                                <div className="flex-1 min-h-0 overflow-y-auto">
+                                    <BlockPreview
+                                        blockId={selectedBlock?.blockId as string}
+                                    />
+                                </div>
+                            </aside>
+                        )}
+                    </div>
+                )}
             </div>
         </dialog>
     );
