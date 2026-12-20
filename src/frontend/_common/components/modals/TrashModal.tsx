@@ -67,6 +67,7 @@ const TrashModal = forwardRef<TrashModalRef>((_, ref) => {
                 options.setIsDismissed?.(true);
 
                 handleClose();
+                window.location.reload();
 
                 toast.show(
                     `${t("words.Moved")} ${data?.displayName || data?.id} ${t("words.toTrash")}`, 

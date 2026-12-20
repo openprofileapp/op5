@@ -233,6 +233,7 @@ const DeleteModal = forwardRef<DeleteModalRef>((_, ref) => {
 
                 dialogRef.current?.close();
                 resetState();
+                window.location.reload();
 
                 toast.show(
                     `${t("words.You")} ${t("words.deleted")} ${displayName}`,
