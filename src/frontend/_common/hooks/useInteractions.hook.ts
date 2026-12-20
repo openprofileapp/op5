@@ -129,6 +129,22 @@ export const useInteractions = () => {
         }
     };
 
+    const handleReadInteraction = async (
+        data: GetAssetType
+    ): Promise<boolean> => {
+        if (!isTranslationReady) return false;
+
+        try {
+            const response = await postInteraction(data.id, "reads");
+
+            if (!response.ok) return false;
+
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
     const handleFollowInteraction = async (
         data: GetAssetType,
         isFollowing: boolean,
@@ -528,6 +544,7 @@ export const useInteractions = () => {
     return {
         handleDismissInteraction,
         handleViewInteraction,
+        handleReadInteraction,
         handleFollowInteraction,
         handleRemoveFollowerInteraction,
         handleFriendInteraction,
