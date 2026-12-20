@@ -488,7 +488,7 @@ export default function getPublishedCharactersService({
             SELECT 
                 published.*,
                 CASE WHEN ${readVisibilityCondition} AND EXISTS (
-                    SELECT 1 FROM published_categories
+                    SELECT 1 FROM published_values
                     WHERE assetId = published.id
                 ) THEN 1 ELSE 0 END AS isReadable,
                 ${checkCollectionClause}
