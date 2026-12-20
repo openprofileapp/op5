@@ -26,7 +26,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { DatasetItemType, GetDatasetItemType, GetDatasetsType } from "../../../../_common/types/template/dataset.type.js";
 import { DropdownOptionsType } from "../../../../_common/types/dropdown.type.js";
 import { toast } from "../../scripts/toast.js";
-import { apiBaseUrl } from "../../scripts/domains.js";
+import { apiBaseUrl, studioBaseUrl } from "../../scripts/domains.js";
 import { snowflake } from "../../../studio/scripts/main.js";
 import { useModals } from "../../hooks/ModalContext.hook.js";
 
@@ -585,6 +585,8 @@ const DatasetEditorModal = forwardRef<DataEditorModalRef>((_, ref) => {
                     isNewDataset ? "Dataset created" : "Dataset saved", 
                     { type: "success" }
                 );
+
+                window.location.assign(`${studioBaseUrl}/datasets`);
             } else {
                 toast.show(
                     isNewDataset ? "Failed to create dataset" : "Failed to save dataset", 
