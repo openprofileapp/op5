@@ -635,14 +635,23 @@ async function waitForMDB() {
             import("./migration/users/usernames.db.migration.js");
             import("./migration/users/webpush.db.migration.js");
 
+            import("./migration/characters/drafts.db.migration.js");
+            import("./migration/characters/categories/drafts.db.migration.js");
+            import("./migration/characters/fields/drafts.db.migration.js");
+            import("./migration/characters/values/drafts.db.migration.js");
+            import("./migration/characters/values/history.db.migration.js");
+            
+            import("./migration/characters/published.db.migration.js");
+            import("./migration/characters/categories/published.db.migration.js");
+            import("./migration/characters/fields/published.db.migration.js");
+            import("./migration/characters/values/published.db.migration.js");
+
             import("./migration/notifications/inbox.db.migration.js");
             import("./migration/notifications/subscriptions.db.migration.js");
 
             import("./migration/badges.db.migration.js");
             import("./migration/awards.db.migration.js");
             import("./migration/links.db.migration.js");
-            import("./migration/characters/published.db.migration.js");
-            import("./migration/characters/drafts.db.migration.js");
             import("./migration/media/published.db.migration.js");
             import("./migration/media/drafts.db.migration.js");
             import("./migration/invites/codes.db.migration.js");
