@@ -399,6 +399,16 @@ export default function UserProfile() {
         if (tabs.length === 0) return;
 
         const updateTab = () => {
+            const hashTab = window.location.hash
+                .replace(/^#/, "")
+                .trim()
+                .toLowerCase();
+
+            if (hashTab && tabs.some((tab) => tab.id === hashTab)) {
+                setActiveTab(hashTab);
+                return;
+            }
+
             const path = window.location.pathname.replace(/\/+$/, "");
             const pathTab = path.split("/").pop() || "";
             const isTabValid = tabs.some((tab) => tab.id === pathTab);
@@ -407,10 +417,12 @@ export default function UserProfile() {
         };
 
         window.addEventListener("popstate", updateTab);
+        window.addEventListener("hashchange", updateTab);
         updateTab();
 
         return () => {
             window.removeEventListener("popstate", updateTab);
+            window.removeEventListener("hashchange", updateTab);
         };
     }, [tabs, defaultTab]);
 
