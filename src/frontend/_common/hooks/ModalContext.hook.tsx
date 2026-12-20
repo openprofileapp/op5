@@ -40,6 +40,8 @@ import ModerateModal from "../components/modals/ModerateModal.js";
 import AutomodModal from "../components/modals/AutomodModal.js";
 import FriendReviewModal from "../components/modals/FriendReview.js";
 import FriendRemoveModal from "../components/modals/FriendRemove.js";
+import CreateCharacterModal from "../components/modals/CreateCharacterModal.js";
+import CreateTemplateModal from "../components/modals/CreateTemplateModal.js";
 
 const modals = {
     notificationsModal: NotificationsModal,
@@ -73,6 +75,8 @@ const modals = {
     automodModal: AutomodModal,
     friendReviewModal: FriendReviewModal,
     friendRemoveModal: FriendRemoveModal,
+    createCharacterModal: CreateCharacterModal,
+    createTemplateModal: CreateTemplateModal,
 } as const;
 
 type ModalKey = keyof typeof modals;
