@@ -7,6 +7,9 @@ export type AssetNameType =
     | "CHARACTER"
     | "COLLECTION"
     | "UNIVERSE"
+    | "TEMPLATE"
+    | "BLOCK"
+    | "DATASET"
 ;
 
 export type GetAssetType = 
