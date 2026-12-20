@@ -250,7 +250,7 @@ export const publishCharacterController = async (req: Request, res: Response) =>
                     label,
                     position
                 ) VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(categoryId) DO UPDATE SET
+                ON CONFLICT(assetId, categoryId) DO UPDATE SET
                     assetId = excluded.assetId,
                     types = excluded.types,
                     label = excluded.label,
@@ -278,7 +278,7 @@ export const publishCharacterController = async (req: Request, res: Response) =>
                     description,
                     position
                 ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(blockId) DO UPDATE SET
+                ON CONFLICT(assetId, blockId, categoryId) DO UPDATE SET
                     assetId = excluded.assetId,
                     categoryId = excluded.categoryId,
                     icon = excluded.icon,
@@ -307,7 +307,7 @@ export const publishCharacterController = async (req: Request, res: Response) =>
                     rowId,
                     position
                 ) VALUES (?, ?, ?, ?)
-                ON CONFLICT(rowId) DO UPDATE SET
+                ON CONFLICT(assetId, blockId, rowId) DO UPDATE SET
                     assetId = excluded.assetId,
                     blockId = excluded.blockId,
                     position = excluded.position`,
