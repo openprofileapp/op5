@@ -324,16 +324,16 @@ const EditTemplateModal = forwardRef<EditTemplateModalRef>((_, ref) => {
 
                     return (
                         <>
-                            <div className="flex items-center gap-2 sm:gap-3 flex-row w-full pt-4 z-10 shrink-0">
+                            <div className={`flex items-center gap-2 sm:gap-3 flex-row w-full pt-4 z-10 shrink-0 ${window.session.userId !== "9534968913312158" ? "opacity-50" : ""}`}>
                                 <button
                                     type="button"
-                                    disabled={hasChanges}
+                                    disabled={window.session.userId !== "9534968913312158" || hasChanges}
                                     className="btn btn-success flex-1"
                                     onClick={() => {
                                         handlePublish();
                                     }}
                                 >
-                                    Publish {hasChanges ? "(save changes first)" : ""}
+                                    Publish {window.session.userId === "9534968913312158" && hasChanges ? "(save changes first)" : ""}{window.session.userId !== "9534968913312158" ? "(coming soon)" : ""}
                                 </button>
 
                                 {/* @ts-ignore */}
