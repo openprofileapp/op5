@@ -11,40 +11,51 @@ import { TypeableDropdownInput } from "../../_common/components/TypeableDropdown
 import SkeletonCharacterCard from "../../_common/components/SkeletonCharacterCard.js";
 import { useModals } from "../../_common/hooks/ModalContext.hook.js";
 
+function stripViewParamFromUrl() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("view")) return;
+    url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url.toString());
+}
+
 export default function Content() {
     const { t, ready: isTranslationReady } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
     const { characterModal } = useModals();
 
     const viewCharacterId = searchParams.get("view");
-    const openingCharacterRef = useRef<string | null>(null);
-
     const query = searchParams.get("q") || "";
     const sortBy = searchParams.get("sortBy") || "recent";
     const currentPage = parseInt(searchParams.get("page") || "1", 10);
 
     const [pageCount, setPageCount] = useState(0);
-
     const [characters, setCharacters] = useState<GetDraftCharacterItemType[]>([]);
     const [areCharactersLoading, setAreCharactersLoading] = useState(true);
+    const [hasLoadedCharactersOnce, setHasLoadedCharactersOnce] = useState(false);
+
+    const charactersRef = useRef(characters);
+    // eslint-disable-next-line react-hooks/refs
+    charactersRef.current = characters;
+
+    const characterModalRef = useRef(characterModal);
+    // eslint-disable-next-line react-hooks/refs
+    characterModalRef.current = characterModal;
 
     useEffect(() => {
         if (!viewCharacterId) return;
 
-        if (openingCharacterRef.current === viewCharacterId) return;
-
-        openingCharacterRef.current = viewCharacterId;
+        const controller = new AbortController();
 
         const openCharacter = async () => {
             try {
-                let character = characters.find(
+                let character = charactersRef.current.find(
                     (item) => String(item.id) === viewCharacterId
                 );
 
                 if (!character) {
                     const res = await fetch(
                         `${apiBaseUrl}/v3/characters/drafts?id=${encodeURIComponent(viewCharacterId)}&includeMedia=true&includeChangelogs=true`,
-                        { credentials: "include" }
+                        { credentials: "include", signal: controller.signal }
                     );
 
                     if (!res.ok) {
@@ -54,105 +65,127 @@ export default function Content() {
                     }
 
                     const json = await res.json();
-
                     character = json?.item ?? json?.items?.[0] ?? json;
                 }
 
+                if (controller.signal.aborted) return;
+
                 if (!character?.id) {
-                    throw new Error(
-                        `Draft character not found: ${viewCharacterId}`
-                    );
+                    throw new Error(`Draft character not found: ${viewCharacterId}`);
                 }
 
-                characterModal.open(character as GetDraftCharacterItemType);
-
-                setSearchParams((prev) => {
-                    const params = new URLSearchParams(prev);
-                    params.delete("view");
-                    return params;
-                }, { replace: true });
+                characterModalRef.current.open(character as GetDraftCharacterItemType);
+                stripViewParamFromUrl();
             } catch (error) {
-                console.error("Failed to open draft character modal:", error);
-            } finally {
-                if (openingCharacterRef.current === viewCharacterId) {
-                    openingCharacterRef.current = null;
+                if ((error as Error).name !== "AbortError") {
+                    console.error("Failed to open draft character modal:", error);
                 }
             }
         };
 
-        void openCharacter();
-    }, [viewCharacterId, characters, characterModal, setSearchParams]);
+        const timer = window.setTimeout(() => {
+            void openCharacter();
+        }, 100);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [viewCharacterId]);
+
+    const updateParams = useCallback(
+        (updater: (params: URLSearchParams) => void) => {
+            setSearchParams(
+                (prev) => {
+                    const params = new URLSearchParams(prev);
+                    updater(params);
+                    return params;
+                },
+                { replace: true }
+            );
+        },
+        [setSearchParams]
+    );
 
     const handleSearchChange = (newQuery: string) => {
-        setSearchParams(
-            (prev) => {
-                if (newQuery) {
-                    prev.set("q", newQuery);
-                } else {
-                    prev.delete("q");
-                }
-                prev.delete("page");
-                return prev;
-            },
-            { replace: true }
-        );
+        updateParams((params) => {
+            if (newQuery) {
+                params.set("q", newQuery);
+            } else {
+                params.delete("q");
+            }
+            params.delete("page");
+        });
     };
 
     const handlePageChange = (page: number) => {
-        setSearchParams(
-            (prev) => {
-                if (page === 1) {
-                    prev.delete("page");
-                } else {
-                    prev.set("page", page.toString());
-                }
-                return prev;
-            },
-            { replace: true }
-        );
+        updateParams((params) => {
+            if (page === 1) {
+                params.delete("page");
+            } else {
+                params.set("page", page.toString());
+            }
+        });
     };
 
     const handleSortChange = (newSortBy: string) => {
-        setSearchParams(
-            (prev) => {
-                prev.set("sortBy", newSortBy);
-                prev.delete("page");
-                return prev;
-            },
-            { replace: true }
-        );
+        updateParams((params) => {
+            params.set("sortBy", newSortBy);
+            params.delete("page");
+        });
     };
 
-    const fetchCharacters = useCallback(async () => {
-        if (!window.session.userId) return;
-
-        setAreCharactersLoading(true);
-
-        try {
-            const res = await fetch(
-                `${apiBaseUrl}/v3/characters/drafts?owner=${window.session.userId}&q=${encodeURIComponent(query)}&sortBy=${sortBy}&page=${currentPage}&includeMedia=true&includeChangelogs=true`,
-                { credentials: "include" }
-            );
-
-            if (!res.ok) return;
-
-            const json = await res.json();
-            setCharacters(json?.items || []);
-
-            if (json?.pageCount !== undefined) {
-                setPageCount(json.pageCount);
-            }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setAreCharactersLoading(false);
-        }
-    }, [currentPage, query, sortBy]);
-
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        fetchCharacters();
-    }, [fetchCharacters]);
+        const userId = window.session?.userId;
+        if (!userId) return;
+
+        const controller = new AbortController();
+
+        const fetchCharacters = async () => {
+            if (!hasLoadedCharactersOnce) {
+                setAreCharactersLoading(true);
+            }
+
+            try {
+                const params = new URLSearchParams({
+                    owner: String(userId),
+                    q: query,
+                    sortBy,
+                    page: String(currentPage),
+                    includeMedia: "true",
+                    includeChangelogs: "true",
+                });
+
+                const res = await fetch(
+                    `${apiBaseUrl}/v3/characters/drafts?${params.toString()}`,
+                    { credentials: "include", signal: controller.signal }
+                );
+
+                if (!res.ok) return;
+
+                const json = await res.json();
+                if (controller.signal.aborted) return;
+
+                setCharacters(json?.items || []);
+                if (json?.pageCount !== undefined) {
+                    setPageCount(json.pageCount);
+                }
+                setHasLoadedCharactersOnce(true);
+            } catch (err) {
+                if ((err as Error).name !== "AbortError") {
+                    console.error(err);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setAreCharactersLoading(false);
+                }
+            }
+        };
+
+        void fetchCharacters();
+
+        return () => controller.abort();
+    }, [currentPage, query, sortBy, hasLoadedCharactersOnce]);
 
     if (!isTranslationReady) return null;
 
@@ -169,9 +202,7 @@ export default function Content() {
                     <fieldset className="fieldset flex-1">
                         <legend className="fieldset-legend">{t("words.Search")}</legend>
                         <label className="input w-full">
-                            <span className="font-nerdfont text-base mr-1">
-                                
-                            </span>
+                            <span className="font-nerdfont text-base mr-1"></span>
 
                             <input
                                 type="search"
@@ -215,9 +246,7 @@ export default function Content() {
                 {areCharactersLoading ? (
                     <div className="flex flex-wrap gap-4">
                         {Array.from({ length: 5 }).map((_, index) => (
-                            <SkeletonCharacterCard
-                                key={index}
-                            />
+                            <SkeletonCharacterCard key={index} />
                         ))}
                     </div>
                 ) : (
@@ -240,10 +269,7 @@ export default function Content() {
 
                         {characters.length > 0 && (
                             <>
-                                {
-                                    (currentPage === pageCount) ||
-                                    (currentPage === 1) 
-                                && (
+                                {currentPage === pageCount && (
                                     <div className="text-center my-16 text-xl">
                                         {t("pages.userProfile.end")}
                                     </div>
