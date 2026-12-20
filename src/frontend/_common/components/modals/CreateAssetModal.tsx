@@ -1,22 +1,34 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AssetNameType } from "../../../../_common/types/asset.type.js";
-
-type Screen = "menu" | "configure";
+import { useModals } from "../../hooks/ModalContext.hook.js";
+import { useNavigate } from "react-router-dom";
+import { NewBlockType } from "../../../studio/components/modals/NewBlockModal.js";
+import { apiBaseUrl, studioBaseUrl } from "../../scripts/domains.js";
+import { toast } from "../../scripts/toast.js";
 
 interface AssetTypeOption {
     method: AssetNameType;
     icon: string;
     title: string;
     description: string;
+    disabled?: boolean;
 }
 
 const TYPES: AssetTypeOption[] = [
     {
         method: "CHARACTER",
         icon: "",
-        title: "Character",
-        description: "NO DESCRIPTION....."
+        title: "New Character",
+        description: "Write about your character in detail using templates"
+    },
+    {
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
+        method: "CHARACTER_OLD",
+        icon: "",
+        title: "Import Character",
+        description: "Import an existing character from OpenProfile Beta"
     },
     {
         method: "UNIVERSE",
@@ -27,13 +39,33 @@ const TYPES: AssetTypeOption[] = [
             </svg>
         `,
         title: "Universe",
-        description: "NO DESCRIPTION....."
+        description: "Write about your universe in detail and link characters to it",
+        disabled: true
     },
     {
         method: "COLLECTION",
         icon: "󰉓",
         title: "Collection",
-        description: "NO DESCRIPTION....."
+        description: "Curate characters you like or feel they would fit well together",
+        disabled: true
+    },
+    {
+        method: "TEMPLATE",
+        icon: "󱔗",
+        title: "Template",
+        description: "Create a preset profile to reuse for multiple characters"
+    },
+    {
+        method: "BLOCK",
+        icon: "",
+        title: "Block",
+        description: "Create a preset of fields and values reusable in templates"
+    },
+    {
+        method: "DATASET",
+        icon: "󰆼",
+        title: "Dataset",
+        description: "Organize information for random roll or dropdown options"
     }
 ];
 
@@ -47,50 +79,114 @@ export interface DataProps {
 }
 
 export default function CreateAssetModal() {
-    const { t, ready: isTranslationReady } = useTranslation();
+    const { ready: isTranslationReady } = useTranslation();
+    const navigate = useNavigate();
+    const { 
+        newBlockModal,
+        dataEditorModal,
+        createCharacterModal,
+        createTemplateModal
+    } = useModals();
 
     const [loading] = useState(false);
-    const [screen, setScreen] = useState<Screen>("menu");
-    const [isSingleMethod] = useState(false);
 
-    const [selectedType, setSelectedType] = useState<AssetNameType>("text");
-    const [fieldLabel, setFieldLabel] = useState("");
-    const [fieldId, setFieldId] = useState("");
-
-    const [buttonUrl, setButtonUrl] = useState("");
-
-    function go(method: AssetNameType) {
-        setSelectedType(method);
-        const defaultName = `${method.charAt(0).toUpperCase() + method.slice(1)} Field`;
-        setFieldLabel(defaultName);
-        setFieldId(`${method}-${Date.now().toString().slice(-4)}`);
-        setButtonUrl("");
-        setScreen("configure");
-    }
-
-    function resetForm() {
-        setScreen("menu");
-        setFieldLabel("");
-        setFieldId("");
-        setButtonUrl("");
-    }
-
-    function handleSave() {
-        if (!targetRowId) return;
-
-        // SAVE TO API THEN REDIRECT TO IT IN STUDIO
-
-        const modal = document.getElementById("new-field") as HTMLDialogElement | null;
+    function closeModal() {
+        const modal = document.getElementById("create-asset") as HTMLDialogElement | null;
         modal?.close();
-        resetForm();
+    }
+
+    const handleAddBlock = async (
+        incoming: NewBlockType
+    ): Promise<boolean> => {
+        let json;
+
+        try {
+            const response = await fetch(
+                `${apiBaseUrl}/v3/blocks/insert`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                        // @ts-ignore
+                        type: incoming?.type,
+                        icon: incoming?.icon,
+                        label: incoming?.label,
+                        description: incoming?.description,
+                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                        // @ts-ignore
+                        tags: incoming?.tags
+                    }),
+                }
+            );
+
+            json = await response.json();
+
+            if (!response.ok) {
+                toast.show(
+                    "Failed to create block",
+                    {
+                        subtext: `${json.id || ""}${json.id ? ": " : ""}${json.message}`,
+                        type: "error",
+                    }
+                );
+
+                return false;
+            }
+        } catch (error) {
+            console.error("Failed to create block:", error);
+
+            toast.show(
+                "Failed to create block",
+                {
+                    subtext: String(error),
+                    type: "error",
+                }
+            );
+
+            return false;
+        }
+
+        navigate(`${studioBaseUrl}/block/${json.id}`);
+
+        return true;
+    };
+
+    async function handleSelectType(option: AssetTypeOption) {
+        if (option.disabled) return;
+
+        closeModal();
+
+        switch (option.method) {
+            case "BLOCK":
+                newBlockModal.open({
+                    onAddBlock: handleAddBlock,
+                    skipSelect: true
+                });
+                break;
+            case "CHARACTER":
+                await createCharacterModal.open();
+                break;
+            case "TEMPLATE":
+                await createTemplateModal.open();
+                break;
+            case "DATASET":
+                await dataEditorModal.open();
+                break;
+            case "UNIVERSE":
+            case "COLLECTION":
+                break;
+        }
     }
 
     if (!isTranslationReady) return null;
 
     return (
-        <dialog id="create-asset" className="modal" onClose={resetForm}>
-            <div className={`modal-box flex flex-col ${TYPES.length > 5 && screen === "menu" ? "max-w-245" : ""}`}>
-
+        <dialog id="create-asset" className="modal">
+            <div className={`modal-box flex flex-col ${TYPES.length > 5 ? "max-w-245" : ""}`}>
                 <form method="dialog">
                     <button
                         type="submit"
@@ -99,19 +195,6 @@ export default function CreateAssetModal() {
                         
                     </button>
                 </form>
-
-                {!isSingleMethod && screen !== "menu" && (
-                    <button
-                        type="button"
-                        className="absolute left-0 top-1 m-5 flex items-center gap-2 cursor-pointer"
-                        onClick={() => setScreen("menu")}
-                    >
-                        <span className="text-xl font-nerdfont leading-none">
-                            
-                        </span>
-                        <span>Back</span>
-                    </button>
-                )}
 
                 <div className="absolute top-12 left-6 right-6 md:relative md:top-0 md:right-0 md:left-0 pointer-events-none mb-8">
                     <h3 className="font-nerdfont text-6xl text-center mb-4">
@@ -123,9 +206,7 @@ export default function CreateAssetModal() {
                     </h3>
 
                     <p className="text-center text-sm text-sub py-4">
-                        {screen === "menu"
-                            ? "What type of asset do you want to create?"
-                            : "Fill in the asset details to proceed."}
+                        What type of asset do you want to create?
                     </p>
                 </div>
 
@@ -136,7 +217,7 @@ export default function CreateAssetModal() {
                         </div>
                     )}
 
-                    {!loading && screen === "menu" && (
+                    {!loading && (
                         <div
                             className={`grid gap-2 ${
                                 TYPES.length > 5 ? "grid-cols-2" : "grid-cols-1"
@@ -146,12 +227,11 @@ export default function CreateAssetModal() {
                                 <button
                                     key={m.method}
                                     type="button"
-                                    className="btn bg-base-100 border border-base-300 gap-4 h-16"
-                                    onClick={() => go(m.method)}
+                                    className={`btn bg-base-100 border border-base-300 gap-4 h-16 ${m.disabled ? "opacity-50 cursor-default" : ""}`}
+                                    onClick={() => handleSelectType(m)}
                                 >
-
                                     <div className="text-xl w-6 font-nerdfont">
-                                        {m.icon.trim().startsWith('<svg') ? (
+                                        {m.icon.trim().startsWith("<svg") ? (
                                             <span dangerouslySetInnerHTML={{ __html: m.icon }} />
                                         ) : (
                                             m.icon
@@ -169,50 +249,7 @@ export default function CreateAssetModal() {
                             ))}
                         </div>
                     )}
-
-                    {screen === "configure" && (
-                        <div className="py-4 text-center flex flex-col gap-4">
-                            <input
-                                type="text"
-                                className="input input-bordered w-full"
-                                placeholder={selectedType === "button" ? "Button Label" : "Field Label / Name"}
-                                value={fieldLabel}
-                                onChange={(e) => setFieldLabel(e.target.value)}
-                            />
-
-                            <input
-                                type="text"
-                                className="input input-bordered w-full font-mono text-sm"
-                                placeholder="Field ID (e.g. nickname)"
-                                value={fieldId}
-                                onChange={(e) =>
-                                    setFieldId(e.target.value.toLowerCase().replace(/\s+/g, "-"))
-                                }
-                            />
-
-                            {/* TYPE-SPECIFIC CONFIGURE INPUTS */}
-                            {selectedType === "button" && (
-                                <input
-                                    type="text"
-                                    className="input input-bordered w-full"
-                                    placeholder="Button Action / Link URL (e.g. https://...)"
-                                    value={buttonUrl}
-                                    onChange={(e) => setButtonUrl(e.target.value)}
-                                />
-                            )}
-                        </div>
-                    )}
                 </div>
-
-                {screen === "configure" && (
-                    <button
-                        type="button"
-                        onClick={handleSave}
-                        className="absolute bottom-6 left-6 right-6 md:relative md:bottom-0 md:right-0 md:left-0 md:mt-4 btn btn-accent"
-                    >
-                        Continue
-                    </button>
-                )}
             </div>
         </dialog>
     );
