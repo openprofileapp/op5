@@ -12,18 +12,21 @@ import { banner } from "../_common/scripts/banner.js"
 import { verifySession } from "../_common/scripts/session.js"
 import setupWebPushNotifications from "../_common/scripts/webPush.js"
 import { applyTheme, fonts } from "../_common/scripts/themes.js"
-import { cookie } from "../_common/scripts/cookies.js";
+import { cookie } from "../_common/scripts/cookies.js"
 import { getImportantChanges } from "../_common/scripts/getImportantChanges.js"
 
-import "../_common/styles/tailwind.css";
+import "../_common/styles/tailwind.css"
 import "../_common/styles/app.css"
-import "./scripts/main.js";
+import "./scripts/main.js"
 
-const style = document.createElement("style");
-
-style.textContent = fonts;
-
-document.head.appendChild(style);
+const FONT_STYLE_ID = "openprofile-fonts-style"
+let fontStyleEl = document.getElementById(FONT_STYLE_ID) as HTMLStyleElement | null
+if (!fontStyleEl) {
+    fontStyleEl = document.createElement("style")
+    fontStyleEl.id = FONT_STYLE_ID
+    document.head.appendChild(fontStyleEl)
+}
+fontStyleEl.textContent = fonts
 
 import Layout from "./Layout.js"
 
@@ -50,46 +53,61 @@ import { syncVersionLocation } from "../_common/scripts/syncVersionLocation.js"
 
 // eslint-disable-next-line react-refresh/only-export-components
 function RootLayout() {
-    return <Layout />;
+    return <Layout />
+}
+
+type RootGlobal = typeof globalThis & {
+    __openprofileRoot?: ReactDOM.Root
+    __openprofileBootstrapped?: boolean
+}
+
+function getOrCreateRoot(container: HTMLElement): ReactDOM.Root {
+    const globalForRoot = globalThis as RootGlobal
+    if (!globalForRoot.__openprofileRoot) {
+        globalForRoot.__openprofileRoot = ReactDOM.createRoot(container)
+    }
+    return globalForRoot.__openprofileRoot
 }
 
 async function bootstrap() {
     if (!window.config.maintenance.isEnabled) {
-        await verifySession();
-        await getImportantChanges();
+        await verifySession()
+        await getImportantChanges()
 
         if (window.session?.userId) {
             const response = await fetch(
                 `${apiBaseUrl}/v3/users?id=${window.session.userId}`,
                 { credentials: "include" }
-            );
+            )
 
             const data = await response.json()
 
-            window.session.user = data?.items?.[0];
+            window.session.user = data?.items?.[0]
 
-            syncVersionLocation(window.session.user?.redirectToNightly as boolean);
+            syncVersionLocation(window.session.user?.redirectToNightly as boolean)
 
-            setupWebPushNotifications();
+            if (window.isSecureContext && "serviceWorker" in navigator) {
+                void setupWebPushNotifications()
+            }
         }
 
         if (!cookie.get("theme")) {
-            cookie.set("theme", window.session?.user?.theme || "dark");
+            cookie.set("theme", window.session?.user?.theme || "dark")
         }
 
         await applyTheme(
             window.session?.user?.theme || cookie.get("theme") || "dark"
-        );
+        )
 
         if (!cookie.get("locale")) {
             cookie.set(
-                "locale", 
+                "locale",
                 window.session.locale || window.config.metadata.locale
-            );
+            )
         }
 
         if (cookie.get("locale")) {
-            await i18n.changeLanguage(cookie.get("locale") as string);
+            await i18n.changeLanguage(cookie.get("locale") as string)
 
             if (
                 (
@@ -107,18 +125,25 @@ async function bootstrap() {
                     i18n.t("banners.locale"),
                     {
                         type: "warning",
-                        closeAction: { 
+                        closeAction: {
                             onClick: () => {
-                                cookie.set("hasSeenLocaleBanner", "true");
-                            } 
+                                cookie.set("hasSeenLocaleBanner", "true")
+                            }
                         }
                     }
-                );
+                )
             }
         }
     }
 
-    ReactDOM.createRoot(document.getElementById("root")!).render(
+    const container = document.getElementById("root")
+    if (!container) {
+        throw new Error("Root container #root not found")
+    }
+
+    const root = getOrCreateRoot(container)
+
+    root.render(
         <React.StrictMode>
             <HelmetProvider>
                 <I18nextProvider i18n={i18n}>
@@ -160,7 +185,7 @@ async function bootstrap() {
 
                                         <Route path="/503" element={<Unavailable />} />
                                         <Route path="/404" element={<NotFound />} />
-                                        <Route path="*" element={<Navigate to="/404" replace />}/>
+                                        <Route path="*" element={<Navigate to="/404" replace />} />
                                     </Route>
                                 </Routes>
                             </ModalProvider>
@@ -169,7 +194,11 @@ async function bootstrap() {
                 </I18nextProvider>
             </HelmetProvider>
         </React.StrictMode>
-    );
+    )
 }
 
-bootstrap();
+const globalForBoot = globalThis as RootGlobal
+if (!globalForBoot.__openprofileBootstrapped) {
+    globalForBoot.__openprofileBootstrapped = true
+    void bootstrap()
+}
