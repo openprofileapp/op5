@@ -330,8 +330,6 @@ export default function NavbarUser() {
                         <a
                             className="flex items-center justify-between gap-4"
                             href={`${studioBaseUrl}/content`}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             onClick={closeContextMenu}
                         >
                             <span>Go to Studio</span>
