@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -15,19 +15,26 @@ import { GetTemplateValueType } from "../../../_common/types/template/value.type
 import Metadata from "../../_common/components/Metadata.js";
 import { CategoryIdType } from "../../../_common/scripts/categories.js";
 import { pluralize } from "../../../_common/helpers/pluralize.js";
+import { useInteractions } from "../../_common/hooks/useInteractions.hook.js";
 
 function getCategoryIcon(types: CategoryIdType[]) {    
     const priorityOrder: CategoryIdType[] =
         [
+            "name",
             "identity",
+            "astral",
             "astrology",
+            "supernatural",
             "abilities",
             "physical",
             "personality",
             "choices",
+            "likeness",
+            "favorites",
             "preferences",
             "beliefs",
             "interactions",
+            "reactions",
             "emotional",
             "health",
             "relationships",
@@ -44,12 +51,15 @@ function getCategoryIcon(types: CategoryIdType[]) {
     let icon = "";
 
     switch (highestCategory) {
+        case "name":
         case "identity":
             icon = "";
             break;
+        case "astral":
         case "astrology":
             icon = "";
             break;
+        case "supernatural":
         case "abilities":
             icon = "";
             break;
@@ -62,6 +72,8 @@ function getCategoryIcon(types: CategoryIdType[]) {
         case "choices":
             icon = "󰐾";
             break;
+        case "likeness":
+        case "favorites":
         case "preferences":
             icon = "";
             break;
@@ -71,6 +83,7 @@ function getCategoryIcon(types: CategoryIdType[]) {
         case "interactions":
             icon = "󰭹";
             break;
+        case "reactions":
         case "emotional":
             icon = "󰱱";
             break;
@@ -90,6 +103,7 @@ export default function Read() {
     const { categoryId, blockId } = useParams();
     
     const { t, ready: isTranslationReady } = useTranslation();
+    const { handleReadInteraction } = useInteractions();
     const navigate = useNavigate();
 
     assetId = assetId?.replace(/-.*/, "");
@@ -98,6 +112,8 @@ export default function Read() {
     const [isLoading, setIsLoading] = useState(true);
     const [isDocumentView, setIsDocumentView] = useState<boolean>(true);
     const [isFocusMode, setIsFocusMode] = useState(true);
+
+    const focusScrollRef = useRef<HTMLDivElement | null>(null);
 
     const [template, setTemplate] = useState<GetTemplateItemType>();
     const [templateData, setTemplateData] = useState<GetTemplateCategoryItemType[]>([]);
@@ -120,6 +136,15 @@ export default function Read() {
     const currentBlockData = currentCategoryBlocks.find(
         (block) => block.blockId === currentBlockId
     );
+
+    const hasTrackedReadRef = useRef(false);
+
+    useEffect(() => {
+        if (!template?.id || hasTrackedReadRef.current) return;
+
+        hasTrackedReadRef.current = true;
+        void handleReadInteraction(template);
+    }, [template, handleReadInteraction]);
 
     useEffect(() => {
         const fetchCharacter = async () => {
@@ -179,110 +204,108 @@ export default function Read() {
         }
     }, [assetId]);
 
+    const isProgrammaticScrollRef = useRef(false);
+    const initialScrolledCategoryRef = useRef<string | null>(null);
+
+    const scrollToCategory = useCallback(
+        (id: string) => {
+            if (!id) return;
+
+            const el = document.getElementById(id);
+            if (!el) return;
+
+            isProgrammaticScrollRef.current = true;
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+
+            if (assetId) {
+                window.history.replaceState(null, "", `/read/${assetId}/${id}`);
+            }
+
+            window.setTimeout(() => {
+                isProgrammaticScrollRef.current = false;
+            }, 600);
+        },
+        [assetId]
+    );
+
     useEffect(() => {
-        if (isLoading || !templateData.length || !assetId) return;
+        if (isLoading || !isDocumentView || !categoryId || !templateData.length) return;
 
-        const targetCategoryId = categoryId ?? "";
-        const targetBlockId = blockId ?? "";
+        const key = `${assetId}:${categoryId}`;
+        if (initialScrolledCategoryRef.current === key) return;
 
-        let category = templateData.find(
-            (item) => item.categoryId === targetCategoryId
+        const frame = window.requestAnimationFrame(() => {
+            const el = document.getElementById(categoryId);
+            if (!el) return;
+
+            initialScrolledCategoryRef.current = key;
+            isProgrammaticScrollRef.current = true;
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+
+            window.setTimeout(() => {
+                isProgrammaticScrollRef.current = false;
+            }, 600);
+        });
+
+        return () => window.cancelAnimationFrame(frame);
+    }, [assetId, categoryId, isDocumentView, isLoading, templateData]);
+
+    useEffect(() => {
+        if (isLoading || !isDocumentView || !assetId) return;
+
+        const sections = Array.from(
+            document.querySelectorAll<HTMLElement>("article section[id]")
+        );
+        if (sections.length === 0) return;
+
+        const root = isFocusMode ? focusScrollRef.current : null;
+        if (isFocusMode && !root) return;
+
+        const visibleSections = new Map<string, IntersectionObserverEntry>();
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    const id = (entry.target as HTMLElement).id;
+                    if (!id) continue;
+
+                    if (entry.isIntersecting) {
+                        visibleSections.set(id, entry);
+                    } else {
+                        visibleSections.delete(id);
+                    }
+                }
+
+                if (isProgrammaticScrollRef.current || visibleSections.size === 0) return;
+
+                const topEntry = Array.from(visibleSections.values()).sort(
+                    (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
+                )[0];
+
+                const topId = (topEntry?.target as HTMLElement | undefined)?.id;
+                if (!topId) return;
+
+                const nextUrl = `/read/${assetId}/${topId}`;
+                const currentUrl = `${window.location.pathname}${window.location.search}`;
+
+                if (currentUrl !== nextUrl) {
+                    window.history.replaceState(null, "", nextUrl);
+                }
+            },
+            {
+                root,
+                rootMargin: "-15% 0px -70% 0px",
+                threshold: 0,
+            }
         );
 
-        if (!category) {
-            category = templateData[0];
-
-            if (category?.categoryId) {
-                navigate(
-                    `/read/${assetId}/${category.categoryId}`,
-                    { replace: true }
-                );
-            }
-
-            return;
-        }
-
-        if (blockId) {
-            const blocks = category.blocks?.items ?? [];
-
-            const foundBlock = blocks.find(
-                (item) => item.blockId === targetBlockId
-            );
-
-            if (!foundBlock && blocks.length > 0) {
-                navigate(
-                    `/read/${assetId}/${category.categoryId}`,
-                    { replace: true }
-                );
-            }
-        }
-    }, [assetId, blockId, categoryId, isLoading, navigate, templateData]);
-
-    const setCurrentCategory = useCallback(
-        (newCategoryId: string) => {
-            navigate(`/read/${assetId}/${newCategoryId}`);
-        },
-        [navigate, assetId]
-    );
-
-    const setCurrentBlock = useCallback(
-        (newBlockId?: string | null) => {
-            if (!currentCategoryId) return;
-
-            if (newBlockId) {
-                navigate(
-                    `/read/${assetId}/${currentCategoryId}/${newBlockId}`
-                );
-            } else {
-                navigate(`/read/${assetId}/${currentCategoryId}`);
-            }
-        },
-        [currentCategoryId, navigate, assetId]
-    );
-
-    const scrollToField = useCallback((fieldId: string) => {
-        if (!fieldId) return;
-
-        setTimeout(() => {
-            const element = document.getElementById(`field-${fieldId}`);
-
-            element?.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-            });
-        }, 150);
-    }, []);
-
-    useEffect(() => {
-        if (isLoading) return;
-
-        const handleHashChange = () => {
-            const hash = window.location.hash.replace("#", "");
-
-            if (hash) {
-                scrollToField(hash);
-            }
-        };
-
-        window.addEventListener("hashchange", handleHashChange);
-
-        if (window.location.hash) {
-            scrollToField(window.location.hash.replace("#", ""));
-        }
+        sections.forEach((section) => observer.observe(section));
 
         return () => {
-            window.removeEventListener("hashchange", handleHashChange);
+            visibleSections.clear();
+            observer.disconnect();
         };
-    }, [isLoading, scrollToField]);
-
-    const scrollToCategory = useCallback((id: string) => {
-        document
-            .getElementById(`document-category-${id}`)
-            ?.scrollIntoView({
-                behavior: "smooth",
-                block: "start",
-            });
-    }, []);
+    }, [assetId, isLoading, isDocumentView, isFocusMode, templateData]);
 
     const resolveDynamicValues = useCallback(
         (fieldIdOrExpression: string | undefined): string => {
@@ -524,6 +547,18 @@ export default function Read() {
         </div>
     );
 
+    const isCategoryFilled = (
+        category: GetTemplateCategoryItemType
+    ): boolean => {
+        return (category.blocks?.items ?? []).some(isBlockFilled);
+    };
+
+    const visibleDocumentCategories = templateData.filter(
+        (category) =>
+            (category.blocks?.items ?? []).length > 0 &&
+            isCategoryFilled(category)
+    );
+
     if (!isTranslationReady) return null;
 
     if (isLoading) return (
@@ -539,7 +574,10 @@ export default function Read() {
                 allowIndex={false}
             />
 
-            <div className={isFocusMode ? "min-h-screen w-full" : "drawer lg:drawer-open"}>
+            <div 
+                ref={isFocusMode ? focusScrollRef : undefined}
+                className={isFocusMode ? "min-h-screen w-full" : "drawer lg:drawer-open"}
+            >
                 <input
                     id="my-drawer"
                     type="checkbox"
@@ -773,11 +811,19 @@ export default function Read() {
                                         </div>
                                     ) : (
                                         <article className="w-full min-w-0 py-8">
-                                            {documentCategories.map(
-                                                (category) => (
+                                            {documentCategories.map((category) => {
+                                                const visibleBlocks = (category.blocks?.items ?? []).filter(
+                                                    isBlockFilled
+                                                );
+
+                                                if (visibleBlocks.length === 0) {
+                                                    return null;
+                                                }
+
+                                                return (
                                                     <section
                                                         key={category.categoryId}
-                                                        id={`document-category-${category.categoryId}`}
+                                                        id={category.categoryId}
                                                         className="mb-12 min-w-0 scroll-mt-36"
                                                     >
                                                         <h1 className="mb-6 border-b border-base-300 pb-3 text-4xl font-bold text-center">
@@ -788,14 +834,12 @@ export default function Read() {
                                                             {category.label}
                                                         </h1>
 
-                                                        {(category.blocks
-                                                            ?.items ?? []
-                                                        ).map((block) => (
+                                                        {visibleBlocks.map((block) => (
                                                             <section
                                                                 key={block.blockId}
                                                                 className="mb-10 min-w-0"
                                                             >
-                                                                {category.blocks.items.length > 1 && (
+                                                                {visibleBlocks.length > 1 && (
                                                                     <>
                                                                         <h2 className="mb-2 text-xl font-semibold text-center">
                                                                             {block.label || block.blockId}
@@ -809,15 +853,12 @@ export default function Read() {
                                                                     </>
                                                                 )}
 
-                                                                {renderRows(
-                                                                    block,
-                                                                    false
-                                                                )}
+                                                                {renderRows(block, false)}
                                                             </section>
                                                         ))}
                                                     </section>
-                                                )
-                                            )}
+                                                );
+                                            })}
                                         </article>
                                     )}
                                 </div>
