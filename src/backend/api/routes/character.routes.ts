@@ -57,7 +57,7 @@ characterRoutes.get("/trash/:id", trashCharacter);
 characterRoutes.delete("/delete/:id", deleteCharacter);
 characterRoutes.get("/publish/:id", publishCharacterController);
 characterRoutes.get("/unpublish/:id", unpublishCharacterController);
-characterRoutes.post("/update/:id", updateCharacters);
+characterRoutes.post("/update{/:id}", updateCharacters);
 
 characterRoutes.post("/:assetId/categories/insert", insertCategories);
 characterRoutes.post("/:assetId/categories/update", updateCategories);

@@ -61,7 +61,7 @@ templateRoutes.get("/trash/:id", trashTemplete);
 templateRoutes.delete("/delete/:id", deleteTemplete);
 templateRoutes.get("/publish/:id", publishTemplateController);
 templateRoutes.get("/unpublish/:id", unpublishTemplateController);
-templateRoutes.post("/update/:templateId", updateTemplates);
+templateRoutes.post("/update{/:templateId}", updateTemplates);
 
 templateRoutes.post("/:templateId/categories/insert", insertCategories);
 templateRoutes.post("/:templateId/categories/update", updateCategories);
