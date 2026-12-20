@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import { AdvancedError } from "kage-library";
 
-import { log } from "../../instances.js";
+import { log, snowflake } from "../../instances.js";
 import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { i18n } from "../../../_common/instances.js";
@@ -13,37 +13,36 @@ import { TemplateType } from "../../../../_common/types/template/template.type.j
 
 const TAG_REGEX = /^[a-z-]+$/;
 
+function parseTags(raw: unknown): string[] {
+    if (Array.isArray(raw)) {
+        return raw
+            .map((t) => (typeof t === "string" ? t.trim() : ""))
+            .filter((t) => t.length > 0);
+    }
+
+    if (typeof raw === "string") {
+        return raw
+            .split(",")
+            .map((t) => t.trim())
+            .filter((t) => t.length > 0);
+    }
+
+    throw new AdvancedError({
+        code: 400,
+        message: i18n.t("responses.invalidTagsFormat")
+    });
+}
+
 export const updateTemplates = async (req: Request, res: Response) => {
     try {
-        const { templateId } = req.params;
+        const requestedId =
+            typeof req.params.templateId === "string" ? req.params.templateId.trim() : "";
+        const isCreate = !requestedId;
         const { data } = req.body;
 
-        await assertBearer(req); 
+        await assertBearer(req);
         assertAccount(req.session);
         assertPlatformPermissions(req.session, "CREATE_ASSETS");
-
-        const currentresult = db.templates.query<TemplateType>(
-            "SELECT * FROM drafts WHERE id = ? LIMIT 1",
-            [templateId]
-        );
-
-        assertDbSuccess(currentresult);
-
-        if (currentresult.rowCount < 1) {
-            throw new AdvancedError({ 
-                code: 404, 
-                message: i18n.t("responses.templateNotFound")
-            });
-        }
-
-        const currentTemplate = currentresult.rows?.[0];
-
-        if (currentTemplate.ownerId !== req.session.userId) {
-            throw new AdvancedError({
-                code: 401,
-                message: i18n.t("responses.unauthorized")
-            });
-        }
 
         if (!data || typeof data !== "object") {
             throw new AdvancedError({
@@ -52,11 +51,41 @@ export const updateTemplates = async (req: Request, res: Response) => {
             });
         }
 
-        if (Object.keys(data).length === 0) {
-            return res.status(200).json({
-                ok: true,
-            });
+        const ownerId = req.session.userId;
+
+        if (!isCreate) {
+            const currentresult = db.templates.query<TemplateType>(
+                "SELECT * FROM drafts WHERE id = ? LIMIT 1",
+                [requestedId]
+            );
+
+            assertDbSuccess(currentresult);
+
+            if (currentresult.rowCount < 1) {
+                throw new AdvancedError({
+                    code: 404,
+                    message: i18n.t("responses.templateNotFound")
+                });
+            }
+
+            const currentTemplate = currentresult.rows?.[0];
+
+            if (currentTemplate.ownerId !== ownerId) {
+                throw new AdvancedError({
+                    code: 401,
+                    message: i18n.t("responses.unauthorized")
+                });
+            }
+
+            if (Object.keys(data).length === 0) {
+                return res.status(200).json({
+                    ok: true,
+                    id: requestedId,
+                });
+            }
         }
+
+        const id = isCreate ? snowflake.gen() : requestedId;
 
         const allowedFields = new Set([
             "displayName",
@@ -66,6 +95,7 @@ export const updateTemplates = async (req: Request, res: Response) => {
 
         const updates: string[] = [];
         const values: unknown[] = [];
+        const validatedFields = new Map<string, unknown>();
 
         // eslint-disable-next-line prefer-const
         for (let [key, value] of Object.entries(data)) {
@@ -92,23 +122,7 @@ export const updateTemplates = async (req: Request, res: Response) => {
             }
 
             if (key === "tags") {
-                let parsedTags: string[] = [];
-
-                if (typeof value === "string") {
-                    parsedTags = value
-                        .split(",")
-                        .map((t) => t.trim())
-                        .filter((t) => t.length > 0);
-                } else if (Array.isArray(value)) {
-                    parsedTags = value
-                        .map((t) => (typeof t === "string" ? t.trim() : ""))
-                        .filter((t) => t.length > 0);
-                } else {
-                    throw new AdvancedError({
-                        code: 400,
-                        message: i18n.t("responses.invalidTagsFormat")
-                    });
-                }
+                const parsedTags = parseTags(value);
 
                 const isValid =
                     parsedTags.length > 0 &&
@@ -123,24 +137,47 @@ export const updateTemplates = async (req: Request, res: Response) => {
                     });
                 }
 
+                const serializedTags = JSON.stringify(parsedTags);
+                validatedFields.set(key, serializedTags);
                 updates.push(`${key} = ?`);
-                values.push(JSON.stringify(parsedTags));
+                values.push(serializedTags);
                 continue;
             }
 
+            const dbValue = typeof value === "boolean" ? (value ? 1 : 0) : value;
+            validatedFields.set(key, dbValue);
             updates.push(`${key} = ?`);
-            values.push(typeof value === "boolean" ? (value ? 1 : 0) : value);
+            values.push(dbValue);
         }
 
-        if (updates.length === 0) {
+        if (!isCreate && updates.length === 0) {
             throw new AdvancedError({
                 code: 400,
                 message: i18n.t("responses.malformedRequest")
             });
         }
 
-        if (updates.length > 0) {
-            values.push(templateId);
+        if (isCreate) {
+            const insertDraft = db.templates.query(
+                `INSERT INTO drafts (
+                    id,
+                    ownerId,
+                    displayName,
+                    about,
+                    tags
+                ) VALUES (?, ?, ?, ?, ?)`,
+                [
+                    id,
+                    ownerId,
+                    validatedFields.get("displayName") ?? "New Template",
+                    validatedFields.get("about") ?? "",
+                    validatedFields.get("tags") ?? "[]"
+                ]
+            );
+
+            assertDbSuccess(insertDraft);
+        } else if (updates.length > 0) {
+            values.push(id);
 
             const result = db.templates.query(
                 `UPDATE drafts SET ${updates.join(", ")} WHERE id = ?`,
@@ -150,10 +187,11 @@ export const updateTemplates = async (req: Request, res: Response) => {
             assertDbSuccess(result);
         }
 
-        return res.status(200).json({
+        return res.status(isCreate ? 201 : 200).json({
             ok: true,
+            id,
         });
-    } catch(error) {
+    } catch (error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();
             return res.status(error.code).json({

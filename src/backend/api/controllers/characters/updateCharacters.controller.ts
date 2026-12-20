@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import { AdvancedError } from "kage-library";
 
-import { log } from "../../instances.js";
+import { log, snowflake } from "../../instances.js";
 import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { i18n } from "../../../_common/instances.js";
@@ -22,38 +22,32 @@ const ALLOWED_VISIBILITIES = ["public", "unlisted", "registered", "followers", "
 const VALID_SEND_VISIBILITIES = ["default", "public", "registered", "followers", "friends", "private"] as const;
 const TAG_REGEX = /^[a-z-]+$/;
 
+function parseTags(raw: unknown): string[] {
+    if (Array.isArray(raw)) {
+        return raw.map((t) => (typeof t === "string" ? t.trim() : "")).filter(Boolean);
+    }
+    if (typeof raw === "string" && raw.trim()) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                return parsed.map((t) => (typeof t === "string" ? t.trim() : "")).filter(Boolean);
+            }
+        } catch {
+            return raw.split(",").map((t) => t.trim()).filter(Boolean);
+        }
+    }
+    return [];
+}
+
 export const updateCharacters = async (req: Request, res: Response) => {
     try {
-        const { id } = req.params;
+        const requestedId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+        const isCreate = !requestedId;
         const { data } = req.body;
 
-        await assertBearer(req); 
+        await assertBearer(req);
         assertAccount(req.session);
         assertPlatformPermissions(req.session, "WRITE");
-
-        const currentresult = db.characters.query<DraftCharacterType>(
-            "SELECT * FROM drafts WHERE id = ? LIMIT 1",
-            [id]
-        );
-
-        assertDbSuccess(currentresult);
-
-        if (currentresult.rowCount < 1) {
-            throw new AdvancedError({ 
-                code: 404, 
-                message: i18n.t("responses.characterNotFound")
-            });
-        }
-
-        const currentCharacter = currentresult.rows?.[0];
-        const whatIsData = whatIs(currentCharacter.ownerId);
-
-        if (currentCharacter.ownerId !== req.session.userId) {
-            throw new AdvancedError({
-                code: 401,
-                message: i18n.t("responses.unauthorized")
-            });
-        }
 
         if (!data || typeof data !== "object") {
             throw new AdvancedError({
@@ -62,11 +56,40 @@ export const updateCharacters = async (req: Request, res: Response) => {
             });
         }
 
-        if (Object.keys(data).length === 0) {
-            return res.status(200).json({
-                ok: true,
-            });
+        const ownerId = req.session.userId;
+        const whatIsData = whatIs(ownerId);
+        let currentCharacter: DraftCharacterType | undefined;
+
+        if (!isCreate) {
+            const currentresult = db.characters.query<DraftCharacterType>(
+                "SELECT * FROM drafts WHERE id = ? LIMIT 1",
+                [requestedId]
+            );
+
+            assertDbSuccess(currentresult);
+
+            if (currentresult.rowCount < 1) {
+                throw new AdvancedError({
+                    code: 404,
+                    message: i18n.t("responses.characterNotFound")
+                });
+            }
+
+            currentCharacter = currentresult.rows?.[0];
+
+            if (currentCharacter.ownerId !== ownerId) {
+                throw new AdvancedError({
+                    code: 401,
+                    message: i18n.t("responses.unauthorized")
+                });
+            }
+
+            if (Object.keys(data).length === 0) {
+                return res.status(200).json({ ok: true, id: requestedId });
+            }
         }
+
+        const id = isCreate ? snowflake.gen() : requestedId;
 
         const allowedFields = new Set([
             "displayName",
@@ -117,8 +140,10 @@ export const updateCharacters = async (req: Request, res: Response) => {
 
         const updates: string[] = [];
         const values: unknown[] = [];
+        const validatedFields = new Map<string, unknown>();
         let media: MediaType[] | undefined;
         let changelogs: ChangelogType[] | undefined;
+        let normalizedTags: string[] | undefined;
 
         // eslint-disable-next-line prefer-const
         for (let [key, value] of Object.entries(data)) {
@@ -126,11 +151,13 @@ export const updateCharacters = async (req: Request, res: Response) => {
                 continue;
             }
 
-            assertAutomodFilters(
-                String(value), 
-                req.session.userId, 
-                "EDIT_CHARACTER_MODAL"
-            );
+            if (key !== "avatar" && key !== "animatedAvatar" && key !== "banner") {
+                assertAutomodFilters(
+                    String(value),
+                    ownerId,
+                    "EDIT_CHARACTER_MODAL"
+                );
+            }
 
             if (key === "media") {
                 if (!Array.isArray(value)) {
@@ -140,7 +167,19 @@ export const updateCharacters = async (req: Request, res: Response) => {
                     });
                 }
 
-                media = value;
+                const validMedia = value.filter(
+                    (m): m is NonNullable<typeof m> =>
+                        Boolean(m && typeof m.url === "string")
+                );
+
+                if (validMedia.length > 9) {
+                    throw new AdvancedError({
+                        code: 400,
+                        message: i18n.t("responses.mediaLimit")
+                    });
+                }
+
+                media = validMedia;
                 continue;
             }
 
@@ -175,10 +214,10 @@ export const updateCharacters = async (req: Request, res: Response) => {
 
             if (
                 [
-                    "animatedAvatar", 
-                    "isAuraEnabled", 
-                    "auraType", 
-                    "auraPrimary", 
+                    "animatedAvatar",
+                    "isAuraEnabled",
+                    "auraType",
+                    "auraPrimary",
                     "auraSecondary"
                 ].includes(key)
             ) {
@@ -229,13 +268,16 @@ export const updateCharacters = async (req: Request, res: Response) => {
                     });
                 }
 
+                normalizedTags = parsedTags;
+                const serializedTags = JSON.stringify(parsedTags);
+                validatedFields.set(key, serializedTags);
                 updates.push(`${key} = ?`);
-                values.push(JSON.stringify(parsedTags));
+                values.push(serializedTags);
                 continue;
             }
 
             if (key === "visibility" || key === "readVisibility") {
-                if (currentCharacter.visibility === "hidden") {
+                if (currentCharacter?.visibility === "hidden") {
                     throw new AdvancedError({
                         code: 401,
                         message: i18n.t("responses.cannotChangeHiddenState")
@@ -251,7 +293,7 @@ export const updateCharacters = async (req: Request, res: Response) => {
             }
 
             if (key === "sendComments") {
-                if (currentCharacter[key] === "hidden") {
+                if (currentCharacter?.[key] === "hidden") {
                     throw new AdvancedError({
                         code: 400,
                         message: i18n.t("responses.cannotChangeHiddenState")
@@ -275,9 +317,9 @@ export const updateCharacters = async (req: Request, res: Response) => {
 
             if (
                 [
-                    "isConfidential", 
-                    "isSensitive", 
-                    "isMature", 
+                    "isConfidential",
+                    "isSensitive",
+                    "isMature",
                     "isAuraEnabled"
                 ].includes(key)
             ) {
@@ -299,18 +341,79 @@ export const updateCharacters = async (req: Request, res: Response) => {
                 }
             }
 
+            const dbValue = typeof value === "boolean" ? (value ? 1 : 0) : value;
+            validatedFields.set(key, dbValue);
             updates.push(`${key} = ?`);
-            values.push(typeof value === "boolean" ? (value ? 1 : 0) : value);
+            values.push(dbValue);
         }
 
-        if (updates.length === 0 && !media && !changelogs) {
+        if (!isCreate && updates.length === 0 && !media && !changelogs) {
             throw new AdvancedError({
                 code: 400,
                 message: i18n.t("responses.malformedRequest")
             });
         }
 
-        if (updates.length > 0) {
+        if (isCreate) {
+            const insertDraft = db.characters.query(
+                `INSERT INTO drafts (
+                    id,
+                    ownerId,
+                    displayName,
+                    about,
+                    license,
+                    tags,
+                    visibility,
+                    readVisibility,
+                    sendComments,
+                    isAuraEnabled,
+                    isConfidential,
+                    isSensitive,
+                    isMature
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    id,
+                    ownerId,
+                    validatedFields.get("displayName") ?? "New Character",
+                    validatedFields.get("about") ?? "",
+                    validatedFields.get("license") ?? "All Rights Reserved",
+                    validatedFields.get("tags") ?? "[]",
+                    validatedFields.get("visibility") ?? "public",
+                    validatedFields.get("readVisibility") ?? "public",
+                    validatedFields.get("sendComments") ?? "default",
+                    validatedFields.get("isAuraEnabled") ?? 0,
+                    validatedFields.get("isConfidential") ?? 0,
+                    validatedFields.get("isSensitive") ?? 0,
+                    validatedFields.get("isMature") ?? 0
+                ]
+            );
+
+            assertDbSuccess(insertDraft);
+
+            const extraEntries = [...validatedFields.entries()].filter(([k]) =>
+                ![
+                    "displayName",
+                    "about",
+                    "license",
+                    "tags",
+                    "visibility",
+                    "readVisibility",
+                    "sendComments",
+                    "isAuraEnabled",
+                    "isConfidential",
+                    "isSensitive",
+                    "isMature",
+                ].includes(k)
+            );
+
+            if (extraEntries.length > 0) {
+                const extraResult = db.characters.query(
+                    `UPDATE drafts SET ${extraEntries.map(([k]) => `${k} = ?`).join(", ")} WHERE id = ?`,
+                    [...extraEntries.map(([, v]) => v), id]
+                );
+                assertDbSuccess(extraResult);
+            }
+        } else if (updates.length > 0) {
             values.push(id);
 
             const result = db.characters.query(
@@ -322,18 +425,6 @@ export const updateCharacters = async (req: Request, res: Response) => {
         }
 
         if (media) {
-            const validMedia = media.filter(
-                (m): m is NonNullable<typeof m> =>
-                    Boolean(m && typeof m.url === "string")
-            );
-
-            if (validMedia.length > 9) {
-                throw new AdvancedError({
-                    code: 400,
-                    message: i18n.t("responses.mediaLimit")
-                });
-            }
-
             const result = db.media.query<MediaType>(
                 "SELECT * FROM draft_overview WHERE assetId = ?",
                 [id]
@@ -345,7 +436,7 @@ export const updateCharacters = async (req: Request, res: Response) => {
             const existingUrls = new Set(existingMedia.map((item) => item.url));
 
             const finalMedia = await Promise.all(
-                validMedia.map(async (item) => {
+                media.map(async (item) => {
                     if (existingUrls.has(item.url)) {
                         return item;
                     }
@@ -369,40 +460,36 @@ export const updateCharacters = async (req: Request, res: Response) => {
 
             assertDbSuccess(deleteResult);
 
-            if (finalMedia.length === 0) {
-                return res.status(200).json({
-                    ok: true,
-                });
-            }
+            if (finalMedia.length > 0) {
+                const valuePlaceholders = finalMedia
+                    .map(() => "(?, ?, ?, ?, ?, ?, ?)")
+                    .join(", ");
 
-            const valuePlaceholders = finalMedia
-                .map(() => "(?, ?, ?, ?, ?, ?, ?)")
-                .join(", ");
-
-            const queryParams = finalMedia.flatMap((item, position) => [
-                id,
-                item.url,
-                item.description ?? null,
-                item.credit ?? null,
-                position,
-                item.visibility ?? "default",
-                req.session.userId
-            ]);
-
-            const insertResult = db.media.query(
-                `INSERT INTO draft_overview (
-                    assetId,
-                    url,
-                    description,
-                    credit,
+                const queryParams = finalMedia.flatMap((item, position) => [
+                    id,
+                    item.url,
+                    item.description ?? null,
+                    item.credit ?? null,
                     position,
-                    visibility,
-                    addedBy
-                ) VALUES ${valuePlaceholders}`,
-                queryParams
-            );
+                    item.visibility ?? "default",
+                    ownerId
+                ]);
 
-            assertDbSuccess(insertResult);
+                const insertResult = db.media.query(
+                    `INSERT INTO draft_overview (
+                        assetId,
+                        url,
+                        description,
+                        credit,
+                        position,
+                        visibility,
+                        addedBy
+                    ) VALUES ${valuePlaceholders}`,
+                    queryParams
+                );
+
+                assertDbSuccess(insertResult);
+            }
         }
 
         if (changelogs) {
@@ -452,7 +539,7 @@ export const updateCharacters = async (req: Request, res: Response) => {
                         [
                             id,
                             incoming.text,
-                            req.session.userId,
+                            ownerId,
                             incoming.date
                         ]
                     );
@@ -476,29 +563,31 @@ export const updateCharacters = async (req: Request, res: Response) => {
             }
         }
 
-        const interests = new InterestsService(currentCharacter.ownerId);
+        if (normalizedTags) {
+            const interests = new InterestsService(ownerId);
+            const oldTags = new Set(parseTags(currentCharacter?.tags));
+            const newTags = new Set(normalizedTags);
 
-        const oldTags = new Set(JSON.parse(currentCharacter.tags as string));
-        const newTags = new Set(data.tags);
+            for (const tag of newTags) {
+                if (!oldTags.has(tag)) {
+                    interests.update(tag, 10);
+                }
+            }
 
-        for (const tag of newTags) {
-            if (!oldTags.has(tag as string)) {
-                interests.update(tag as string, 10);
+            for (const tag of oldTags) {
+                if (!newTags.has(tag)) {
+                    interests.update(tag, -10);
+                }
             }
         }
 
-        for (const tag of oldTags) {
-            if (!newTags.has(tag)) {
-                interests.update(tag as string, -10);
-            }
-        }
+        updateCharacterLastEditedDate(id);
 
-        updateCharacterLastEditedDate(id as string);
-
-        return res.status(200).json({
+        return res.status(isCreate ? 201 : 200).json({
             ok: true,
+            id,
         });
-    } catch(error) {
+    } catch (error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();
             return res.status(error.code).json({
