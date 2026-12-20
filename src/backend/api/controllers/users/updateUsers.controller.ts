@@ -144,11 +144,13 @@ export const updateUsers = async (req: Request, res: Response) => {
                 continue;
             }
 
-            assertAutomodFilters(
-                String(value), 
-                req.session.userId, 
-                "EDIT_USER_MODAL"
-            );
+            if (key !== "avatar" && key !== "animatedAvatar" && key !== "banner") {
+                assertAutomodFilters(
+                    String(value), 
+                    req.session.userId, 
+                    "EDIT_USER_MODAL"
+                );
+            }
 
             if (key === "usernames") {
                 if (!Array.isArray(value)) {
