@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 
-import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { formatNumber } from "kage-library/client";
@@ -9,9 +9,7 @@ import { formatNumber } from "kage-library/client";
 import { apiBaseUrl, cdnBaseUrl } from "../../_common/scripts/domains.js";
 import Metadata from "../../_common/components/Metadata.js";
 import { Pagination } from "../../_common/components/Pagination.js";
-import SkeletonCharacterCard from "../../_common/components/SkeletonCharacterCard.js";
 import { BlockItemType } from "../../../_common/types/blocks/block.type.js";
-import { useModals } from "../../_common/hooks/ModalContext.hook.js";
 import { NewBlockType } from "../components/modals/NewBlockModal.js";
 import { toast } from "../../_common/scripts/toast.js";
 import AssetContextMenu from "../components/AssetContextMenu.js";
@@ -19,8 +17,6 @@ import AssetContextMenu from "../components/AssetContextMenu.js";
 export default function Blocks() {
     const { t, ready: isTranslationReady } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
-    const navigate = useNavigate();
-    const { newBlockModal } = useModals();
 
     const query = searchParams.get("q") || "";
     const currentPage = parseInt(searchParams.get("page") || "1", 10);
@@ -30,11 +26,11 @@ export default function Blocks() {
     const [blocks, setBlocks] = useState<BlockItemType[]>([]);
     const [areBlocksLoading, setAreBlocksLoading] = useState(true);
 
-    const [hiddenBlocks, setHiddenBlocks] = useState<BlockItemType[]>([]);
+    const [hiddenBlockIds, setHiddenBlockIds] = useState<string[]>([]);
+    const requestIdRef = useRef(0);
 
     const hideBlock = (blockId: string) => {
-        // @ts-ignore
-        setHiddenBlocks((prev) => [...prev, blockId]);
+        setHiddenBlockIds((prev) => (prev.includes(blockId) ? prev : [...prev, blockId]));
     };
 
     const handleSearchChange = (newQuery: string) => {
@@ -66,95 +62,56 @@ export default function Blocks() {
         );
     };
 
-    const fetchBlocks = useCallback(async () => {
-        if (!window.session.userId) return;
+    const fetchBlocks = useCallback(async (signal?: AbortSignal) => {
+        const userId = window.session?.userId;
+        if (!userId) {
+            setBlocks([]);
+            setPageCount(0);
+            setAreBlocksLoading(false);
+            return;
+        }
 
+        const requestId = ++requestIdRef.current;
         setAreBlocksLoading(true);
 
         try {
-            // ADD DRAFT API AND SEPERATE TABLES
             const res = await fetch(
                 `${apiBaseUrl}/v3/blocks/drafts?q=${encodeURIComponent(query)}&page=${currentPage}`,
-                { credentials: "include" }
+                { credentials: "include", signal }
             );
 
-            if (!res.ok) return;
+            if (!res.ok) {
+                if (requestId === requestIdRef.current) {
+                    setBlocks([]);
+                }
+                return;
+            }
 
             const json = await res.json();
+            if (requestId !== requestIdRef.current) return;
+
             setBlocks(json?.items || []);
 
             if (json?.pageCount !== undefined) {
                 setPageCount(json.pageCount);
             }
         } catch (err) {
-            console.error(err);
+            if ((err as Error).name !== "AbortError") {
+                console.error(err);
+            }
         } finally {
-            setAreBlocksLoading(false);
+            if (requestId === requestIdRef.current) {
+                setAreBlocksLoading(false);
+            }
         }
     }, [currentPage, query]);
 
     useEffect(() => {
+        const controller = new AbortController();
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        fetchBlocks();
+        void fetchBlocks(controller.signal);
+        return () => controller.abort();
     }, [fetchBlocks]);
-
-    const handleAddBlock = async (
-        incoming: NewBlockType
-    ): Promise<boolean> => {
-        let json;
-
-        try {
-            const response = await fetch(
-                `${apiBaseUrl}/v3/blocks/insert`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    credentials: "include",
-                    body: JSON.stringify({
-                        // @ts-ignore
-                        type: incoming?.type,
-                        icon: incoming?.icon,
-                        label: incoming?.label,
-                        description: incoming?.description,
-                        // @ts-ignore
-                        tags: incoming?.tags
-                    }),
-                }
-            );
-
-            json = await response.json();
-
-            if (!response.ok) {
-                toast.show(
-                    "Failed to create block",
-                    {
-                        subtext: `${json.id || ""}${json.id ? ": " : ""}${json.message}`,
-                        type: "error",
-                    }
-                );
-
-                return false;
-            }
-        } catch (error) {
-            console.error("Failed to create block:", error);
-
-            toast.show(
-                "Failed to create block",
-                {
-                    subtext: String(error),
-                    type: "error",
-                }
-            );
-
-            return false;
-        }
-
-        navigate(`/block/${json.id}`);
-
-        return true;
-    };
 
     const handleUpdateBlock = async (
         blockId: string,
@@ -223,6 +180,8 @@ export default function Blocks() {
 
     if (!isTranslationReady) return null;
 
+    const visibleBlocks = blocks.filter((data) => !hiddenBlockIds.includes(data?.blockId));
+
     return (
         <>
             <Metadata title="Your Blocks" />
@@ -261,36 +220,18 @@ export default function Blocks() {
                 </div>
 
                 {areBlocksLoading ? (
-                    <div className="flex flex-wrap gap-4">
-                        {Array.from({ length: 5 }).map((_, index) => (
-                            <SkeletonCharacterCard
+                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
+                        {Array.from({ length: 10 }).map((_, index) => (
+                            <div
                                 key={index}
+                                className="aspect-square w-full bg-base-200 border border-base-300 rounded skeleton"
                             />
                         ))}
                     </div>
                 ) : (
                     <>
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    // @ts-ignore
-                                    newBlockModal.open({
-                                        onAddBlock: handleAddBlock,
-                                        skipSelect: true
-                                    });
-                                }}
-                                className="cursor-pointer border-2 aspect-square min-h-[160px] border-dashed border-base-300 rounded flex items-center justify-center py-3 transition-colors text-sm opacity-70 hover:opacity-100"
-                            >
-                                <span className="font-nerdfont text-3xl">
-                                    
-                                </span>
-                            </button>
-
-                            {blocks
-                                // @ts-ignore
-                                .filter((data) => !hiddenBlocks.includes(data?.blockId))
-                                .map((data) => {
+                            {visibleBlocks.map((data) => {
                                 const handleContextMenu = (e: React.MouseEvent) => {
                                     e.preventDefault();
 
@@ -318,17 +259,15 @@ export default function Blocks() {
                                 };
 
                                 return (
-                                    <>
-                                         <AssetContextMenu
+                                    <Fragment key={data.blockId}>
+                                        <AssetContextMenu
                                             data={data}
                                             onChange={handleUpdateBlock}
                                             onDelete={() => hideBlock(data.blockId)}
                                         />
 
                                         <Link
-                                            key={data.blockId}
                                             to={`/block/${data.blockId}`}
-                                            type="button"
                                             className="aspect-square w-full relative flex flex-col justify-between items-center p-4 bg-base-200 hover:bg-[#151515] border border-base-300 rounded cursor-pointer text-center group overflow-hidden"
                                             id={`block-${data.blockId}`}
                                             onContextMenu={handleContextMenu}
@@ -377,23 +316,20 @@ export default function Blocks() {
                                                 )}
                                             </div>
                                         </Link>
-                                    </>
-                                )
+                                    </Fragment>
+                                );
                             })}
                         </div>
 
-                        {blocks.length === 0 && (
+                        {visibleBlocks.length === 0 && (
                             <div className="text-center py-12 text-sub text-base">
                                 {t("pages.blocks.notFound")}
                             </div>
                         )}
 
-                        {blocks.length > 0 && (
+                        {visibleBlocks.length > 0 && (
                             <>
-                                {
-                                    ((currentPage === pageCount) ||
-                                    (currentPage === 1)) 
-                                && (
+                                {(currentPage === pageCount || currentPage === 1) && (
                                     <div className="text-center my-16 text-xl">
                                         {t("pages.userProfile.end")}
                                     </div>
