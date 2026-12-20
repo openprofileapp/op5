@@ -190,7 +190,7 @@ export default function Trash() {
 
             <div className="w-full min-h-screen px-4 md:px-9 py-2">
                 <div className="my-6 text-xl font-bold text-left">
-                    Trash
+                    Trash (last 30 days)
                 </div>
 
                 <div className="flex flex-col md:flex-row gap-3 mb-2">
