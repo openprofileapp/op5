@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -59,9 +59,15 @@ export default function Datasets() {
     const { dataEditorModal } = useModals();
 
     const query = searchParams.get("q") || "";
-    const currentPage = parseInt(searchParams.get("page") || "1");
+    const currentPage = parseInt(searchParams.get("page") || "1", 10);
 
     const [searchQuery, setSearchQuery] = useState(query);
+    const [prevUrlQuery, setPrevUrlQuery] = useState(query);
+
+    if (query !== prevUrlQuery) {
+        setPrevUrlQuery(query);
+        setSearchQuery(query);
+    }
 
     const [data, setData] = useState<GetDatasetItemType[]>([]);
     const [areDatasetsLoading, setAreDatasetsLoading] = useState(true);
@@ -70,11 +76,7 @@ export default function Datasets() {
     const [pageCount, setPageCount] = useState(0);
 
     const isInitialMount = useRef(true);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setSearchQuery(query);
-    }, [query]);
+    const requestIdRef = useRef(0);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -111,52 +113,68 @@ export default function Datasets() {
         );
     };
 
-    useEffect(() => {
-        const fetchDatasets = async () => {
-            if (!window.session?.userId) return;
+    const fetchDatasets = useCallback(async (signal?: AbortSignal) => {
+        if (!window.session?.userId) {
+            setData([]);
+            setPageCount(0);
+            setAreDatasetsLoading(false);
+            setRefetch(false);
+            isInitialMount.current = false;
+            return;
+        }
 
-            if (isInitialMount.current || refetch) {
-                setAreDatasetsLoading(true);
-            }
+        const requestId = ++requestIdRef.current;
 
-            try {
-                const response = await fetch(
-                    `${apiBaseUrl}/v3/templates/datasets/drafts?q=${encodeURIComponent(query)}&page=${currentPage}&dataLimit=none`,
-                    { credentials: "include" }
+        if (isInitialMount.current || refetch) {
+            setAreDatasetsLoading(true);
+        }
+
+        try {
+            const response = await fetch(
+                `${apiBaseUrl}/v3/templates/datasets/drafts?q=${encodeURIComponent(query)}&page=${currentPage}&dataLimit=none`,
+                { credentials: "include", signal }
+            );
+
+            const responseData = await response.json();
+            if (requestId !== requestIdRef.current) return;
+
+            if (response.ok) {
+                setData(responseData.items || []);
+                setPageCount(responseData.pageCount || 1);
+            } else {
+                toast.show(
+                    "Failed to fetch datasets",
+                    {
+                        subtext: `${responseData?.id || ""}${responseData?.id ? ": " : ""}${responseData?.message}`,
+                        type: "error"
+                    }
                 );
-
-                const responseData = await response.json();
-
-                if (response.ok) {
-                    setData(responseData.items || []);
-
-                    setPageCount(responseData.pageCount || 1);
-                } else {
-                    toast.show(
-                        `Failed to fetch datasets`, 
-                        { 
-                            subtext: `${responseData?.id || ""}${responseData?.id ? ": " : ""}${responseData?.message}`,
-                            type: "error" 
-                        }
-                    );
-                }
-            } catch (err) {
+            }
+        } catch (err) {
+            if ((err as Error).name !== "AbortError") {
                 console.error("Failed to fetch datasets:", err);
-            } finally {
+            }
+        } finally {
+            if (requestId === requestIdRef.current) {
                 setAreDatasetsLoading(false);
                 setRefetch(false);
                 isInitialMount.current = false;
             }
-        };
-
-        fetchDatasets();
+        }
     }, [currentPage, query, refetch]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void fetchDatasets(controller.signal);
+        return () => controller.abort();
+    }, [fetchDatasets]);
 
     const handleDownloadJson = (e: React.MouseEvent, dataset: DatasetItemType) => {
         e.stopPropagation();
 
-        const parsedData = typeof dataset.data === "string" 
-            ? JSON.parse(dataset.data) 
+        const parsedData = typeof dataset.data === "string"
+            ? JSON.parse(dataset.data)
             : dataset.data;
 
         const jsonString = JSON.stringify(parsedData, null, 2);
@@ -191,7 +209,7 @@ export default function Datasets() {
                             <span className="font-nerdfont text-base mr-1">
                                 
                             </span>
-                            
+
                             <input
                                 type="search"
                                 placeholder={t("pages.datasets.searchDatasets")}
@@ -213,7 +231,7 @@ export default function Datasets() {
                 </div>
 
                 {areDatasetsLoading ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 h-38">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {Array.from({ length: 9 }).map((_, index) => (
                             <div
                                 key={index}
@@ -241,23 +259,6 @@ export default function Datasets() {
                 ) : (
                     <>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                    // @ts-ignore
-                                    const updatedDataset = await dataEditorModal.open();
-                                    if (updatedDataset) {
-                                        setRefetch(true);
-                                    }
-                                }}
-                                className="cursor-pointer border-2 w-full h-38 border-dashed border-base-300 rounded flex items-center justify-center py-2 transition-colors text-sm opacity-70 hover:opacity-100"
-                            >
-                                <span className="font-nerdfont text-xl">
-                                    
-                                </span>
-                            </button>
-
                             {data.map((d) => (
                                 <div
                                     key={d.id}
