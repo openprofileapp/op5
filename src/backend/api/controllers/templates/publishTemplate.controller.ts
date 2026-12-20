@@ -3,7 +3,7 @@ import { AdvancedError } from "kage-library";
 
 import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertAccount } from "../../../_common/asserts/account.assert.js";
-import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
+// import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { i18n } from "../../../_common/instances.js";
 import { log } from "../../instances.js";
 import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
@@ -22,7 +22,14 @@ export const publishTemplateController = async (req: Request, res: Response) => 
 
         await assertBearer(req);
         assertAccount(req.session);
-        assertPlatformPermissions(req.session, ["CREATE_ASSETS", "PARTNER_ACCESS", "VERIFIED_ACCESS"]);
+        // assertPlatformPermissions(req.session, ["CREATE_ASSETS", "PARTNER_ACCESS", "VERIFIED_ACCESS"]);
+
+        if (req.session.userId !== "9534968913312158") {
+            throw new AdvancedError({
+                code: 401,
+                message: i18n.t("responses.unauthorized")
+            })
+        }
 
         const getResult = db.templates.query<TemplateType>(
             "SELECT * FROM drafts WHERE id = ? LIMIT 1",
