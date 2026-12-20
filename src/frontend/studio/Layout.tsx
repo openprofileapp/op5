@@ -6,6 +6,7 @@ import BannerContainer from "../_common/components/BannerContainer.js";
 import LoginModal from "../_common/components/modals/LoginModal.js";
 import MfaModal from "../_common/components/modals/MfaModal.js";
 import NavbarUser from "../_common/components/NavbarUser.js";
+import CreateAssetModal from "../_common/components/modals/CreateAssetModal.js";
 
 export default function Layout() {
     const { t, ready: isTranslationReady } = useTranslation();
@@ -41,6 +42,7 @@ export default function Layout() {
 
             <LoginModal />
             <MfaModal />
+            <CreateAssetModal />
 
             <div className="drawer lg:drawer-open">
                 <input 
@@ -64,11 +66,27 @@ export default function Layout() {
                                     </span>
                                 </span>
                             </label>
-                            <div className="px-2"><span className="font-light">studio</span>.<span className="font-black">OpenProfile</span> <span className="text-xs text-sub">({window.config.metadata.version.semver}-alpha)</span></div>
+                            <div className="px-2"><span className="font-light">studio</span>.<span className="font-black">OpenProfile</span> <span className="text-xs text-sub">(alpha)</span></div>
                         </div>
 
-                        <div className="mr-3">
-                            <NavbarUser />
+                        <div className="flex">
+                            {window.session.permissions.array.includes("CREATE_ASSETS") && (
+                                <button
+                                    className="cursor-pointer tooltip tooltip-bottom tooltip-accent mr-6"
+                                    data-tip="Create"
+                                    data-guide="create"
+                                    onClick={() => {
+                                        const dialog = document.getElementById("create-asset") as HTMLDialogElement | null;
+                                        dialog?.showModal();
+                                    }}
+                                >
+                                    <span className="font-nerdfont text-xl"></span>
+                                </button>
+                            )}
+
+                            <div className="mr-4">
+                                <NavbarUser />
+                            </div>
                         </div>
                     </nav>
                     <div>
