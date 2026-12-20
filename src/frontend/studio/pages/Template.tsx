@@ -306,13 +306,13 @@ export default function Template() {
 
                                     return {
                                         field,
-                                        text: options?.text || ""
+                                        text: options?.text || "",
                                     };
                                 }
 
                                 return {
                                     field,
-                                    text: field.value?.content ?? ""
+                                    text: field.value?.content ?? "",
                                 };
                             }
                         }
@@ -335,7 +335,13 @@ export default function Template() {
                     .map((part: string) => part.trim())
                     .filter(Boolean);
 
-                const refFieldId = parts.shift();
+                const rawRef = parts.shift();
+
+                if (!rawRef) return match;
+
+                const [refFieldId, slashIndexRaw] = rawRef
+                    .split("/")
+                    .map((segment: string) => segment.trim());
 
                 if (!refFieldId) return match;
 
@@ -352,6 +358,17 @@ export default function Template() {
                     }
 
                     result = String(refTarget.text);
+                }
+
+                if (slashIndexRaw !== undefined) {
+                    const idx = Number(slashIndexRaw) - 1;
+                    const segments = result.split("/").map((segment) => segment.trim());
+
+                    if (!Number.isInteger(idx) || idx < 0 || idx >= segments.length) {
+                        return match;
+                    }
+
+                    result = segments[idx];
                 }
 
                 for (const operation of parts) {
