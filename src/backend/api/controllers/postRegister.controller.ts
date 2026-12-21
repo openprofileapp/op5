@@ -6,11 +6,12 @@ import { i18n } from "../../_common/instances.js";
 import { db } from "../databases/db.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
 import postInteractionService from "../services/postInteraction.service.js";
-import sendNotificationService from "../services/sendNotification.service.js";
+import sendNotificationService, { notificationMilestones } from "../services/sendNotification.service.js";
 import { NotificationNameType } from "../../../_common/types/notification.type.js";
 import { assertApiSecret } from "../../_common/asserts/apiSecret.assert.js";
 import { config } from "../../../../app.config.js";
 import getEnv from "../../../_common/helpers/getEnv.js";
+import { InviteType } from "../../../_common/types/invite.type.js";
 
 export const postRegisterController = async (req: Request, res: Response) => {
     try {
@@ -90,7 +91,7 @@ export const postRegisterController = async (req: Request, res: Response) => {
 
         assertDbSuccess(collectionResult);
 
-        const uniqueBadges = Array.from(new Set(badges));
+        const uniqueBadges = Array.from(new Set(Array.isArray(badges) ? badges : []));
 
         if (uniqueBadges.length > 0) {
             const placeholders = uniqueBadges.map(() => "(?, ?)").join(", ");
@@ -108,9 +109,7 @@ export const postRegisterController = async (req: Request, res: Response) => {
         }
 
         const uniqueAwards = Array.from(
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore
-            new Map(awards.map(award => [award.type, award])).values()
+            new Map((Array.isArray(awards) ? awards : []).map(award => [award.type, award])).values()
         );
 
         if (uniqueAwards.length > 0) {
@@ -131,6 +130,8 @@ export const postRegisterController = async (req: Request, res: Response) => {
             assertDbSuccess(awardsResult);
         }
 
+        let partnerId;
+
         if (inviteCode) {
             const useResult = db.invites.query(
                 `INSERT INTO uses (
@@ -146,31 +147,83 @@ export const postRegisterController = async (req: Request, res: Response) => {
             assertDbSuccess(useResult);
 
             const codeResult = db.invites.query(
-                `UPDATE codes 
-                SET usesLeft = CASE 
-                    WHEN isUnlimited = 0 THEN usesLeft - 1 
-                    ELSE usesLeft 
+                `UPDATE codes
+                SET usesLeft = CASE
+                    WHEN isUnlimited = 0 THEN usesLeft - 1
+                    ELSE usesLeft
                 END
-                WHERE code = ?`,
+                WHERE code = ?
+                AND (isUnlimited = 1 OR usesLeft > 0)`,
                 [
                     inviteCode
                 ]
             );
 
             assertDbSuccess(codeResult);
+
+            const getPartnerIdResult = db.invites.query<InviteType>(
+                `SELECT * FROM codes WHERE code = ?`,
+                [inviteCode]
+            );
+
+            assertDbSuccess(getPartnerIdResult);
+
+            const row = getPartnerIdResult.rows[0];
+
+            if (row) {
+                partnerId = row.ownerId;
+
+                const usesResult = db.invites.query<InviteType>(
+                    `SELECT * FROM codes WHERE ownerId = ?`,
+                    [
+                        partnerId
+                    ]
+                );
+
+                assertDbSuccess(usesResult);
+
+                const count = usesResult.rows.reduce(
+                    (sum, row) => sum + (row.uses ?? 0),
+                    0
+                );
+
+                const isMilestone = count ? notificationMilestones.includes(count) : false;
+
+                if (isMilestone) {
+                    await sendNotificationService(
+                        partnerId,
+                        "PARTNER_MILESTONE",
+                        { sourceId: id, count }
+                    );
+                }
+            }
         }
 
         res.status(200).json({
             ok: true
         });
 
-        const uniqueNotifications = Array.from(new Set(notifications));
+        const uniqueNotifications = Array.from(new Set(Array.isArray(notifications) ? notifications : []));
 
         for (const notification of uniqueNotifications) {
-            await sendNotificationService(
-                id,
-                notification as NotificationNameType
-            );
+            if (notification === "GIFTED_PREMIUM" && partnerId) {
+                await sendNotificationService(
+                    id,
+                    notification as NotificationNameType,
+                    { sourceId: partnerId, count: 1 }
+                );
+            } else if (notification === "GIFTED_PREMIUM") {
+                await sendNotificationService(
+                    id,
+                    notification as NotificationNameType,
+                    { sourceId: "9534968913312158", count: -1 }
+                );
+            } else {
+                await sendNotificationService(
+                    id,
+                    notification as NotificationNameType
+                );
+            }
         }
 
         await postInteractionService(
@@ -184,7 +237,7 @@ export const postRegisterController = async (req: Request, res: Response) => {
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
-                body: { userId: id }
+                body: { userId: id, inviteCode }
             }
         );
     } catch(error) {
