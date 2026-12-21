@@ -48,7 +48,7 @@ export const settingsController = async (req: Request, res: Response) => {
 
         assertDbSuccess(connectionsResult);
 
-        res.status(200).json({
+        a res.status(200).json({
             allowPersonalizedFeed: userResult.rows?.[0]?.allowPersonalizedFeed,
             allowPersonalizedAds: userResult.rows?.[0]?.allowPersonalizedAds,
             allowAdditionalData: userResult.rows?.[0]?.allowAdditionalData,
