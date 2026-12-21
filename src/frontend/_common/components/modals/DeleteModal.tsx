@@ -233,7 +233,14 @@ const DeleteModal = forwardRef<DeleteModalRef>((_, ref) => {
 
                 dialogRef.current?.close();
                 resetState();
-                window.location.assign(mainBaseUrl);
+
+                const NON_RELOAD_TYPES = new Set(["category", "block", "row", "field"]);
+
+                if (options?.type === "account") {
+                    window.location.assign(mainBaseUrl);
+                } else if (!NON_RELOAD_TYPES.has(options?.type as string)) {
+                    window.location.reload();
+                }
 
                 toast.show(
                     `${t("words.You")} ${t("words.deleted")} ${displayName}`,
