@@ -206,7 +206,7 @@ export default function CharacterCard({
 
     return (
         <div
-            className={`aura-effect character-card relative p-4 shadow-sm ${("isConfidential" in data && data.isConfidential) && !isConfidentialRevealed ? "" : "cursor-pointer"} transition-all duration-100 ${isHidden ? "grayscale opacity-50" : "grayscale-0"}`}
+            className={`aura-effect character-card relative p-4 shadow-sm ${("isConfidential" in data && data.isConfidential) && !isConfidentialRevealed ? "" : "cursor-pointer"} transition-all duration-100 ${isHidden ? "grayscale opacity-50" : "grayscale-0"} ${isDismissed ? "hidden" : ""}`}
             style={auraStyle}
             onContextMenu={(e) => {
                 e.preventDefault();
