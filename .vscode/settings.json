@@ -16,6 +16,7 @@
     "graphics": "images",
     "console": "admin",
     "websocket": "connection",
+    "shortlink": "link"
   },
   "material-icon-theme.files.associations": {
     "*.config.ts": "settings",

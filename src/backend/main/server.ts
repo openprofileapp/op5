@@ -28,6 +28,7 @@ import { supportApp } from "../support/server.js";
 import websocketRoute from "../websocket/routes/websocket.route.js";
 import { attachWebsocket, wsApp, wss } from "../websocket/server.js";
 import backupService from "../_common/services/backup.service.js";
+import { shortlinkApp } from "../shortlink/server.js";
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -88,6 +89,7 @@ const domainAppEntries: Array<[string | undefined, express.Express]> = [
     [config.domains.studio, studioApp],
     [config.domains.support, supportApp],
     [config.domains.websocket, wsApp],
+    [config.domains.shortlink, shortlinkApp]
 ];
 
 for (const [domain, subApp] of domainAppEntries) {
