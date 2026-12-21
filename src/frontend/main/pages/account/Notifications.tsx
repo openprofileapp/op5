@@ -301,7 +301,7 @@ export default function Notifications() {
 
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 break-words [overflow-wrap:anywhere]">
                     {createNotificationBody(notification.type)
-                        ?.split(/(\{SOURCE\}|\{TARGET\}|\{COUNT\}|\{COLLECTION\}|\{LOCATION\}|\{AWARD\}|\{REASON\})/g)
+                        ?.split(/(\{SOURCE\}|\{TARGET\}|\{COUNT\}|\{COLLECTION\}|\{LOCATION\}|\{AWARD\}|\{REASON\}|\{REPORT\})/g)
                         .map((part, partIndex) => {
                             if (part === "{SOURCE}") {
                                 return (
@@ -417,6 +417,17 @@ export default function Notifications() {
                                             <span className="text-xs">Moderator Note: {data.note}</span>
                                         )}
                                     </div>
+                                );
+                            }
+
+                            if (part === "{REPORT}") {
+                                return (
+                                    <span
+                                        key={partIndex}
+                                        className="text-sub"
+                                    >
+                                        ({data.reportId?.toLowerCase()})
+                                    </span>
                                 );
                             }
 

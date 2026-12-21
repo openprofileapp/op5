@@ -17,6 +17,8 @@ import { deletedCharacterController } from "../controllers/notifications/charact
 import { publishedCharacterController } from "../controllers/notifications/characters/publishedCharacter.controller.js";
 import { updatedCharacterController } from "../controllers/notifications/characters/updatedCharacter.controller.js";
 import { unpublishedCharacterController } from "../controllers/notifications/characters/unpublishedCharacter.controller.js";
+import { newContentReportController } from "../controllers/notifications/reports/newContentReport.controller.js";
+import { newBugReportController } from "../controllers/notifications/reports/newBugReport.controller.js";
 
 const notificationRoutes = Router();
 
@@ -35,6 +37,9 @@ notificationRoutes.post("/dispute/updated", updatedDisputeController);
 notificationRoutes.post("/dispute/resolved", resolvedDisputeController);
 
 notificationRoutes.post("/partner/withdrawl", withdrawlController);
+
+notificationRoutes.post("/reports/content/create", newContentReportController);
+notificationRoutes.post("/reports/bugs/create", newBugReportController);
 
 notificationRoutes.post("/characters/new", newCharacterController);
 notificationRoutes.post("/characters/deleted", deletedCharacterController);

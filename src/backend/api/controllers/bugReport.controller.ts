@@ -4,12 +4,15 @@ import { AdvancedError } from "kage-library";
 
 import { assertBearer } from "../../_common/asserts/bearer.assert.js";
 import { assertNotNull } from "../../../_common/asserts/notNull.assert.js";
-import { log, snowflake } from "../instances.js";
+import { log, snowflake, wc } from "../instances.js";
 import { i18n } from "../../_common/instances.js";
 import { db } from "../databases/db.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
 import { assertAccount } from "../../_common/asserts/account.assert.js";
 import { assertPlatformPermissions } from "../../_common/asserts/platformPermissions.assert.js";
+import sendNotificationService from "../services/sendNotification.service.js";
+import getEnv from "../../../_common/helpers/getEnv.js";
+import { config } from "../../../../app.config.js";
 
 export const bugReportController = async (req: Request, res: Response) => {
     try {
@@ -80,6 +83,7 @@ export const bugReportController = async (req: Request, res: Response) => {
         }
 
         const userAgent = req.get("user-agent") ?? null;
+        const reportId = snowflake.gen();
 
         const insertResult = db.reports.query(
             `INSERT INTO bugs (
@@ -97,7 +101,7 @@ export const bugReportController = async (req: Request, res: Response) => {
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-                snowflake.gen(),
+                reportId,
                 req.session.userId,
                 type,
                 errorId,
@@ -113,9 +117,34 @@ export const bugReportController = async (req: Request, res: Response) => {
 
         assertDbSuccess(insertResult);
 
-        // DEVELOPER NEEDED: Send notification to user
+        await sendNotificationService(
+            req.session.userId,
+            "REPORT_CREATED",
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-ignore
+            { reportId }
+        );
 
-        // DEVELOPER NEEDED: Send discord alert to staff
+        await wc.callAPI(
+            `https://${config.domains.discord_api}/v1/notifications/reports/bugs/create`,
+            {
+                method: "POST",
+                auth: `ApiSecret ${getEnv("API_SECRET")}`,
+                body: { 
+                    reportId,
+                    sourceId: req.session.userId,
+                    type,
+                    errorId,
+                    description,
+                    reproductionSteps,
+                    expectedResults,
+                    actualResults,
+                    affectsStable,
+                    affectsNightly,
+                    userAgent
+                }
+            }
+        );
 
         res.status(200).json({
             ok: true
