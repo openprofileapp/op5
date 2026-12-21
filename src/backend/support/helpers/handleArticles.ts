@@ -283,7 +283,9 @@ function compareVersions(a: string, b: string) {
     );
 }
 
-export async function getLatestChangelog(): Promise<ArticleMetadata | null> {
+export async function getLatestChangelog(): Promise<
+    (ArticleMetadata & { slug: string }) | null
+> {
     const changelogDirectory = path.join(
         articlesDir,
         "change-logs",
@@ -330,5 +332,8 @@ export async function getLatestChangelog(): Promise<ArticleMetadata | null> {
     const filePath = path.join(changelogDirectory, latest.name);
     const content = await fs.readFile(filePath, "utf8");
 
-    return getMetadata(content);
+    return {
+        slug: getArticleSlug(filePath),
+        ...getMetadata(content),
+    };
 }
