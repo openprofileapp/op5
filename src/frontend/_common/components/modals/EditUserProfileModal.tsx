@@ -465,17 +465,22 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
     const handleSave = async () => {
         setIsSaving(true);
 
+        const changedData = getChangedData(
+            data as GetUserItemType,
+            initialData as GetUserItemType
+        );
+
+        if (initialData) {
+            changedData.birthDate = data?.birthDate;
+            changedData.birthDateVisibility = data?.birthDateVisibility;
+        }
+
         try {
             const response = await fetch(`${apiBaseUrl}/v3/users/update/${data?.id}`, {
                 credentials: "include", 
                 method: "POST", 
                 headers: { "Content-Type": "application/json" }, 
-                body: JSON.stringify({ 
-                    data: getChangedData(
-                        data as GetUserItemType, 
-                        initialData as GetUserItemType
-                    ) 
-                })
+                body: JSON.stringify({ data: changedData })
             });
 
             const responseData = await response.json();

@@ -158,7 +158,10 @@ export default function Onboarding() {
             requestAnimationFrame(() => {
                 const user = window.session?.user as GetUserItemType | undefined;
                 if (!user) return;
-                void editUserProfileModal.open(user, null, true);
+                void editUserProfileModal.open({
+                    ...user,
+                    birthDateVisibility: "friends"
+                }, null, true);
             });
         } catch (error) {
             console.error("Failed to save birth date:", error);
