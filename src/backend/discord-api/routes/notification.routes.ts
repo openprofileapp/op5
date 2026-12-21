@@ -11,11 +11,13 @@ import { updatedDisputeController } from "../controllers/notifications/dispute/u
 import { resolvedDisputeController } from "../controllers/notifications/dispute/resolvedDispute.controller.js";
 import { withdrawlController } from "../controllers/notifications/partner/withdrawl.controller.js";
 import { moderatedAccountController } from "../controllers/notifications/accounts/moderatedAccount.controller.js";
+import { deletedAccountController } from "../controllers/notifications/accounts/deletedAccount.controller.js";
 
 const notificationRoutes = Router();
 
 notificationRoutes.post("/accounts/new", newAccountController);
 notificationRoutes.post("/accounts/moderated", moderatedAccountController);
+notificationRoutes.post("/accounts/deleted", deletedAccountController);
 
 notificationRoutes.post("/subscriptions/new", newSubscriptionController);
 notificationRoutes.post("/subscriptions/canceled", canceledSubscriptionController);
