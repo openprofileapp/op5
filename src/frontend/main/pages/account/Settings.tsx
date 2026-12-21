@@ -945,7 +945,7 @@ export default function Settings() {
 
                                         {googleConnection ? (
                                             <>
-                                                <span>Disconnect Google ({googleConnection.connectionText})</span>
+                                                <span>Disconnect Google ({googleConnection.connectionEmail ?? googleConnection.connectionText ?? googleConnection.connectionId})</span>
                                                 
                                                 <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "google" ? "loading" : ""}`}>
                                                     
@@ -982,7 +982,7 @@ export default function Settings() {
 
                                         {microsoftConnection ? (
                                             <>
-                                                <span>Disconnect Microsoft ({microsoftConnection.connectionText})</span>
+                                                <span>Disconnect Microsoft ({microsoftConnection.connectionEmail ?? microsoftConnection.connectionText ?? microsoftConnection.connectionId})</span>
                                                 
                                                 <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "microsoft" ? "loading" : ""}`}>
                                                     
@@ -1033,7 +1033,7 @@ export default function Settings() {
 
                                         {xConnection ? (
                                             <>
-                                                <span>Disconnect X ({xConnection.connectionText})</span>
+                                                <span>Disconnect X ({xConnection.connectionEmail ?? xConnection.connectionText ?? xConnection.connectionId})</span>
                                                 
                                                 <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "x" ? "loading" : ""}`}>
                                                     
@@ -1098,7 +1098,7 @@ export default function Settings() {
 
                                         {discordConnection ? (
                                             <>
-                                                <span>Disconnect Discord ({discordConnection.connectionText})</span>
+                                                <span>Disconnect Discord ({discordConnection.connectionEmail ?? discordConnection.connectionText ?? discordConnection.connectionId})</span>
                                                 
                                                 <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "discord" ? "loading" : ""}`}>
                                                     
@@ -1149,7 +1149,7 @@ export default function Settings() {
 
                                         {githubConnection ? (
                                             <>
-                                                <span>Disconnect GitHub ({githubConnection.connectionText})</span>
+                                                <span>Disconnect GitHub ({githubConnection.connectionEmail ?? githubConnection.connectionText ?? githubConnection.connectionId})</span>
                                                 
                                                 <div className={`absolute right-3 text-2xl font-nerdfont ${loading === "github" ? "loading" : ""}`}>
                                                     
@@ -1377,7 +1377,7 @@ export default function Settings() {
                                                 type: "account",
                                                 deleteAllData,
                                                 onConfirm: () => {
-                                                    window.location.replace(mainBaseUrl);
+                                                    window.location.assign(mainBaseUrl);
                                                 },
                                             }
                                         )

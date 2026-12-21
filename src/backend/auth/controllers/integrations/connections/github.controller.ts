@@ -10,6 +10,7 @@ import { log } from "../../../instances.js";
 import { config } from "../../../../../../app.config.js";
 import { db } from "../../../databases/db.js";
 import { ConnectionType } from "../../../types/connection.type.js";
+import { EmailType } from "../../../types/email.type.js";
 
 type ExternalAccountResponse = {
     login: string;
@@ -20,6 +21,13 @@ type ExternalAccountResponse = {
     location: string;
     bio: string;
 };
+
+type ExternalEmailResponse = {
+    email: string;
+    primary: boolean;
+    verified: boolean;
+    visibility: string;
+}
 
 export const githubConnectController = async (req: Request, res: Response) => {
     try {
@@ -44,6 +52,7 @@ export const githubConnectController = async (req: Request, res: Response) => {
         assertAccount(req.session);
 
         let externalUserResponse: ExternalAccountResponse | null = null;
+        let externalEmailResponse: ExternalEmailResponse[] | null = null;
 
         if (!isDisconnect) {
             if (typeof code !== "string" || code.length === 0) {
@@ -84,6 +93,11 @@ export const githubConnectController = async (req: Request, res: Response) => {
                 "https://api.github.com/user",
                 { auth: `Bearer ${externalAccessToken}` }
             );
+
+            externalEmailResponse = await wc.callAPI(
+                "https://api.github.com/user/emails",
+                { auth: `Bearer ${externalAccessToken}` }
+            )
         }
 
         const existing = db.accounts.query<ConnectionType>(
@@ -95,13 +109,29 @@ export const githubConnectController = async (req: Request, res: Response) => {
         assertDbSuccess(existing);
 
         if (existing.rowCount > 0) {
-            const deleteResult = db.accounts.query(
+            const deleteConnection = db.accounts.query(
                 `DELETE FROM connections
                 WHERE userId = ? AND connectionName = ?`,
                 [req.session.userId, "GITHUB"]
             );
 
-            assertDbSuccess(deleteResult);
+            assertDbSuccess(deleteConnection);
+
+            const remainingConnections = allConnections.rows.filter(
+                (row) => row.connectionName !== "GITHUB"
+            );
+            const emailMatchesExisting = remainingConnections.some(
+                (row) => row.connectionEmail === existing.rows[0]?.connectionEmail
+            );
+
+            if (!emailMatchesExisting) {
+                const deleteEmail = db.accounts.query(
+                    "DELETE FROM emails WHERE userId = ? AND email = ?",
+                    [req.session.userId, existing.rows[0]?.connectionEmail]
+                );
+
+                assertDbSuccess(deleteEmail);
+            }
         } else if (!isDisconnect) {
             if (!externalUserResponse) {
                 throw new AdvancedError({
@@ -110,14 +140,78 @@ export const githubConnectController = async (req: Request, res: Response) => {
                 });
             }
 
+            const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+            if (!emailRegex.test(externalEmailResponse?.[0].email as string)) {
+                throw new AdvancedError({
+                    code: 400,
+                    message: i18n.t("responses.invalidEmail")
+                })
+            }
+
+            const emailResult = db.accounts.query<EmailType>(
+                "SELECT * FROM emails WHERE email = ? LIMIT 1", 
+                [externalEmailResponse?.[0].email]
+            );
+
+            assertDbSuccess(emailResult);
+
+            if (emailResult.rowCount !== 0) {
+                if (emailResult.rows[0].isSuspended) {
+                    throw new AdvancedError({
+                        code: 403,
+                        message: "This email belongs to a suspended account."
+                    })
+                }
+
+                if (emailResult.rowCount > 0) {
+                const existingEmail = emailResult.rows[0];
+
+                if (existingEmail.isSuspended) {
+                    throw new AdvancedError({
+                        code: 403,
+                        message: "This email belongs to a suspended account."
+                    });
+                }
+
+                if (
+                    existingEmail.userId !== "deleted_user" &&
+                    existingEmail.userId !== req.session.userId
+                ) {
+                    throw new AdvancedError({
+                        code: 409,
+                        message: i18n.t("responses.takenEmail")
+                    });
+                }
+            } else {
+                    const emailResult = db.accounts.query(
+                        `INSERT INTO emails (
+                            userId, 
+                            email,
+                            isPrimary,
+                            isVerified
+                        ) VALUES (?, ?, ?, ?)`,
+                        [
+                            req.session.userId,
+                            externalEmailResponse?.[0].email,
+                            0,
+                            externalEmailResponse?.[0].verified ? 1 : 0
+                        ]
+                    );
+
+                    assertDbSuccess(emailResult);
+                }
+            }
+
             const insertResult = db.accounts.query(
-                `INSERT INTO connections (userId, connectionId, connectionName, connectionText)
-                VALUES (?, ?, ?, ?)`,
+                `INSERT INTO connections (userId, connectionId, connectionName, connectionText, connectionEmail)
+                VALUES (?, ?, ?, ?, ?)`,
                 [
                     req.session.userId,
                     externalUserResponse.id.toString(),
                     "GITHUB",
-                    externalUserResponse.login
+                    externalUserResponse.login,
+                    externalEmailResponse?.[0].email
                 ]
             );
 

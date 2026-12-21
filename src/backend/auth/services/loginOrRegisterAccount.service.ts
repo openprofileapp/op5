@@ -561,15 +561,16 @@ export default async function loginOrRegisterAccountService({
         }
 
         const result = db.accounts.query(
-            `INSERT INTO connections (userId, connectionId, connectionName, connectionText)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT(userId, connectionName) 
-            DO UPDATE SET connectionText = excluded.connectionText`,
+            `INSERT INTO connections (userId, connectionId, connectionName, connectionText, connectionEmail)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(userId, connectionName)
+            DO UPDATE SET connectionText = excluded.connectionText, connectionEmail = excluded.connectionEmail`,
             [
                 account.id,
                 externalConnectionId,
                 externalConnectionName,
-                externalConnectionText
+                externalConnectionText,
+                email
             ]
         );
 

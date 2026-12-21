@@ -11,6 +11,7 @@ export type ConnectionType = {
     connectionId: string;
     connectionName: ConnectionNameType;
     connectionText: string;
+    connectionEmail: string;
     isMfa: boolean;
     connectedDate: string;
 }

@@ -10,6 +10,7 @@ import { log } from "../../../instances.js";
 import { config } from "../../../../../../app.config.js";
 import { db } from "../../../databases/db.js";
 import { ConnectionType } from "../../../types/connection.type.js";
+import { EmailType } from "../../../types/email.type.js";
 
 type ExternalTokenResponse = {
     token_type: string;
@@ -105,13 +106,29 @@ export const xConnectController = async (req: Request, res: Response) => {
         assertDbSuccess(existing);
 
         if (existing.rowCount > 0) {
-            const deleteResult = db.accounts.query(
+            const deleteConnection = db.accounts.query(
                 `DELETE FROM connections
                 WHERE userId = ? AND connectionName = ?`,
                 [req.session.userId, "X"]
             );
 
-            assertDbSuccess(deleteResult);
+            assertDbSuccess(deleteConnection);
+
+            const remainingConnections = allConnections.rows.filter(
+                (row) => row.connectionName !== "X"
+            );
+            const emailMatchesExisting = remainingConnections.some(
+                (row) => row.connectionEmail === existing.rows[0]?.connectionEmail
+            );
+
+            if (!emailMatchesExisting) {
+                const deleteEmail = db.accounts.query(
+                    "DELETE FROM emails WHERE userId = ? AND email = ?",
+                    [req.session.userId, existing.rows[0]?.connectionEmail]
+                );
+
+                assertDbSuccess(deleteEmail);
+            }
         } else if (!isDisconnect) {
             if (!externalResponse) {
                 throw new AdvancedError({
@@ -120,14 +137,69 @@ export const xConnectController = async (req: Request, res: Response) => {
                 });
             }
 
+            const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+            if (!emailRegex.test(externalResponse.data.confirmed_email)) {
+                throw new AdvancedError({
+                    code: 400,
+                    message: i18n.t("responses.invalidEmail")
+                })
+            }
+
+            const emailResult = db.accounts.query<EmailType>(
+                "SELECT * FROM emails WHERE email = ? LIMIT 1", 
+                [externalResponse.data.confirmed_email]
+            );
+
+            assertDbSuccess(emailResult);
+
+            if (emailResult.rowCount > 0) {
+                const existingEmail = emailResult.rows[0];
+
+                if (existingEmail.isSuspended) {
+                    throw new AdvancedError({
+                        code: 403,
+                        message: "This email belongs to a suspended account."
+                    });
+                }
+
+                if (
+                    existingEmail.userId !== "deleted_user" &&
+                    existingEmail.userId !== req.session.userId
+                ) {
+                    throw new AdvancedError({
+                        code: 409,
+                        message: i18n.t("responses.takenEmail")
+                    });
+                }
+            } else {
+                const emailResult = db.accounts.query(
+                    `INSERT INTO emails (
+                        userId, 
+                        email,
+                        isPrimary,
+                        isVerified
+                    ) VALUES (?, ?, ?, ?)`,
+                    [
+                        req.session.userId,
+                        externalResponse.data.confirmed_email,
+                        0,
+                        1
+                    ]
+                );
+
+                assertDbSuccess(emailResult);
+            }
+
             const insertResult = db.accounts.query(
-                `INSERT INTO connections (userId, connectionId, connectionName, connectionText)
-                VALUES (?, ?, ?, ?)`,
+                `INSERT INTO connections (userId, connectionId, connectionName, connectionText, connectionEmail)
+                VALUES (?, ?, ?, ?, ?)`,
                 [
                     req.session.userId,
                     externalResponse.data.id,
                     "X",
-                    externalResponse.data.username
+                    externalResponse.data.username,
+                    externalResponse.data.confirmed_email
                 ]
             );
 

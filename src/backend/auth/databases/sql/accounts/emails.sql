@@ -10,5 +10,5 @@ CREATE TABLE IF NOT EXISTS emails (
     isSubscribedToPromotionalMaterial INTEGER NOT NULL DEFAULT 1,
     addedDate TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
 
-    UNIQUE (userId, isPrimary)
+    UNIQUE (userId, email)
 );
