@@ -30,7 +30,11 @@ export const getImportantChanges = async (): Promise<void> => {
                     button: { 
                         label: "What's New?", 
                         onClick: () => {
-                            window.open(`${supportBaseUrl}/en-us/article/${versionData.slug}`, "_blank");
+                            cookie.set(
+                                "hasSeenUpdateBanner", 
+                                versionData.title
+                            );
+                            window.open(`${supportBaseUrl}/en-us/article/${versionData.slug}`);
                         } 
                     },
                     closeAction: { 
