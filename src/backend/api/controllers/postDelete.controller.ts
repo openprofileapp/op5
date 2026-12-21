@@ -229,21 +229,21 @@ export const postDeleteController = async (req: Request, res: Response) => {
 
         db.blocks.transaction((q) => {
             const draft_rows = q(
-                "DELETE FROM draft_rows WHERE blockId IN (SELECT id FROM drafts WHERE ownerId = ?)",
+                "DELETE FROM draft_rows WHERE blockId IN (SELECT blockId FROM drafts WHERE ownerId = ?)",
                 [userId]
             );
 
             assertDbSuccess(draft_rows);
 
             const draft_fields = q(
-                "DELETE FROM draft_fields WHERE blockId IN (SELECT id FROM drafts WHERE ownerId = ?)",
+                "DELETE FROM draft_fields WHERE blockId IN (SELECT blockId FROM drafts WHERE ownerId = ?)",
                 [userId]
             );
 
             assertDbSuccess(draft_fields);
 
             const draft_values = q(
-                "DELETE FROM draft_values WHERE blockId IN (SELECT id FROM drafts WHERE ownerId = ?)",
+                "DELETE FROM draft_values WHERE blockId IN (SELECT blockId FROM drafts WHERE ownerId = ?)",
                 [userId]
             );
 
@@ -257,21 +257,21 @@ export const postDeleteController = async (req: Request, res: Response) => {
             assertDbSuccess(drafts);
 
             const published_rows = q(
-                "DELETE FROM published_rows WHERE blockId IN (SELECT id FROM published WHERE ownerId = ?)",
+                "DELETE FROM published_rows WHERE blockId IN (SELECT blockId FROM published WHERE ownerId = ?)",
                 [userId]
             );
 
             assertDbSuccess(published_rows);
 
             const published_fields = q(
-                "DELETE FROM published_fields WHERE blockId IN (SELECT id FROM published WHERE ownerId = ?)",
+                "DELETE FROM published_fields WHERE blockId IN (SELECT blockId FROM published WHERE ownerId = ?)",
                 [userId]
             );
 
             assertDbSuccess(published_fields);
 
             const published_values = q(
-                "DELETE FROM published_values WHERE blockId IN (SELECT id FROM published WHERE ownerId = ?)",
+                "DELETE FROM published_values WHERE blockId IN (SELECT blockId FROM published WHERE ownerId = ?)",
                 [userId]
             );
 
