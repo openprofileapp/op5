@@ -431,10 +431,11 @@ export default async function validateSession(
                 }
             );
 
+            // CREATE NOTIFICATION SEND API
             // DEVELOPER NEEDED: Send a notification to user
-            // https://api.openprofile.app/v3/notification/send
-            // https://api.openprofile.app/v3/notification/push ???
+            // https://api.openprofile.app/v3/notification/send smth
             // Used to send any kind of notification; uses ApiSecret auth
+            // Follow the format for existing notifications
 
             const result = db.accounts.query(
                 `DELETE FROM sessions WHERE sessionId = ? LIMIT 1`,
