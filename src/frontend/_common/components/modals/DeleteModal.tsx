@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import { GetDraftCharacterItemType } from "../../../../_common/types/characters/character.type.js";
-import { apiBaseUrl, authBaseUrl } from "../../scripts/domains.js";
+import { apiBaseUrl, authBaseUrl, mainBaseUrl } from "../../scripts/domains.js";
 import { toast } from "../../scripts/toast.js";
 import { DatasetItemType } from "../../../../_common/types/template/dataset.type.js";
 
@@ -233,7 +233,7 @@ const DeleteModal = forwardRef<DeleteModalRef>((_, ref) => {
 
                 dialogRef.current?.close();
                 resetState();
-                window.location.reload();
+                window.location.assign(mainBaseUrl);
 
                 toast.show(
                     `${t("words.You")} ${t("words.deleted")} ${displayName}`,
