@@ -68,10 +68,10 @@ export default function getUsersService({
         }
     }
 
-    if (isAdult) {
+    if (isAdult && getAs) {
         const result = db.users.query<UserType>(
             "SELECT * FROM users WHERE id = ? LIMIT 1",
-            [id]
+            [getAs]
         );
 
         assertDbSuccess(result);

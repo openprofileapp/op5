@@ -57,7 +57,7 @@ export default function getPublishedCharactersService({
         }
     }
 
-    if (isAdult) {
+    if (isAdult && getAs) {
         const activeUser = getUsersService({
             idOrUsername: getAs,
             getAs,
