@@ -88,33 +88,51 @@ export default function Mention({
                 `}
                 style={auraStyle}
             >
-                <Link
-                    className={`
+                {(() => {
+                    const isLink = data.type !== "COLLECTION";
+
+                    const content = (
+                        <>
+                            <img
+                                className={`
+                                    flex-shrink-0 rounded-full
+                                    ${isNotification ? "h-6 w-6" : "h-4 w-4"}
+                                `}
+                                src={
+                                    data.avatar
+                                        ? `${cdnBaseUrl}${data.avatar}`
+                                        : data.type !== "COLLECTION" ? `${cdnBaseUrl}${window.config.metadata.assets.noImage}` : `${cdnBaseUrl}${window.config.metadata.assets.favorites}`
+                                }
+                                alt={t("words.avatar")}
+                            />
+
+                            <span className={`min-w-0 truncate leading-normal py-0.5 ${isLink ? "group-hover:underline" : ""}`}>
+                                {data.displayName || data.primaryUsername || data.id}
+                            </span>
+                        </>
+                    );
+
+                    const className = `
                         group z-1 flex min-w-0 items-center justify-center gap-2
                         leading-none
                         ${isNotification ? "text-base" : "text-xs"}
-                    `}
-                    to={`${mainBaseUrl}${rootUrl}/${data.primaryUsername || data.id}`}
-                >
-                    <img
-                        className={`
-                            flex-shrink-0 rounded-full
-                            ${isNotification ? "h-6 w-6" : "h-4 w-4"}
-                        `}
-                        src={
-                            data.avatar
-                                ? `${cdnBaseUrl}${data.avatar}`
-                                : `${cdnBaseUrl}${window.config.metadata.assets.noImage}`
-                        }
-                        alt={t("words.avatar")}
-                    />
+                    `;
 
-                    <span className="min-w-0 truncate leading-normal py-0.5 group-hover:underline">
-                        {data.displayName || data.primaryUsername || data.id}
-                    </span>
-                </Link>
+                    if (!isLink) {
+                        return <div className={className}>{content}</div>;
+                    }
 
-                {data.isVerified && (
+                    return (
+                        <Link
+                            className={className}
+                            to={`${mainBaseUrl}${rootUrl}/${data.primaryUsername || data.id}`}
+                        >
+                            {content}
+                        </Link>
+                    );
+                })()}
+
+                {data.isVerified && data.type !== "COLLECTION" && (
                     <div
                         className="tooltip tooltip-top tooltip-accent relative z-1 font-normal"
                         data-tip={t("words.Verified")}
