@@ -56,6 +56,12 @@ const TYPES: AssetTypeOption[] = [
         description: "Create a preset profile to reuse for multiple characters"
     },
     {
+        method: "TEMPLATE_OLD",
+        icon: "󱔗",
+        title: "Import Template",
+        description: "Import an existing template from OpenProfile Beta"
+    },
+    {
         method: "BLOCK",
         icon: "",
         title: "Block",
