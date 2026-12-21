@@ -12,6 +12,8 @@ import {
 } from "../../scripts/oauth2.js";
 
 import { showCaptcha } from "../../scripts/captchaService.js";
+import { mainBaseUrl } from "../../scripts/domains.js";
+import { Link } from "react-router-dom";
 
 export default function LoginModal() {
     const { t, ready: isTranslationReady } = useTranslation();
@@ -242,6 +244,26 @@ export default function LoginModal() {
                         </div>
                     </button>
                 </div>
+
+                <p className="pt-2 text-sub text-sm">
+                    By continuing, you agree to our{" "}
+                    <Link
+                        className="link"
+                        onClick={() => (document.getElementById("login") as HTMLDialogElement | null)?.close()}
+                        to={`${mainBaseUrl}/terms`}
+                    >
+                        Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                        className="link"
+                        onClick={() => (document.getElementById("login") as HTMLDialogElement | null)?.close()}
+                        to={`${mainBaseUrl}/privacy`}
+                    >
+                        Privacy Policy
+                    </Link>
+                    .
+                </p>
             </div>
             <form method="dialog" className="modal-backdrop">
                 <button>close</button>
