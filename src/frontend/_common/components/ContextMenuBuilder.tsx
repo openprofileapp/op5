@@ -472,7 +472,6 @@ export function ContextMenuBuilder({
                 <a 
                     className={`justify-between ${props.isQuickAction && quickActionClassList}`}
                     href={`${studioBaseUrl}/content?view=${data.id}`}
-                    target="_blank"
                     rel="noopener noreferrer"
                 >
                     {!props.isQuickAction ? t("components.menus.context.viewInStudio") : ""}
