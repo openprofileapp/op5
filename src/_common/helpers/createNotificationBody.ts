@@ -31,7 +31,7 @@ export default function createNotificationBody(type: NotificationNameType): stri
         case "UPDATED_CHARACTER":
             return "{SOURCE} updated {TARGET}"
         case "REPORT_CREATED":
-            return "Thanks for your report"
+            return "Thanks for your report {REPORT}"
         case "LOGIN":
             return "Unauthorized login attempt from {LOCATION} has been blocked"
         case "ACCOUNT_VERIFIED":
