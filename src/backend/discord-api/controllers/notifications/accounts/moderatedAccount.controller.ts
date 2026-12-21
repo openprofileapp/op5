@@ -37,7 +37,7 @@ export const moderatedAccountController = async (req: Request, res: Response) =>
                             url: `https://${config.domains.main}/user/${whatIs.id}`
                         },
                         color: 0x1540cf,
-                        description: `-# View the [console](https://${config.domains.console}/user/${whatIs.primaryUsername || whatIs.id}) for more details.`
+                        description: `-# View the [console](https://${config.domains.console}/user/${whatIs.id}) for more details.`
                     }
                 ]
             }
