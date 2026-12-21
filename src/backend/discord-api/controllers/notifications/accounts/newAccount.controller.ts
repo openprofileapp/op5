@@ -11,7 +11,7 @@ import getEnv from "../../../../../_common/helpers/getEnv.js";
 
 export const newAccountController = async (req: Request, res: Response) => {
     try {
-        const { userId } = req.body;
+        const { userId, inviteCode } = req.body;
 
         assertApiSecret(req);
 
@@ -32,12 +32,12 @@ export const newAccountController = async (req: Request, res: Response) => {
                 embeds: [
                     {
                         author: {
-                            name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} registered an account.`,
+                            name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} registered an account${inviteCode ? ` using invite code "${inviteCode}"` : ""}.`,
                             icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
                             url: `https://${config.domains.main}/user/${whatIs.id}`
                         },
                         color: 0x13a10e,
-                        description: `-# View the [console](https://${config.domains.console}/user/${whatIs.primaryUsername || whatIs.id}) for more details.`
+                        description: `-# View the [console](https://${config.domains.console}/user/${whatIs.id}) for more details.`
                     }
                 ]
             }
