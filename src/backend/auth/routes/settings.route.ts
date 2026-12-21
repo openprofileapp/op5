@@ -2,9 +2,9 @@ import { Router } from "express";
 
 import { settingsController } from "../controllers/settings.controller.js";
 import { pushController } from "../controllers/settings/push.controller.js";
-import { allowAdditionalDataController } from "../controllers/settings/data/allowAdditionalData.controller.js";
-import { allowPersonalizedAdsController } from "../controllers/settings/data/allowPersonalizedAds.controller.js";
-import { allowPersonalizedFeedController } from "../controllers/settings/data/allowPersonalizedFeed.controller.js";
+import { allowAdditionalDataController } from "../controllers/settings/userdata/allowAdditionalData.controller.js";
+import { allowPersonalizedAdsController } from "../controllers/settings/userdata/allowPersonalizedAds.controller.js";
+import { allowPersonalizedFeedController } from "../controllers/settings/userdata/allowPersonalizedFeed.controller.js";
 import { deleteAccountController } from "../controllers/settings/deleteAccount.controller.js";
 
 const settingsRoute = Router();
