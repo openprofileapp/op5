@@ -22,6 +22,8 @@ export default function createNotificationBody(type: NotificationNameType): stri
             return "{TARGET} reached {COUNT} shares"
         case "VIEWS_MILESTONE":
             return "{TARGET} reached {COUNT} views"
+        case "PARTNER_MILESTONE":
+            return "You reached {COUNT} user registrations from the Partner Program"
         case "ADD_TO_COLLECTION":
             return "{SOURCE} added {TARGET} to {COLLECTION}"
         case "PUBLISHED_CHARACTER":
