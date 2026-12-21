@@ -48,7 +48,7 @@ export default function getPublishedCharactersService({
     internalPermissionsBypass = false,
     isAdult = false,
     allowPersonalizedFeed = false
-}: Props): GetPublishedCharacterType {    
+}: Props): GetPublishedCharacterType {
     let interests;
 
     if (getAs && !getAs.includes(".") && !getAs.includes(":")) {
@@ -62,9 +62,9 @@ export default function getPublishedCharactersService({
             idOrUsername: getAs,
             getAs,
             isAdult: true
-        })
+        });
 
-        if (activeUser.items[0].hideMatureContent) {
+        if (activeUser.items[0]?.hideMatureContent) {
             isAdult = false;
         }
     }
@@ -79,7 +79,7 @@ export default function getPublishedCharactersService({
         ? [id, id]
         : [];
 
-    const blockClause = getAs
+    const blockClause = !internalPermissionsBypass && getAs
         ? `AND NOT EXISTS (
             SELECT 1
             FROM interactions.blocks b
@@ -90,22 +90,24 @@ export default function getPublishedCharactersService({
         )`
         : "";
 
-    const blockParams = getAs ? [getAs, getAs] : [];
+    const blockParams = !internalPermissionsBypass && getAs ? [getAs, getAs] : [];
 
     const ownerIdClause = ownerId ? "AND published.ownerId = ?" : "";
     const ownerIdParams = ownerId ? [ownerId] : [];
 
-    const matureClause = isAdult
+    const matureClause = internalPermissionsBypass || isAdult
         ? ""
         : "AND (published.isMature IS NULL OR published.isMature = 0)";
+
+    const hideWhereClause = internalPermissionsBypass ? "" : "AND hides.source IS NULL";
 
     const verifiedClause = sortBy === "verified" ? "AND verifiedBadges.id IS NOT NULL" : "";
 
     const recentClause = sortBy === "recent" ? "AND published.updatedDate >= ?" : "";
     const recentParams = sortBy === "recent" ? [DateTime.now().minus({ days: 30 }).toISO()] : [];
 
-    const trendingParams = sortBy === "trending" 
-        ? Array(5).fill(DateTime.now().minus({ hours: 24 }).toISO()) 
+    const trendingParams = sortBy === "trending"
+        ? Array(5).fill(DateTime.now().minus({ hours: 24 }).toISO())
         : [];
 
     const trendingJoin = sortBy === "trending" ? `
@@ -149,19 +151,19 @@ export default function getPublishedCharactersService({
 
     const homeRecentClause = isHomePage && sortBy === "recent"
         ? `AND EXISTS (
-            SELECT 1 FROM interactions.follows 
+            SELECT 1 FROM interactions.follows
             WHERE target = published.id AND source = ?
         )
         AND NOT EXISTS (
-            SELECT 1 FROM interactions.dismisses 
-            WHERE target = published.id 
-                AND source = ? 
+            SELECT 1 FROM interactions.dismisses
+            WHERE target = published.id
+                AND source = ?
                 AND date > published.updatedDate
         )
         AND NOT EXISTS (
-            SELECT 1 FROM interactions.views 
-            WHERE target = published.id 
-                AND source = ? 
+            SELECT 1 FROM interactions.views
+            WHERE target = published.id
+                AND source = ?
                 AND date > published.updatedDate
         )`
         : "";
@@ -173,25 +175,25 @@ export default function getPublishedCharactersService({
     const trimmedQuery = query?.trim();
     const queryTerm = `%${trimmedQuery}%`;
 
-    const queryClause = trimmedQuery 
+    const queryClause = trimmedQuery
         ? `AND (
-            published.id LIKE ? 
-            OR published.ownerId LIKE ? 
-            OR published.displayName LIKE ? 
-            OR published.about LIKE ? 
-            OR published.slug LIKE ? 
+            published.id LIKE ?
+            OR published.ownerId LIKE ?
+            OR published.displayName LIKE ?
+            OR published.about LIKE ?
+            OR published.slug LIKE ?
             OR published.tags LIKE ?
             OR users.displayName LIKE ?
             OR usernames.username LIKE ?
-        )` 
+        )`
         : "";
 
-    const queryParams = trimmedQuery 
-        ? [...Array(8).fill(queryTerm)] 
+    const queryParams = trimmedQuery
+        ? [...Array(8).fill(queryTerm)]
         : [];
 
     const trimmedTag = tag?.trim();
-    
+
     const tagClause = trimmedTag ? "AND published.tags LIKE ?" : "";
     const tagParams = trimmedTag ? [`%"${trimmedTag}"%`] : [];
 
@@ -223,9 +225,9 @@ export default function getPublishedCharactersService({
             formattedSortBy = "published.algorithmScore DESC";
     }
 
-    const includeInterests = 
+    const includeInterests =
         (
-            sortBy === "recommended" || 
+            sortBy === "recommended" ||
             sortBy === "limited" ||
             sortBy === "verified"
         )
@@ -239,125 +241,116 @@ export default function getPublishedCharactersService({
 
     const orderParams = includeInterests
         ? userInterestArray.flatMap(item => [
-            `%${item.tag}%`, 
+            `%${item.tag}%`,
             item.algorithmScore
         ])
         : [];
 
-    const visibilityParams = [];
+    const hasDelegatedAccounts = Array.isArray(delegatedAccounts) && delegatedAccounts.length > 0;
+    const visibilityParams: (string | number | undefined)[] = [];
+    let visibilityCondition = "1 = 1";
 
-    let visibilityCondition = "";
+    if (!internalPermissionsBypass) {
+        if (sortBy === "limited") {
+            visibilityCondition = `(
+                published.visibility NOT IN ('public', 'private', 'registered') AND (
+                    (published.visibility = 'followers' AND follows.source IS NOT NULL) OR
+                    (published.visibility = 'friends' AND friendsOut.source IS NOT NULL AND friendsIn.source IS NOT NULL)
+                )
+            )`;
+        } else {
+            let hasDirectViewPermission = false;
 
-    if (sortBy === "limited") {
-        visibilityCondition = `(
-            published.visibility NOT IN ('public', 'private', 'registered') AND (
+            if (getAs && id) {
+                hasDirectViewPermission = AssetPermissionsService.can(getAs, "VIEW", id);
+            }
+
+            const isUnlistedAllowed = getFrom === "profile";
+
+            visibilityCondition = `(
+                published.visibility = 'public' OR
+                (published.visibility = 'registered' AND ? = 1) OR
                 (published.visibility = 'followers' AND follows.source IS NOT NULL) OR
-                (published.visibility = 'friends' AND friendsOut.source IS NOT NULL AND friendsIn.source IS NOT NULL)
-            )
-        )`;
-    } else {
-        const hasDelegatedAccounts = Array.isArray(delegatedAccounts) && delegatedAccounts.length > 0;
-
-        let hasDirectViewPermission = false;
-        
-        if (getAs && id) {
-            hasDirectViewPermission = AssetPermissionsService.can(getAs, "VIEW", id);
-        }
-
-        let isUnlistedAllowed = getFrom === "profile";
-
-        if (internalPermissionsBypass) {
-            hasDirectViewPermission = true;
-            isUnlistedAllowed = true;
-        }
-
-        visibilityCondition = `(
-            published.visibility = 'public' OR
-            (published.visibility = 'registered' AND ? = 1) OR
-            (published.visibility = 'followers' AND follows.source IS NOT NULL) OR
-            (
-                published.visibility = 'friends' AND
-                friendsOut.source IS NOT NULL AND
-                friendsIn.source IS NOT NULL
-            ) OR
-            (
-                published.visibility = 'unlisted' AND
-                (${isUnlistedAllowed ? '1 = 1' : 'published.ownerId = ?'})
-            ) OR
-            (
-                published.visibility IN ('private', 'hidden') AND
                 (
-                    published.ownerId = ? OR
-                    ${hasDirectViewPermission ? '1 = 1' : '1 = 0'} OR
-                    ${
-                        hasDelegatedAccounts
-                            ? `published.ownerId IN (${delegatedAccounts.map(() => '?').join(',')})`
-                            : '1 = 0'
-                    }
+                    published.visibility = 'friends' AND
+                    friendsOut.source IS NOT NULL AND
+                    friendsIn.source IS NOT NULL
+                ) OR
+                (
+                    published.visibility = 'unlisted' AND
+                    (${isUnlistedAllowed ? "1 = 1" : "published.ownerId = ?"})
+                ) OR
+                (
+                    published.visibility IN ('private', 'hidden') AND
+                    (
+                        published.ownerId = ? OR
+                        ${hasDirectViewPermission ? "1 = 1" : "1 = 0"} OR
+                        ${
+                            hasDelegatedAccounts
+                                ? `published.ownerId IN (${delegatedAccounts!.map(() => "?").join(",")})`
+                                : "1 = 0"
+                        }
+                    )
+                )
+            )`;
+
+            visibilityParams.push(
+                getAs && !getAs.includes(".") && !getAs.includes(":") ? 1 : 0
+            );
+
+            if (!isUnlistedAllowed) {
+                visibilityParams.push(getAs);
+            }
+
+            visibilityParams.push(getAs);
+
+            if (hasDelegatedAccounts) {
+                visibilityParams.push(...delegatedAccounts!);
+            }
+        }
+    }
+
+    const readVisibilityParams: (string | number | undefined)[] = [];
+    let readVisibilityCondition = "1 = 1";
+
+    if (!internalPermissionsBypass) {
+        let hasDirectReadPermission = false;
+
+        if (getAs && id) {
+            hasDirectReadPermission = AssetPermissionsService.can(getAs, "READ", id);
+        }
+
+        const isReadUnlistedAllowed = getFrom === "profile";
+
+        readVisibilityCondition = `(
+            published.ownerId = ? OR
+            (published.readVisibility = 'public') OR
+            (published.readVisibility = 'registered' AND ? = 1) OR
+            (published.readVisibility = 'followers' AND follows.source IS NOT NULL) OR
+            (published.readVisibility = 'friends' AND friendsOut.source IS NOT NULL AND friendsIn.source IS NOT NULL) OR
+            (published.readVisibility = 'unlisted' AND (${isReadUnlistedAllowed ? "1 = 1" : "published.ownerId = ?"})) OR
+            (
+                published.readVisibility = 'private' AND
+                (
+                    ${hasDirectReadPermission ? "1 = 1" : "1 = 0"} OR
+                    ${hasDelegatedAccounts ? "published.ownerId IN (" + delegatedAccounts!.map(() => "?").join(",") + ")" : "1 = 0"}
                 )
             )
         )`;
 
-        visibilityParams.push(
+        readVisibilityParams.push(getAs);
+
+        readVisibilityParams.push(
             getAs && !getAs.includes(".") && !getAs.includes(":") ? 1 : 0
         );
 
-        if (!isUnlistedAllowed) {
-            visibilityParams.push(getAs);
+        if (!isReadUnlistedAllowed) {
+            readVisibilityParams.push(getAs);
         }
-
-        visibilityParams.push(getAs);
 
         if (hasDelegatedAccounts) {
-            visibilityParams.push(...delegatedAccounts);
+            readVisibilityParams.push(...delegatedAccounts!);
         }
-    }
-
-    const readVisibilityParams = [];
-
-    const hasDelegatedAccounts = Array.isArray(delegatedAccounts) && delegatedAccounts.length > 0;
-
-    let hasDirectReadPermission = false;
-
-    if (getAs && id) {
-        hasDirectReadPermission = AssetPermissionsService.can(getAs, "READ", id);
-    }
-
-    let isReadUnlistedAllowed = getFrom === "profile";
-
-    if (internalPermissionsBypass) {
-        hasDirectReadPermission = true;
-        isReadUnlistedAllowed = true;
-    }
-
-    const readVisibilityCondition = `(
-        published.ownerId = ? OR
-        (published.readVisibility = 'public') OR
-        (published.readVisibility = 'registered' AND ? = 1) OR
-        (published.readVisibility = 'followers' AND follows.source IS NOT NULL) OR
-        (published.readVisibility = 'friends' AND friendsOut.source IS NOT NULL AND friendsIn.source IS NOT NULL) OR
-        (published.readVisibility = 'unlisted' AND (${isReadUnlistedAllowed ? '1 = 1' : 'published.ownerId = ?'})) OR
-        (
-            published.readVisibility = 'private' AND 
-            (
-                ${hasDirectReadPermission ? '1 = 1' : '1 = 0'} OR
-                ${hasDelegatedAccounts ? 'published.ownerId IN (' + delegatedAccounts!.map(() => '?').join(',') + ')' : '1 = 0'}
-            )
-        )
-    )`;
-
-    readVisibilityParams.push(getAs);
-
-    readVisibilityParams.push(
-        getAs && !getAs.includes(".") && !getAs.includes(":") ? 1 : 0
-    );
-
-    if (!isReadUnlistedAllowed) {
-        readVisibilityParams.push(getAs);
-    }
-
-    if (hasDelegatedAccounts) {
-        readVisibilityParams.push(...delegatedAccounts!);
     }
 
     const interactionTables: InteractionNameType[] = [
@@ -373,8 +366,8 @@ export default function getPublishedCharactersService({
     const buildInteractionField = (table: string) => {
         interactionParams.push(getAs, getAs, getAs, getAs);
 
-        const items = includeInteractionItems 
-            ? `'items', COALESCE((SELECT json_group_array(json_object('source', source, 'target', target, 'date', date)) FROM interactions.${table} WHERE target = published.id), json('[]')),` 
+        const items = includeInteractionItems
+            ? `'items', COALESCE((SELECT json_group_array(json_object('source', source, 'target', target, 'date', date)) FROM interactions.${table} WHERE target = published.id), json('[]')),`
             : "";
 
         return `
@@ -391,11 +384,11 @@ export default function getPublishedCharactersService({
 
     const checkCollectionClause = getAs
         ? `EXISTS (
-            SELECT 1 
-            FROM collections.items 
-            JOIN collections.collections 
-                ON collections.collections.id = collections.items.collectionId 
-            WHERE collections.collections.ownerId = ? 
+            SELECT 1
+            FROM collections.items
+            JOIN collections.collections
+                ON collections.collections.id = collections.items.collectionId
+            WHERE collections.collections.ownerId = ?
                 AND collections.items.assetId = published.id
         ) AS isCharacterInAnyCollections,`
         : "";
@@ -483,9 +476,11 @@ export default function getPublishedCharactersService({
 
     notificationsParams.push(getAs, getAs);
 
+    const joinParams = [...Array(4).fill(getAs)];
+
     const result = db.characters.query(
         `
-            SELECT 
+            SELECT
                 published.*,
                 CASE WHEN ${readVisibilityCondition} AND EXISTS (
                     SELECT 1 FROM published_values
@@ -535,19 +530,19 @@ export default function getPublishedCharactersService({
                 ${changelogsSelectSql},
                 ${notificationsSelectSql}
             FROM main.published
-            LEFT JOIN users.users 
+            LEFT JOIN users.users
                 ON users.id = published.ownerId
-            LEFT JOIN users.usernames 
-                ON usernames.userId = users.id 
+            LEFT JOIN users.usernames
+                ON usernames.userId = users.id
                 AND usernames.isPrimary = 1
             LEFT JOIN badges.badges verifiedBadges
                 ON verifiedBadges.id = users.id
                 AND verifiedBadges.type = 'VERIFIED'
-            LEFT JOIN interactions.hides 
-                ON hides.target = published.id 
+            LEFT JOIN interactions.hides
+                ON hides.target = published.id
                 AND hides.source = ?
-            LEFT JOIN interactions.follows 
-                ON follows.target = published.ownerId 
+            LEFT JOIN interactions.follows
+                ON follows.target = published.ownerId
                 AND follows.source = ?
             LEFT JOIN interactions.friends friendsOut
                 ON friendsOut.source = ?
@@ -556,7 +551,8 @@ export default function getPublishedCharactersService({
                 ON friendsIn.source = published.ownerId
                 AND friendsIn.target = ?
             ${trendingJoin}
-            WHERE hides.source IS NULL
+            WHERE 1 = 1
+                ${hideWhereClause}
                 ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
@@ -577,7 +573,7 @@ export default function getPublishedCharactersService({
             ...checkCollectionParams,
             ...interactionParams,
             ...notificationsParams,
-            ...Array(4).fill(getAs),
+            ...joinParams,
             ...trendingParams,
             ...blockParams,
             ...visibilityParams,
@@ -600,19 +596,19 @@ export default function getPublishedCharactersService({
         `
             SELECT COUNT(*) as total
             FROM main.published
-            LEFT JOIN users.users 
+            LEFT JOIN users.users
                 ON users.id = published.ownerId
-            LEFT JOIN users.usernames 
-                ON usernames.userId = users.id 
+            LEFT JOIN users.usernames
+                ON usernames.userId = users.id
                 AND usernames.isPrimary = 1
             LEFT JOIN badges.badges verifiedBadges
                 ON verifiedBadges.id = users.id
                 AND verifiedBadges.type = 'VERIFIED'
-            LEFT JOIN interactions.hides 
-                ON hides.target = published.id 
+            LEFT JOIN interactions.hides
+                ON hides.target = published.id
                 AND hides.source = ?
-            LEFT JOIN interactions.follows 
-                ON follows.target = published.ownerId 
+            LEFT JOIN interactions.follows
+                ON follows.target = published.ownerId
                 AND follows.source = ?
             LEFT JOIN interactions.friends friendsOut
                 ON friendsOut.source = ?
@@ -621,7 +617,8 @@ export default function getPublishedCharactersService({
                 ON friendsIn.source = published.ownerId
                 AND friendsIn.target = ?
             ${trendingJoin}
-            WHERE hides.source IS NULL
+            WHERE 1 = 1
+                ${hideWhereClause}
                 ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
@@ -636,7 +633,7 @@ export default function getPublishedCharactersService({
                 ${tagClause}
         `,
         [
-            ...Array(4).fill(getAs),
+            ...joinParams,
             ...trendingParams,
             ...blockParams,
             ...visibilityParams,

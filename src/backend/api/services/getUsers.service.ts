@@ -46,7 +46,7 @@ export default function getUsersService({
     internalPermissionsBypass = false,
     isAdult = false,
     allowPersonalizedFeed = false
-}: Props): GetUserType {    
+}: Props): GetUserType {
     let interests;
 
     let id = idOrUsername;
@@ -76,7 +76,7 @@ export default function getUsersService({
 
         assertDbSuccess(result);
 
-        if (result.rows[0].hideMatureContent) {
+        if (result.rows[0]?.hideMatureContent) {
             isAdult = false;
         }
     }
@@ -86,7 +86,7 @@ export default function getUsersService({
     const idClause = id ? "AND users.id = ?" : "";
     const idParams = id ? [id] : [];
 
-    const blockClause = getAs
+    const blockClause = !internalPermissionsBypass && getAs
         ? `AND NOT EXISTS (
             SELECT 1
             FROM interactions.blocks b
@@ -94,19 +94,21 @@ export default function getUsersService({
         )`
         : "";
 
-    const blockParams = getAs ? [getAs] : [];
+    const blockParams = !internalPermissionsBypass && getAs ? [getAs] : [];
 
-    const matureClause = isAdult
+    const matureClause = internalPermissionsBypass || isAdult
         ? ""
         : "AND (users.isMature IS NULL OR users.isMature = 0)";
+
+    const hideWhereClause = internalPermissionsBypass ? "" : "AND hides.source IS NULL";
 
     const verifiedClause = sortBy === "verified" ? "AND verifiedBadges.id IS NOT NULL" : "";
 
     const recentClause = sortBy === "recent" ? "AND users.updatedDate >= ?" : "";
     const recentParams = sortBy === "recent" ? [DateTime.now().minus({ days: 30 }).toISO()] : [];
 
-    const trendingParams = sortBy === "trending" 
-        ? Array(5).fill(DateTime.now().minus({ hours: 24 }).toISO()) 
+    const trendingParams = sortBy === "trending"
+        ? Array(5).fill(DateTime.now().minus({ hours: 24 }).toISO())
         : [];
 
     const trendingJoin = sortBy === "trending" ? `
@@ -131,7 +133,7 @@ export default function getUsersService({
     const trendingWhereClause = sortBy === "trending" ? "AND trendingStats.target IS NOT NULL" : "";
 
     const isHomePage = Boolean(getAs && getFrom === "home");
-    
+
     const homeClause = isHomePage && sortBy !== "recent"
         ? `AND NOT EXISTS (
             SELECT 1 FROM interactions.dismisses WHERE target = users.id AND source = ?
@@ -150,19 +152,19 @@ export default function getUsersService({
 
     const homeRecentClause = isHomePage && sortBy === "recent"
         ? `AND EXISTS (
-            SELECT 1 FROM interactions.follows 
+            SELECT 1 FROM interactions.follows
             WHERE target = users.id AND source = ?
         )
         AND NOT EXISTS (
-            SELECT 1 FROM interactions.dismisses 
-            WHERE target = users.id 
-                AND source = ? 
+            SELECT 1 FROM interactions.dismisses
+            WHERE target = users.id
+                AND source = ?
                 AND date > users.updatedDate
         )
         AND NOT EXISTS (
-            SELECT 1 FROM interactions.views 
-            WHERE target = users.id 
-                AND source = ? 
+            SELECT 1 FROM interactions.views
+            WHERE target = users.id
+                AND source = ?
                 AND date > users.updatedDate
         )`
         : "";
@@ -174,22 +176,22 @@ export default function getUsersService({
     const trimmedQuery = query?.trim();
     const queryTerm = `%${trimmedQuery}%`;
 
-    const queryClause = trimmedQuery 
+    const queryClause = trimmedQuery
         ? `AND (
-            users.displayName LIKE ? 
-            OR users.id LIKE ? 
-            OR users.about LIKE ? 
+            users.displayName LIKE ?
+            OR users.id LIKE ?
+            OR users.about LIKE ?
             OR users.tags LIKE ?
             OR usernames.username LIKE ?
-        )` 
+        )`
         : "";
 
-    const queryParams = trimmedQuery 
-        ? [...Array(5).fill(queryTerm)] 
+    const queryParams = trimmedQuery
+        ? [...Array(5).fill(queryTerm)]
         : [];
 
     const trimmedTag = tag?.trim();
-    
+
     const tagClause = trimmedTag ? "AND users.tags LIKE ?" : "";
     const tagParams = trimmedTag ? [`%"${trimmedTag}"%`] : [];
 
@@ -221,9 +223,9 @@ export default function getUsersService({
             formattedSortBy = "users.algorithmScore DESC";
     }
 
-    const includeInterests = 
+    const includeInterests =
         (
-            sortBy === "recommended" || 
+            sortBy === "recommended" ||
             sortBy === "limited" ||
             sortBy === "verified"
         )
@@ -237,84 +239,81 @@ export default function getUsersService({
 
     const orderParams = includeInterests
         ? userInterestArray.flatMap(item => [
-            `%${item.tag}%`, 
+            `%${item.tag}%`,
             item.algorithmScore
         ])
         : [];
 
-    const visibilityParams: (string | undefined)[] = [];
+    const visibilityParams: (string | number | undefined)[] = [];
 
-    let visibilityCondition = "";
+    let visibilityCondition = "1 = 1";
 
     const hasDelegatedAccounts = Array.isArray(delegatedAccounts) && delegatedAccounts.length > 0;
 
-    let hasDirectViewPermission = false;
-    
-    if (getAs && id) {
+    let hasDirectViewPermission = internalPermissionsBypass;
+
+    if (!hasDirectViewPermission && getAs && id) {
         hasDirectViewPermission = AssetPermissionsService.can(getAs, "VIEW", id);
     }
 
-    if (sortBy === "limited") {
-        visibilityCondition = `(
-            users.visibility NOT IN ('public', 'private', 'registered')
-        )`;
-    } else {
-        let isUnlistedAllowed = getFrom === "profile";
+    if (!internalPermissionsBypass) {
+        if (sortBy === "limited") {
+            visibilityCondition = `(
+                users.visibility NOT IN ('public', 'private', 'registered')
+            )`;
+        } else {
+            const isUnlistedAllowed = getFrom === "profile";
 
-        if (internalPermissionsBypass) {
-            hasDirectViewPermission = true;
-            isUnlistedAllowed = true;
-        }
-
-        visibilityCondition = `(
-            (users.visibility = 'public') OR
-            (users.visibility = 'registered' AND ? = 1) OR
-            (users.visibility = 'friends' AND users.areFriendRequestsEnabled = 1) OR
-            (
-                users.visibility = 'following' AND 
+            visibilityCondition = `(
+                (users.visibility = 'public') OR
+                (users.visibility = 'registered' AND ? = 1) OR
+                (users.visibility = 'friends' AND users.areFriendRequestsEnabled = 1) OR
                 (
-                    follows.source IS NOT NULL OR 
-                    users.id = ? OR 
-                    ${hasDirectViewPermission ? '1 = 1' : '1 = 0'} OR
-                    ${hasDelegatedAccounts ? 'users.id IN (' + delegatedAccounts.map(() => '?').join(',') + ')' : '1 = 0'}
-                )
-            ) OR
-            (users.visibility = 'unlisted' AND (${isUnlistedAllowed ? '1 = 1' : 'users.id = ?'})) OR
-            (
-                users.visibility = 'private' AND 
+                    users.visibility = 'following' AND
+                    (
+                        follows.source IS NOT NULL OR
+                        users.id = ? OR
+                        ${hasDirectViewPermission ? "1 = 1" : "1 = 0"} OR
+                        ${hasDelegatedAccounts ? "users.id IN (" + delegatedAccounts.map(() => "?").join(",") + ")" : "1 = 0"}
+                    )
+                ) OR
+                (users.visibility = 'unlisted' AND (${isUnlistedAllowed ? "1 = 1" : "users.id = ?"})) OR
                 (
-                    users.id = ? OR 
-                    ${hasDirectViewPermission ? '1 = 1' : '1 = 0'} OR
-                    ${hasDelegatedAccounts ? 'users.id IN (' + delegatedAccounts.map(() => '?').join(',') + ')' : '1 = 0'}
+                    users.visibility = 'private' AND
+                    (
+                        users.id = ? OR
+                        ${hasDirectViewPermission ? "1 = 1" : "1 = 0"} OR
+                        ${hasDelegatedAccounts ? "users.id IN (" + delegatedAccounts.map(() => "?").join(",") + ")" : "1 = 0"}
+                    )
                 )
-            )
-        )`;
+            )`;
 
-        visibilityParams.push(
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore
-            getAs && !getAs.includes(".") && !getAs.includes(":") ? 1 : 0
-        );
+            visibilityParams.push(
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-ignore
+                getAs && !getAs.includes(".") && !getAs.includes(":") ? 1 : 0
+            );
 
-        visibilityParams.push(getAs);
-
-        if (hasDelegatedAccounts) {
-            visibilityParams.push(...delegatedAccounts);
-        }
-
-        if (!isUnlistedAllowed) {
             visibilityParams.push(getAs);
-        }
 
-        visibilityParams.push(getAs);
-        if (hasDelegatedAccounts) {
-            visibilityParams.push(...delegatedAccounts);
+            if (hasDelegatedAccounts) {
+                visibilityParams.push(...delegatedAccounts);
+            }
+
+            if (!isUnlistedAllowed) {
+                visibilityParams.push(getAs);
+            }
+
+            visibilityParams.push(getAs);
+            if (hasDelegatedAccounts) {
+                visibilityParams.push(...delegatedAccounts);
+            }
         }
     }
 
     const interactionTables: InteractionNameType[] = [
-        "follows", 
-        "shares", 
+        "follows",
+        "shares",
         "views",
         "blocks",
         "restricts"
@@ -325,8 +324,8 @@ export default function getUsersService({
     const buildInteractionField = (table: InteractionNameType) => {
         interactionParams.push(getAs, getAs, getAs, getAs);
 
-        const items = includeInteractionItems 
-            ? `'items', COALESCE((SELECT json_group_array(json_object('source', source, 'target', target, 'date', date)) FROM interactions.${table} WHERE target = users.id), json('[]')),` 
+        const items = includeInteractionItems
+            ? `'items', COALESCE((SELECT json_group_array(json_object('source', source, 'target', target, 'date', date)) FROM interactions.${table} WHERE target = users.id), json('[]')),`
             : "";
 
         return `
@@ -372,9 +371,11 @@ export default function getUsersService({
 
     notificationsParams.push(getAs, getAs);
 
+    const joinParams = [...Array(4).fill(getAs)];
+
     const result = db.users.query(
         `
-            SELECT 
+            SELECT
                 users.*,
                 friendsOut.source AS isFriendOut,
                 friendsIn.source AS isFriendIn,
@@ -430,17 +431,17 @@ export default function getUsersService({
                 ) AS interactions,
                 ${notificationsSelectSql}
             FROM users
-            LEFT JOIN usernames 
-                ON usernames.userId = users.id 
+            LEFT JOIN usernames
+                ON usernames.userId = users.id
                 AND usernames.isPrimary = 1
             LEFT JOIN badges.badges verifiedBadges
                 ON verifiedBadges.id = users.id
                 AND verifiedBadges.type = 'VERIFIED'
-            LEFT JOIN interactions.hides 
-                ON hides.target = users.id 
+            LEFT JOIN interactions.hides
+                ON hides.target = users.id
                 AND hides.source = ?
-            LEFT JOIN interactions.follows 
-                ON follows.target = users.id 
+            LEFT JOIN interactions.follows
+                ON follows.target = users.id
                 AND follows.source = ?
             LEFT JOIN interactions.friends friendsOut
                 ON friendsOut.source = ?
@@ -449,7 +450,8 @@ export default function getUsersService({
                 ON friendsIn.source = users.id
                 AND friendsIn.target = ?
             ${trendingJoin}
-            WHERE hides.source IS NULL
+            WHERE 1 = 1
+                ${hideWhereClause}
                 ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
@@ -464,11 +466,10 @@ export default function getUsersService({
             ORDER BY ${orderClause}
             LIMIT ? OFFSET ?
         `,
-
         [
             ...interactionParams,
             ...notificationsParams,
-            ...Array(4).fill(getAs),
+            ...joinParams,
             ...trendingParams,
             ...blockParams,
             ...visibilityParams,
@@ -490,17 +491,17 @@ export default function getUsersService({
         `
             SELECT COUNT(*) as total
             FROM users
-            LEFT JOIN usernames 
-                ON usernames.userId = users.id 
+            LEFT JOIN usernames
+                ON usernames.userId = users.id
                 AND usernames.isPrimary = 1
             LEFT JOIN badges.badges verifiedBadges
                 ON verifiedBadges.id = users.id
                 AND verifiedBadges.type = 'VERIFIED'
-            LEFT JOIN interactions.hides 
-                ON hides.target = users.id 
+            LEFT JOIN interactions.hides
+                ON hides.target = users.id
                 AND hides.source = ?
-            LEFT JOIN interactions.follows 
-                ON follows.target = users.id 
+            LEFT JOIN interactions.follows
+                ON follows.target = users.id
                 AND follows.source = ?
             LEFT JOIN interactions.friends friendsOut
                 ON friendsOut.source = ?
@@ -509,7 +510,8 @@ export default function getUsersService({
                 ON friendsIn.source = users.id
                 AND friendsIn.target = ?
             ${trendingJoin}
-            WHERE hides.source IS NULL
+            WHERE 1 = 1
+                ${hideWhereClause}
                 ${blockClause}
                 AND ${visibilityCondition}
                 ${matureClause}
@@ -523,10 +525,10 @@ export default function getUsersService({
                 ${tagClause}
         `,
         [
-            ...Array(4).fill(getAs),
+            ...joinParams,
             ...trendingParams,
-            ...visibilityParams,
             ...blockParams,
+            ...visibilityParams,
             ...recentParams,
             ...homeParams,
             ...homeRecentParams,
@@ -556,7 +558,7 @@ export default function getUsersService({
             if (!acc[link.assetId]) {
                 acc[link.assetId] = [];
             }
-            
+
             acc[link.assetId].push({
                 url: link.url,
                 label: link.label,
@@ -576,7 +578,7 @@ export default function getUsersService({
         const isOutFriend = Boolean(row.isFriendOut);
         const isInFriend = Boolean(row.isFriendIn);
         const isDelegated = Boolean(hasDelegatedAccounts && delegatedAccounts.includes(row.id as string));
-        const hasFullAccess = isOwner || isDelegated || hasDirectViewPermission;
+        const hasFullAccess = internalPermissionsBypass || isOwner || isDelegated || hasDirectViewPermission;
         const parsedInteractions = parseJson(row.interactions);
         const isFollowing = Boolean(parsedInteractions?.follows?.hasInteracted);
 
@@ -587,7 +589,7 @@ export default function getUsersService({
             AND target = ?
             LIMIT 1`,
             [row.id, getAs]
-        )
+        );
 
         assertDbSuccess(isFollowedResult);
 
@@ -604,7 +606,7 @@ export default function getUsersService({
         };
 
         const characterIdsResult = db.characters.query(
-            "SELECT id FROM published WHERE ownerId = ?", 
+            "SELECT id FROM published WHERE ownerId = ?",
             [row.id]
         );
 
@@ -622,7 +624,7 @@ export default function getUsersService({
                 shares: number;
                 views: number;
             }>(
-                `SELECT 
+                `SELECT
                     (SELECT COUNT(*) FROM follows WHERE target IN (${placeholders})) AS followers,
                     (SELECT COUNT(*) FROM likes WHERE target IN (${placeholders})) AS likes,
                     (SELECT COUNT(*) FROM reads WHERE target IN (${placeholders})) AS reads,
@@ -652,6 +654,8 @@ export default function getUsersService({
         };
 
         const canViewField = (fieldVisibility?: string) => {
+            if (internalPermissionsBypass) return true;
+
             const effectiveVisibility = resolveVisibility(fieldVisibility);
 
             if (effectiveVisibility === "public") return true;
@@ -667,7 +671,7 @@ export default function getUsersService({
             return false;
         };
 
-        const userLinks = includeLinks 
+        const userLinks = includeLinks
             ? (linksByUserId[row.id as string] || []).filter(link => internalPermissionsBypass || canViewField(link.visibility))
             : parseJson(row.links);
 
@@ -699,12 +703,12 @@ export default function getUsersService({
                 delete formattedRow.interactions.restricts.count;
             }
 
-            const canViewProfile = hasFullAccess || 
+            const canViewProfile = hasFullAccess ||
                 formattedRow.visibility === "public" ||
                 (formattedRow.visibility === "registered" && Boolean(getAs)) ||
                 (formattedRow.visibility === "friends" && isMutualFriend) ||
                 (formattedRow.visibility === "following" && (isFollowing || isMutualFriend));
-                
+
             if (!canViewProfile) {
                 delete formattedRow.collections;
                 delete formattedRow.status;
