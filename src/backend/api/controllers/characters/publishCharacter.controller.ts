@@ -6,12 +6,12 @@ import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertAccount } from "../../../_common/asserts/account.assert.js";
 import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { i18n } from "../../../_common/instances.js";
-import { log } from "../../instances.js";
+import { log, wc } from "../../instances.js";
 import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
 import { db } from "../../databases/db.js";
 
 import { MediaType } from "../../../../_common/types/media.type.js";
-import { DraftCharacterType } from "../../../../_common/types/characters/character.type.js";
+import { DraftCharacterType, PublishedCharacterType } from "../../../../_common/types/characters/character.type.js";
 import { DraftCharacterCategoryItemType } from "../../../../_common/types/characters/category.type.js";
 import { DraftCharacterBlockItemType } from "../../../../_common/types/characters/block.type.js";
 import { DraftCharacterRowItemType } from "../../../../_common/types/characters/row.type.js";
@@ -19,6 +19,8 @@ import { DraftCharacterFieldItemType } from "../../../../_common/types/character
 import { DraftCharacterValueType } from "../../../../_common/types/characters/value.type.js";
 import updateCharacterLastEditedDate from "../../helpers/updateCharacterLastUpdatedDate.js";
 import { ChangelogType } from "../../../../_common/types/changelogs.type.js";
+import { config } from "../../../../../app.config.js";
+import getEnv from "../../../../_common/helpers/getEnv.js";
 
 type CharacterContentMediaType = MediaType & {
     fieldId: string;
@@ -47,6 +49,15 @@ export const publishCharacterController = async (req: Request, res: Response) =>
         }
 
         const data = getResult.rows[0];
+
+        const existingPublished = db.characters.query<PublishedCharacterType>(
+            "SELECT id FROM published WHERE id = ? LIMIT 1",
+            [data.id]
+        );
+
+        assertDbSuccess(existingPublished);
+
+        const isFirstPublish = existingPublished.rowCount === 0;
 
         if (data.ownerId !== req.session.userId) {
             throw new AdvancedError({
@@ -473,10 +484,29 @@ export const publishCharacterController = async (req: Request, res: Response) =>
             assertDbSuccess(result);
         });
 
+        if (isFirstPublish) {
+            await wc.callAPI(
+                `https://${config.domains.discord_api}/v1/notifications/characters/published`,
+                {
+                    method: "POST",
+                    auth: `ApiSecret ${getEnv("API_SECRET")}`,
+                    body: { userId: req.session.userId, assetId: id }
+                }
+            );
+        } else {
+            await wc.callAPI(
+                `https://${config.domains.discord_api}/v1/notifications/characters/updated`,
+                {
+                    method: "POST",
+                    auth: `ApiSecret ${getEnv("API_SECRET")}`,
+                    body: { userId: req.session.userId, assetId: id }
+                }
+            );
+        }
+
         return res.status(201).json({
             ok: true
         });
-
     } catch (error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

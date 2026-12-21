@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import { AdvancedError } from "kage-library";
 
-import { log, snowflake } from "../../instances.js";
+import { log, snowflake, wc } from "../../instances.js";
 import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { i18n } from "../../../_common/instances.js";
@@ -17,6 +17,8 @@ import { InterestsService } from "../../services/interests.service.js";
 import updateCharacterLastEditedDate from "../../helpers/updateCharacterLastUpdatedDate.js";
 import { ChangelogType } from "../../../../_common/types/changelogs.type.js";
 import { assertAutomodFilters } from "../../../_common/asserts/automod.assert.js";
+import { config } from "../../../../../app.config.js";
+import getEnv from "../../../../_common/helpers/getEnv.js";
 
 const ALLOWED_VISIBILITIES = ["public", "unlisted", "registered", "followers", "friends", "private"];
 const VALID_SEND_VISIBILITIES = ["default", "public", "registered", "followers", "friends", "private"] as const;
@@ -412,7 +414,16 @@ export const updateCharacters = async (req: Request, res: Response) => {
                     [...extraEntries.map(([, v]) => v), id]
                 );
                 assertDbSuccess(extraResult);
-            }
+            };
+
+            await wc.callAPI(
+                `https://${config.domains.discord_api}/v1/notifications/characters/new`,
+                {
+                    method: "POST",
+                    auth: `ApiSecret ${getEnv("API_SECRET")}`,
+                    body: { userId: req.session.userId, assetId: id }
+                }
+            );
         } else if (updates.length > 0) {
             values.push(id);
 

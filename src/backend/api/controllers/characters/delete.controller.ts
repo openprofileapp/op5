@@ -8,7 +8,9 @@ import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js
 import { db } from "../../databases/db.js";
 import { DraftCharacterType } from "../../../../_common/types/characters/character.type.js";
 import { i18n } from "../../../_common/instances.js";
-import { log } from "../../instances.js";
+import { log, wc } from "../../instances.js";
+import getEnv from "../../../../_common/helpers/getEnv.js";
+import { config } from "../../../../../app.config.js";
 
 export const deleteCharacter = async (req: Request, res: Response) => {
     try {
@@ -45,6 +47,15 @@ export const deleteCharacter = async (req: Request, res: Response) => {
         );
 
         assertDbSuccess(postResult);
+
+        await wc.callAPI(
+            `https://${config.domains.discord_api}/v1/notifications/characters/deleted`,
+            {
+                method: "POST",
+                auth: `ApiSecret ${getEnv("API_SECRET")}`,
+                body: { userId: req.session.userId }
+            }
+        );
 
         return res.status(200).json({ 
             ok: true 

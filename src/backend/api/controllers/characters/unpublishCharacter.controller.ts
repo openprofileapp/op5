@@ -5,10 +5,12 @@ import { assertBearer } from "../../../_common/asserts/bearer.assert.js";
 import { assertAccount } from "../../../_common/asserts/account.assert.js";
 import { assertPlatformPermissions } from "../../../_common/asserts/platformPermissions.assert.js";
 import { i18n } from "../../../_common/instances.js";
-import { log } from "../../instances.js";
+import { log, wc } from "../../instances.js";
 import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
 import { db } from "../../databases/db.js";
 import { DraftCharacterType } from "../../../../_common/types/characters/character.type.js";
+import { config } from "../../../../../app.config.js";
+import getEnv from "../../../../_common/helpers/getEnv.js";
 
 export const unpublishCharacterController = async (req: Request, res: Response) => {
     try {
@@ -40,6 +42,15 @@ export const unpublishCharacterController = async (req: Request, res: Response) 
                 message: i18n.t("responses.unauthorized")
             });
         }
+
+        await wc.callAPI(
+            `https://${config.domains.discord_api}/v1/notifications/characters/unpublished`,
+            {
+                method: "POST",
+                auth: `ApiSecret ${getEnv("API_SECRET")}`,
+                body: { userId: req.session.userId, assetId: id }
+            }
+        );
 
         const deleteResult = db.characters.query(
             "DELETE FROM published WHERE id = ? LIMIT 1",
