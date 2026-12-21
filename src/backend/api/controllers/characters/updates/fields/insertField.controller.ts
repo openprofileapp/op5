@@ -76,8 +76,8 @@ export const insertFields = async (req: Request, res: Response) => {
         }
 
         const countResult = db.characters.query(
-            "SELECT 1 FROM draft_fields WHERE rowId = ?",
-            [rowId]
+            "SELECT 1 FROM draft_fields WHERE rowId = ? AND assetId = ?",
+            [rowId, assetId]
         );
 
         assertDbSuccess(countResult);
