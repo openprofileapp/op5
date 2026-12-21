@@ -11,6 +11,8 @@ import getInterestsService from "./getInterests.service.js";
 import { InteractionNameType } from "../../../_common/types/interaction.type.js";
 import AssetPermissionsService from "./assetPermissions.service.js";
 
+const TEMP_VIEW_PRIVATE_META = true;
+
 type Props = {
     id?: string;
     ownerId?: string;
@@ -43,11 +45,11 @@ export default function getCollectionsService({
     includeInteractionItems = false,
     includeCollectionItems = false,
     internalPermissionsBypass = false
-}: Props): GetCollectionType {    
+}: Props): GetCollectionType {
     let interests;
 
     if (getAs) {
-        interests = getInterestsService(getAs); 
+        interests = getInterestsService(getAs);
     }
 
     const userInterestArray = interests?.items || [];
@@ -63,8 +65,8 @@ export default function getCollectionsService({
     const recentClause = sortBy === "recent" ? "AND collections.updatedDate >= ?" : "";
     const recentParams = sortBy === "recent" ? [DateTime.now().minus({ days: 30 }).toISO()] : [];
 
-    const trendingParams = sortBy === "trending" 
-        ? Array(5).fill(DateTime.now().minus({ hours: 24 }).toISO()) 
+    const trendingParams = sortBy === "trending"
+        ? Array(5).fill(DateTime.now().minus({ hours: 24 }).toISO())
         : [];
 
     const trendingJoin = sortBy === "trending" ? `
@@ -132,22 +134,22 @@ export default function getCollectionsService({
     const trimmedQuery = query?.trim();
     const queryTerm = `%${trimmedQuery}%`;
 
-    const queryClause = trimmedQuery 
+    const queryClause = trimmedQuery
         ? `AND (
             collections.displayName LIKE ? 
             OR collections.about LIKE ? 
             OR collections.tags LIKE ?
             OR users.displayName LIKE ?
             OR usernames.username LIKE ?
-        )` 
+        )`
         : "";
 
-    const queryParams = trimmedQuery 
-        ? [...Array(5).fill(queryTerm)] 
+    const queryParams = trimmedQuery
+        ? [...Array(5).fill(queryTerm)]
         : [];
 
     const trimmedTag = tag?.trim();
-    
+
     const tagClause = trimmedTag ? "AND collections.tags LIKE ?" : "";
     const tagParams = trimmedTag ? [`%"${trimmedTag}"%`] : [];
 
@@ -179,9 +181,9 @@ export default function getCollectionsService({
             formattedSortBy = "collections.algorithmScore DESC";
     }
 
-    const includeInterests = 
+    const includeInterests =
         (
-            sortBy === "recommended" || 
+            sortBy === "recommended" ||
             sortBy === "limited" ||
             sortBy === "verified"
         )
@@ -195,7 +197,7 @@ export default function getCollectionsService({
 
     const orderParams = includeInterests
         ? userInterestArray.flatMap(item => [
-            `%${item.tag}%`, 
+            `%${item.tag}%`,
             item.algorithmScore
         ])
         : [];
@@ -215,7 +217,7 @@ export default function getCollectionsService({
         const hasDelegatedAccounts = Array.isArray(delegatedAccounts) && delegatedAccounts.length > 0;
 
         let hasDirectViewPermission = false;
-        
+
         if (getAs && id) {
             hasDirectViewPermission = AssetPermissionsService.can(getAs, "VIEW", id);
         }
@@ -243,7 +245,7 @@ export default function getCollectionsService({
             )
         )`;
 
-        visibilityParams.push(getAs); 
+        visibilityParams.push(getAs);
 
         if (!isUnlistedAllowed) {
             visibilityParams.push(getAs);
@@ -257,9 +259,9 @@ export default function getCollectionsService({
     }
 
     const interactionTables: InteractionNameType[] = [
-        "follows", 
-        "likes", 
-        "reads", 
+        "follows",
+        "likes",
+        "reads",
         "shares",
         "views"
     ];
@@ -269,8 +271,8 @@ export default function getCollectionsService({
     const buildInteractionField = (table: string) => {
         interactionParams.push(getAs, getAs, getAs, getAs);
 
-        const items = includeInteractionItems 
-            ? `'items', COALESCE((SELECT json_group_array(json_object('source', source, 'target', target, 'date', date)) FROM interactions.${table} WHERE target = collections.id), json('[]')),` 
+        const items = includeInteractionItems
+            ? `'items', COALESCE((SELECT json_group_array(json_object('source', source, 'target', target, 'date', date)) FROM interactions.${table} WHERE target = collections.id), json('[]')),`
             : "";
 
         return `
@@ -300,6 +302,7 @@ export default function getCollectionsService({
                     'id', users.id,
                     'username', usernames.username,
                     'displayName', users.displayName,
+                    'avatar', users.avatar,
                     'type', users.type,
                     'badges', COALESCE(
                         (
@@ -446,6 +449,63 @@ export default function getCollectionsService({
     assertDbSuccess(countResult);
 
     const totalCount = countResult.rows[0]?.total || 0;
+
+    if (TEMP_VIEW_PRIVATE_META && id && result.rows.length === 0) {
+        const restrictedResult = db.collections.query(
+            `
+                SELECT
+                    collections.id,
+                    collections.displayName,
+                    collections.avatar,
+                    collections.visibility,
+                    json_object(
+                        'id', users.id,
+                        'username', usernames.username,
+                        'displayName', users.displayName,
+                        'avatar', users.avatar,
+                        'type', users.type,
+                        'badges', json('[]')
+                    ) AS owner
+                FROM main.collections
+                LEFT JOIN users.users
+                    ON users.id = collections.ownerId
+                LEFT JOIN users.usernames
+                    ON usernames.userId = users.id
+                    AND usernames.isPrimary = 1
+                WHERE collections.id = ?
+                LIMIT 1
+            `,
+            [id]
+        );
+
+        assertDbSuccess(restrictedResult);
+
+        const restrictedItems = restrictedResult.rows.map(row => {
+            const owner = parseJson(row.owner);
+
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const formattedRow: any = {
+                id: row.id,
+                displayName: row.displayName,
+                avatar: row.avatar,
+                visibility: row.visibility,
+                isRestricted: true,
+                owner,
+                badges: [],
+                tags: [],
+                interactions: {},
+                ...(checkItem !== undefined && { isItemInCollection: false }),
+                ...(includeCollectionItems && { items: [] })
+            };
+
+            return formattedRow as GetCollectionItemType;
+        });
+
+        return {
+            items: restrictedItems,
+            count: totalCount
+        };
+    }
 
     let itemsByCollectionId: Record<string, Omit<CollectionItemType, "collectionId">[]> = {};
 
