@@ -37,6 +37,7 @@ type NotificationDataType = {
     award?: AwardNameType
     reason?: ModerationReasonNameType;
     note?: string;
+    reportId?: string;
 }
 
 export type NotificationInboxType = {
