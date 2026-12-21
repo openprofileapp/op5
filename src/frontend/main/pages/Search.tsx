@@ -9,6 +9,7 @@ import { GetPublishedCharacterItemType } from "../../../_common/types/characters
 import { apiBaseUrl } from "../../_common/scripts/domains.js";
 import { GetUserItemType } from "../../../_common/types/user.type.js";
 import UserCard from "../../_common/components/UserCard.js";
+import { useModals } from "../../_common/hooks/ModalContext.hook.js";
 
 type TabType = 
     | "characters"
@@ -51,6 +52,7 @@ async function fetchData<T>(
 
 export default function Search() {
     const { ready: isTranslationReady } = useTranslation();
+    const { createCharacterModal } = useModals();
 
     const [searchParams] = useSearchParams();
     const query = searchParams.get("q") || "";
@@ -274,8 +276,11 @@ export default function Search() {
                             <p className="mt-1 text-sm text-sub">
                                 Be the first to bring this character to life!
                             </p>
-                            <button className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium">
-                                {/* DEVELOPER NEEDED: Make this functional */}
+                            <button
+                                type="button"
+                                className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium"
+                                onClick={() => void createCharacterModal.open({ displayName: query })}
+                            >
                                 Create Character
                             </button>
                         </div>
