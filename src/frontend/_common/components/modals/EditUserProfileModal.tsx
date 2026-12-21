@@ -1461,7 +1461,7 @@ const EditUserProfileModal = forwardRef<EditUserProfileModalRef>((_, ref) => {
                                 {initialOpen
                                     ? "Save & Visit Profile"
                                     : isSaving
-                                        ? t("words.Saving")
+                                        ? ""
                                         : hasChanges
                                             ? t("words.Save")
                                             : t("words.Saved")}
