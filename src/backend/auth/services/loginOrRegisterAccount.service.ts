@@ -356,7 +356,6 @@ export async function registerAccount({
         badges.push("PREMIUM");
 
         notifications.push("GIFTED_PREMIUM");
-        notifications.push("PARTNER_CODE_USED");
 
         isAuraEnabled = 1;
     }
