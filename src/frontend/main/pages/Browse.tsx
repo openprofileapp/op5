@@ -8,23 +8,45 @@ import SkeletonCharacterCard from "../../_common/components/SkeletonCharacterCar
 import { Pagination } from "../../_common/components/Pagination.js";
 import { TypeableDropdownInput } from "../../_common/components/TypeableDropdownInput.js";
 import { apiBaseUrl } from "../../_common/scripts/domains.js";
+import { useModals } from "../../_common/hooks/ModalContext.hook.js";
 
-// DEFINE TYPE PROFILE SOMEWHERE GLOBALLY
+export interface CharacterProfile {
+    id: string | number;
+    [key: string]: unknown;
+}
+
+interface CharactersResponse {
+    items?: CharacterProfile[];
+    pages?: number;
+}
+
+const SORT_OPTIONS = [
+    { id: "recommended", name: "Recommended" },
+    { id: "limited", name: "Limited" },
+    { id: "verified", name: "Verified" },
+    { id: "popularDesc", name: "Most Popular" },
+    { id: "popularAsc", name: "Least Popular" },
+    { id: "newest", name: "Newest First" },
+    { id: "oldest", name: "Oldest First" },
+    { id: "nameAsc", name: "Name (A-Z)" },
+    { id: "nameDesc", name: "Name (Z-A)" },
+];
 
 export default function Browse() {
     const { tag } = useParams();
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { t, ready: isTranslationReady } = useTranslation();
+    const { ready: isTranslationReady } = useTranslation();
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
+    const { createCharacterModal } = useModals();
 
-    const parsedPage = parseInt(searchParams.get("page") || "1", 10);
+    const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
     const currentPage = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
     const sortBy = searchParams.get("sortBy") || "recommended";
 
-    const [profiles, setProfiles] = useState<unknown[]>([]);
+    const [profiles, setProfiles] = useState<CharacterProfile[]>([]);
     const [count, setCount] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     const isOnPopularPage = location.pathname === "/popular";
     const isOnTrendingPage = location.pathname === "/trending";
@@ -40,7 +62,7 @@ export default function Browse() {
     } else if (isOnRecentPage) {
         endpoint = "/recent";
     } else if (isOnTagPage && tag) {
-        endpoint = `/tag/${tag}`;
+        endpoint = `/tag/${encodeURIComponent(tag)}`;
     }
 
     const handlePageChange = (page: number) => {
@@ -49,7 +71,7 @@ export default function Browse() {
             if (page <= 1) {
                 params.delete("page");
             } else {
-                params.set("page", page.toString());
+                params.set("page", String(page));
             }
             return params;
         });
@@ -69,26 +91,40 @@ export default function Browse() {
 
         const fetchProfiles = async () => {
             setLoading(true);
+            setError(null);
+
             try {
+                const query = new URLSearchParams({
+                    ref: "browse",
+                    sortBy,
+                    page: String(currentPage),
+                    includeMedia: "true",
+                    includeChangelogs: "true",
+                });
+
                 const res = await fetch(
-                    `${apiBaseUrl}/v3/characters${endpoint}?ref=browse&sortBy=${sortBy}&page=${currentPage}&includeMedia=true&includeChangelogs=true`,
+                    `${apiBaseUrl}/v3/characters${endpoint}?${query.toString()}`,
                     {
                         credentials: "include",
                         signal: controller.signal,
                     }
                 );
-                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(`Request failed with status ${res.status}`);
+                }
+
+                const data = (await res.json()) as CharactersResponse;
 
                 if (!controller.signal.aborted) {
-                    setProfiles(data.items || []);
-                    setCount(data.pages || 0);
+                    setProfiles(data.items ?? []);
+                    setCount(data.pages ?? 0);
+                    setLoading(false);
                 }
             } catch (err) {
-                if ((err as Error).name !== "AbortError") {
+                if ((err as Error).name !== "AbortError" && !controller.signal.aborted) {
                     console.error(err);
-                }
-            } finally {
-                if (!controller.signal.aborted) {
+                    setError("Could not load characters. Please try again.");
                     setLoading(false);
                 }
             }
@@ -101,6 +137,18 @@ export default function Browse() {
 
     if (!isTranslationReady) return null;
 
+    const headingText = isOnPopularPage
+        ? "Popular (Top 30)"
+        : isOnRecentPage
+            ? "New & Updated (Last 30 Days)"
+            : isOnTrendingPage
+                ? "Trending (Top 30)"
+                : isOnBrowsePage
+                    ? "Browsing All"
+                    : isOnTagPage && tag
+                        ? `Browsing #${tag}`
+                        : "";
+
     return (
         <>
             <Metadata title="Search" allowIndex={false} />
@@ -108,31 +156,17 @@ export default function Browse() {
             <div className="px-4 py-4 md:px-14">
                 <div className="px-0 flex flex-row gap-3">
                     <div className="mt-4 mb-6 text-xl font-bold text-left flex-4">
-                        {isOnPopularPage ? "Popular (Top 30)" : ""}
-                        {isOnRecentPage ? "New & Updated (Last 30 Days)" : ""}
-                        {isOnTrendingPage ? "Trending (Top 30)" : ""}
-                        {isOnBrowsePage ? "Browsing All" : ""}
-                        {isOnTagPage ? `Browsing #${tag}` : ""}
+                        {headingText}
                     </div>
 
                     {(isOnBrowsePage || isOnTagPage) && (
                         <div className="flex-1 mt-2 mr-5">
                             <TypeableDropdownInput
                                 value={sortBy}
-                                options={[
-                                    { id: "recommended", name: "Recommended" },
-                                    { id: "limited", name: "Limited" },
-                                    { id: "verified", name: "Verified" },
-                                    { id: "popularDesc", name: "Most Popular" },
-                                    { id: "popularAsc", name: "Least Popular" },
-                                    { id: "newest", name: "Newest First" },
-                                    { id: "oldest", name: "Oldest First" },
-                                    { id: "nameAsc", name: "Name (A-Z)" },
-                                    { id: "nameDesc", name: "Name (Z-A)" },
-                                ]}
+                                options={SORT_OPTIONS}
                                 placeholder="Filter Results"
                                 typeable={false}
-                                onChange={(id) => handleSortChange(id as string)}
+                                onChange={(id) => handleSortChange(String(id))}
                             />
                         </div>
                     )}
@@ -149,28 +183,32 @@ export default function Browse() {
                         Array.from({ length: 24 }).map((_, index) => (
                             <SkeletonCharacterCard key={`skeleton-initial-${index}`} />
                         ))
+                    ) : error ? (
+                        <div className="flex w-full flex-col items-center justify-center py-16 text-center">
+                            <p className="text-lg font-medium">{error}</p>
+                        </div>
                     ) : profiles.length > 0 ? (
-                        profiles.map((d, index) => {
-                            const item = d as { id?: string | number };
-                            return (
-                                <CharacterCard
-                                    key={item.id ?? index}
-                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                    // @ts-ignore
-                                    data={d}
-                                />
-                            );
-                        })
+                        profiles.map((profile, index) => (
+                            <CharacterCard
+                                key={profile.id ?? index}
+                                data={profile as never}
+                            />
+                        ))
                     ) : (
                         <div className="flex w-full flex-col items-center justify-center py-16 text-center">
                             <p className="text-lg font-medium">
-                                No results found for #{tag}
+                                {isOnTagPage && tag
+                                    ? `No results found for #${tag}`
+                                    : "No results found"}
                             </p>
                             <p className="mt-1 text-sm text-sub">
-                                Be the first to bring this character to life!
+                                Be the first to create a character for this tag!
                             </p>
-                            <button className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium">
-                                {/* DEVELOPER NEEDED: Make this functional */}
+                            <button
+                                type="button"
+                                className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium"
+                                onClick={() => createCharacterModal.open({ tags: [`${tag}`] })}
+                            >
                                 Create Character
                             </button>
                         </div>
