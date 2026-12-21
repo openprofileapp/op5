@@ -35,13 +35,14 @@ type Props = {
     award?: AwardNameType;
     reason?: ModerationReasonNameType;
     note?: string;
+    reportId?: string;
 };
 
 /**
- * Sends a predefined notification an account
- * @param {string} userId - the recipient (required)
- * @param {string} type - the type of notification (required)
- * @param {string} {} - additional data (optional)
+- Sends a predefined notification an account
+- @param {string} userId - the recipient (required)
+- @param {string} type - the type of notification (required)
+- @param {string} {} - additional data (optional)
  */
 export default async function sendNotificationService(
     userId: string,
@@ -54,7 +55,8 @@ export default async function sendNotificationService(
     collectionId,
     award,
     reason,
-    note
+    note,
+    reportId
 }: Props = {}): Promise<void> {    
     assertNotNull([userId, type]);
 
@@ -85,9 +87,9 @@ export default async function sendNotificationService(
         "READS_MILESTONE",
         "SHARES_MILESTONE",
         "VIEWS_MILESTONE",
+        "PARTNER_MILESTONE",
         "ACCOUNT_VERIFIED",
         "PARTNER_PROGRAM",
-        "PARTNER_CODE_USED",
         "GIFTED_PREMIUM",
         "ADD_TO_COLLECTION",
         "PUBLISHED_CHARACTER",
@@ -109,7 +111,7 @@ export default async function sendNotificationService(
     const mutedResult = db.notifications.query<NotificationMuteType>(
         "SELECT * FROM mutes WHERE source = ? AND target = ?",
         [userId, targetId]
-    )
+    );
 
     assertDbSuccess(mutedResult);
 
@@ -125,7 +127,7 @@ export default async function sendNotificationService(
     const subscriptionResult = db.notifications.query<SubscriptionsType>(
         "SELECT * FROM subscriptions WHERE source = ? AND target = ?",
         [userId, targetId]
-    )
+    );
 
     assertDbSuccess(subscriptionResult);
 
@@ -139,8 +141,6 @@ export default async function sendNotificationService(
         )) return;
     }
 
-    // DEVELOPER NEEDED: Never send milestone notifications twice
-
     const data = JSON.stringify({
         ...(sourceId && { source: sourceId }),
         ...(targetId && { target: targetId }),
@@ -149,10 +149,19 @@ export default async function sendNotificationService(
         ...(collectionId && { collectionId }),
         ...(award && { award }),
         ...(reason && { reason }),
-        ...(note && { note })
+        ...(note && { note }),
+        ...(reportId && { reportId })
     });
 
     const isValid = false;
+
+    const milestoneTypes = new Set<NotificationNameType>([
+        "CHATS_MILESTONE",
+        "READS_MILESTONE",
+        "SHARES_MILESTONE",
+        "VIEWS_MILESTONE",
+        "PARTNER_MILESTONE"
+    ]);
 
     const deletableTypes: NotificationNameType[] = [
         "NEW_LIKE",
@@ -161,8 +170,23 @@ export default async function sendNotificationService(
         "ADD_TO_COLLECTION"
     ];
 
+    let inserted = false;
+
     db.notifications.transaction(q => {
-        if (deletableTypes.includes(type as NotificationNameType)) {
+        if (milestoneTypes.has(type)) {
+            const existing = q(
+                `SELECT 1 FROM inbox
+                WHERE userId = ? AND type = ? AND data = ?
+                LIMIT 1`,
+                [userId, type, data]
+            );
+
+            assertDbSuccess(existing);
+
+            if (existing.rowCount > 0) {
+                return;
+            }
+        } else if (deletableTypes.includes(type)) {
             const result = q(
                 `DELETE FROM inbox
                 WHERE userId = ? AND type = ? AND data = ?`,
@@ -183,9 +207,10 @@ export default async function sendNotificationService(
         );
 
         assertDbSuccess(result);
+        inserted = true;
     });
 
-    if (isValid && whatIsData) {
+    if (inserted && isValid && whatIsData) {
         // DEVELOPER NEEDED: Register the remaining of the push notifications
         await sendPushNotificationService(
             config.isProduction ? whatIsData.ownerId || whatIsData.id : sourceId!,
@@ -197,6 +222,6 @@ export default async function sendNotificationService(
                 geoIp,
                 collectionId
             }
-        )
+        );
     }
 }
