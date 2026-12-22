@@ -369,7 +369,7 @@ export default function Notifications() {
                                 return (
                                     <span
                                         key={partIndex}
-                                        className="mx-1.5"
+                                        className="text-sub"
                                     >
                                         {data.geoIp?.city}
                                         {data.geoIp?.city ? ", " : ""}
