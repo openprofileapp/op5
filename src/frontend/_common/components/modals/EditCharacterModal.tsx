@@ -1243,7 +1243,7 @@ const EditCharacterModal = forwardRef<EditCharacterModalRef>((_, ref) => {
                                             handlePublish();
                                         }}
                                     >
-                                        Publish {hasChanges ? "(save changes first)" : ""}
+                                        Publish{data?.isPublished ? " Changes" : ""} {hasChanges ? "(save changes first)" : ""}
                                     </button>
                                 )}
 
