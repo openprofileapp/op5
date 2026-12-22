@@ -61,9 +61,11 @@ export default async function validateSession(
     req: Request, 
     res: Response,
     {
+        allowMaintenance = false,
         returnMfaToken = false,
         returnAccessToken = false
     }: {
+        allowMaintenance? :boolean;
         returnMfaToken?: boolean;
         returnAccessToken?: boolean;
     } = {}
@@ -743,6 +745,22 @@ export default async function validateSession(
         }
     } else if (row.userId) {
         delegatedAccounts.push(row.userId);
+    }
+
+    if (!allowMaintenance) {
+        if (
+            config.maintenance.isEnabled &&
+            row.userId &&
+            (
+                !config.maintenance.allowBypass ||
+                !permissions?.array?.includes("BYPASS_CONNECTION_LIMIT")
+            )
+        ) {
+            return {
+                sessionId: sessionId || row?.sessionId,
+                action: "DISPLAY_MAINTENANCE"
+            };
+        }
     }
 
     // Return session data

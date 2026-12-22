@@ -8,7 +8,6 @@ import { log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
 import createViteServer from "../_common/helpers/createViteServer.js";
 import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
-import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
 import appRoute from "./routes/app.route.js";
 import commonRoutes from "../_common/routes/common.routes.js";
 import rateLimitMiddleware from "../_common/middlewares/rateLimit.middleware.js";
@@ -45,7 +44,6 @@ supportApp.use(
     express.json({ limit: "5mb" }),
     cookieParser(),
     corsMiddleware,
-    maintenanceMiddleware,
     rateLimitMiddleware(240)
 );
 

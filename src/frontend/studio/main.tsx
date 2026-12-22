@@ -70,7 +70,15 @@ function getOrCreateRoot(container: HTMLElement): ReactDOM.Root {
 }
 
 async function bootstrap() {
-    if (!window.config.maintenance.isEnabled) {
+    if (!cookie.get("theme")) {
+        cookie.set("theme", window.session?.user?.theme || "dark");
+    }
+
+    await applyTheme(
+        window.session?.user?.theme || cookie.get("theme") || "dark"
+    );
+    
+    if (!window.config.maintenance.isEnabled || window.config.maintenance.allowBypass) {
         await verifySession()
         await getImportantChanges()
 
@@ -136,6 +144,27 @@ async function bootstrap() {
         }
     }
 
+    if (
+        window.config.maintenance.isEnabled && window.config.maintenance.allowBypass &&
+        cookie.get("hasSeenMaintenanceBanner")?.split("T")[0] !==
+            new Date().toISOString().split("T")[0]
+    ) {
+        banner.show(
+            "OpenProfile is under maintenance. Most users are currently unable to interact, but your permissions allow you to continue using OpenProfile normally.",
+            {
+                type: "warning",
+                closeAction: {
+                    onClick: () => {
+                        cookie.set(
+                            "hasSeenMaintenanceBanner",
+                            new Date().toISOString()
+                        );
+                    }
+                }
+            }
+        );
+    }
+
     const container = document.getElementById("root")
     if (!container) {
         throw new Error("Root container #root not found")
@@ -148,7 +177,15 @@ async function bootstrap() {
             <HelmetProvider>
                 <I18nextProvider i18n={i18n}>
                     <BrowserRouter>
-                        {window.config.maintenance.isEnabled ? (
+                        {(
+                            (window.config.maintenance.isEnabled &&
+                                !(
+                                    window.config.maintenance.allowBypass &&
+                                    window.session?.userId &&
+                                    window.session?.permissions?.array?.includes("BYPASS_CONNECTION_LIMIT")
+                                )) ||
+                            window.session.action === "DISPLAY_MAINTENANCE"
+                        ) ? (
                             <Maintenance />
                         ) : (
                             <ModalProvider>

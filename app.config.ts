@@ -35,6 +35,7 @@ const useCAPTCHA = false;
 // Enable maintenance mode
 const isMaintenance = false;
 const maintenanceText = "We're updating OpenProfle to a new version.";
+const allowMaintenanceBypass = true; // Requires BYPASS_CONNECTION_LIMIT permission
 
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
@@ -189,7 +190,8 @@ export const config = {
     // Displays the maintenance landing
     maintenance: {
         isEnabled: isMaintenance,
-        reason: maintenanceText
+        reason: maintenanceText,
+        allowBypass: allowMaintenanceBypass
         // Per-locale reason is editable in ./src/assets/locales/*.json and only displays if no maintenanceText
     },
 

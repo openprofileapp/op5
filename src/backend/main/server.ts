@@ -126,13 +126,13 @@ app.use(
     express.json({ limit: "5mb" }),
     cookieParser(),
     corsMiddleware,
-    maintenanceMiddleware
 );
 
 if (vite) app.use(vite.middlewares);
 
 // Route subdomain traffic first; apply main-domain rate limiting only to non-subdomain, non-loopback traffic
 app.use(vhostMiddleware);
+app.use(maintenanceMiddleware);
 app.use((req: Request, res: Response, next: NextFunction) => {
     if (subdomainApps.has(getRequestHost(req)) || isLoopbackRequest(req)) {
         return next();

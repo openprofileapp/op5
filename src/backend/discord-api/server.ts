@@ -9,7 +9,6 @@ import { config } from "../../../app.config.js";
 import { discord, log } from "./instances.js";
 import getEnv from "../../_common/helpers/getEnv.js";
 import { corsMiddleware } from "../_common/middlewares/cors.middleware.js";
-import { maintenanceMiddleware } from "../_common/middlewares/maintenance.middleware.js";
 import rateLimitMiddleware from "../_common/middlewares/rateLimit.middleware.js";
 import healthRoute from "../_common/routes/health.route.js";
 import notificationRoutes from "./routes/notification.routes.js";
@@ -40,7 +39,6 @@ discordApiApp.use(
     express.json({ limit: "1mb" }),
     cookieParser(),
     corsMiddleware,
-    maintenanceMiddleware
 );
 
 /* 

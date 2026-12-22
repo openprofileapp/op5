@@ -41,7 +41,15 @@ import Index from "./pages/Index.js"
 import { syncVersionLocation } from "../_common/scripts/syncVersionLocation.js"
 
 async function bootstrap() {
-    if (!window.config.maintenance.isEnabled) {
+    if (!cookie.get("theme")) {
+        cookie.set("theme", window.session?.user?.theme || "dark");
+    }
+
+    await applyTheme(
+        window.session?.user?.theme || cookie.get("theme") || "dark"
+    );
+    
+    if (!window.config.maintenance.isEnabled || window.config.maintenance.allowBypass) {
         await verifySession();
         await getImportantChanges();
 
@@ -103,12 +111,41 @@ async function bootstrap() {
         }
     }
 
+    if (
+        window.config.maintenance.isEnabled && window.config.maintenance.allowBypass &&
+        cookie.get("hasSeenMaintenanceBanner")?.split("T")[0] !==
+            new Date().toISOString().split("T")[0]
+    ) {
+        banner.show(
+            "OpenProfile is under maintenance. Most users are currently unable to interact, but your permissions allow you to continue using OpenProfile normally.",
+            {
+                type: "warning",
+                closeAction: {
+                    onClick: () => {
+                        cookie.set(
+                            "hasSeenMaintenanceBanner",
+                            new Date().toISOString()
+                        );
+                    }
+                }
+            }
+        );
+    }
+
     ReactDOM.createRoot(document.getElementById("root")!).render(
         <React.StrictMode>
             <HelmetProvider>
                 <I18nextProvider i18n={i18n}>
                     <BrowserRouter>
-                        {window.config.maintenance.isEnabled ? (
+                        {(
+                            (window.config.maintenance.isEnabled &&
+                                !(
+                                    window.config.maintenance.allowBypass &&
+                                    window.session?.userId &&
+                                    window.session?.permissions?.array?.includes("BYPASS_CONNECTION_LIMIT")
+                                )) ||
+                            window.session.action === "DISPLAY_MAINTENANCE"
+                        ) ? (
                             <Maintenance />
                         ) : (
                             <ModalProvider>
@@ -123,7 +160,7 @@ async function bootstrap() {
                                 <Messages />
 
                                 <Routes>
-                                    <Route path="/"element={<Index />} />
+                                    <Route path="/" element={<Index />} />
                                     <Route path="/en-us/article/*" element={<Article />} />
 
                                     <Route path="/503" element={<Unavailable />} />

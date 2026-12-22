@@ -183,7 +183,15 @@ const router = createBrowserRouter([
 ]);
 
 async function bootstrap() {
-    if (!window.config.maintenance.isEnabled) {
+    if (!cookie.get("theme")) {
+        cookie.set("theme", window.session?.user?.theme || "dark");
+    }
+
+    await applyTheme(
+        window.session?.user?.theme || cookie.get("theme") || "dark"
+    );
+    
+    if (!window.config.maintenance.isEnabled || window.config.maintenance.allowBypass) {
         await verifySession();
         await getImportantChanges();
 
@@ -272,57 +280,20 @@ async function bootstrap() {
         }
 
         if (
-            !localStorage.getItem("hasSeenInviteBanner") 
-            && cookie.get("inviteCode") 
-            && !window.session?.userId
+            window.config.maintenance.isEnabled && window.config.maintenance.allowBypass &&
+            cookie.get("hasSeenMaintenanceBanner")?.split("T")[0] !==
+                new Date().toISOString().split("T")[0]
         ) {
-            const inviteRes = await fetch(
-                `${apiBaseUrl}/v3/invites/code/${cookie.get("inviteCode")}`,
-                { credentials: "include" }
-            );
-
-            if (!inviteRes.ok) {
-                throw new Error(`Failed to fetch invite: ${inviteRes.status}`);
-            }
-
-            const inviteResponse: InviteType = await inviteRes.json();
-
-            const whoIsRes = await fetch(
-                `${apiBaseUrl}/v3/whatis/${inviteResponse.ownerId}`,
-                { credentials: "include" }
-            );
-
-            if (!whoIsRes.ok) {
-                throw new Error(`Failed to fetch owner info: ${whoIsRes.status}`);
-            }
-
-            const whoIsResponse: WhatIsType = await whoIsRes.json();
-
             banner.show(
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                // @ts-ignore
-                <>
-                    <Link to={`${mainBaseUrl}/user/${whoIsResponse.primaryUsername}`} className="underline">
-                        {whoIsResponse.displayName || whoIsResponse.primaryUsername || whoIsResponse.id}
-                    </Link>
-                    {" "}invited you to join OpenProfile with a gift of 30 days{" "}
-                    <Link to={`${mainBaseUrl}/premium`} className="underline">
-                        premium
-                    </Link>
-                    !
-                </>,
+                "OpenProfile is under maintenance. Most users are currently unable to interact, but your permissions allow you to continue using OpenProfile normally.",
                 {
-                    type: "premium",
-                    button: {
-                        label: "Register",
-                        onClick: () => {
-                            const dialog = document.getElementById("login") as HTMLDialogElement | null;
-                            dialog?.showModal();
-                        }
-                    },
+                    type: "warning",
                     closeAction: {
                         onClick: () => {
-                            localStorage.setItem("hasSeenInviteBanner", "true");
+                            cookie.set(
+                                "hasSeenMaintenanceBanner",
+                                new Date().toISOString()
+                            );
                         }
                     }
                 }
@@ -330,38 +301,100 @@ async function bootstrap() {
         }
 
         if (
+            !localStorage.getItem("hasSeenInviteBanner") 
+            && cookie.get("inviteCode") 
+            && !window.session?.userId
+        ) {
+            try {
+                const inviteRes = await fetch(
+                    `${apiBaseUrl}/v3/invites/code/${cookie.get("inviteCode")}`,
+                    { credentials: "include" }
+                );
+
+                if (inviteRes.ok) {
+                    const inviteResponse: InviteType = await inviteRes.json();
+
+                    if (inviteResponse?.ownerId) {
+                        const whoIsRes = await fetch(
+                            `${apiBaseUrl}/v3/whatis/${inviteResponse.ownerId}`,
+                            { credentials: "include" }
+                        );
+
+                        if (whoIsRes.ok) {
+                            const whoIsResponse: WhatIsType = await whoIsRes.json();
+
+                            banner.show(
+                                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                // @ts-ignore
+                                <>
+                                    <Link to={`${mainBaseUrl}/user/${whoIsResponse.primaryUsername}`} className="underline">
+                                        {whoIsResponse.displayName || whoIsResponse.primaryUsername || whoIsResponse.id}
+                                    </Link>
+                                    {" "}invited you to join OpenProfile with a gift of 30 days{" "}
+                                    <Link to={`${mainBaseUrl}/premium`} className="underline">
+                                        premium
+                                    </Link>
+                                    !
+                                </>,
+                                {
+                                    type: "premium",
+                                    button: {
+                                        label: "Register",
+                                        onClick: () => {
+                                            const dialog = document.getElementById("login") as HTMLDialogElement | null;
+                                            dialog?.showModal();
+                                        }
+                                    },
+                                    closeAction: {
+                                        onClick: () => {
+                                            localStorage.setItem("hasSeenInviteBanner", "true");
+                                        }
+                                    }
+                                }
+                            );
+                        }
+                    }
+                }
+            } catch {
+                // Ignore invalid or expired invite codes so bootstrap still renders
+            }
+        }
+
+        if (
             !localStorage.getItem("hasSeenSubscribeBanner") 
             && window.session?.userId
         ) {
-            const response = await fetch(
-                `${authBaseUrl}/billing/subscription`,
-                { credentials: "include" }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Failed to fetch invite: ${response.status}`);
-            }
-
-            const data: GetSubscriptionType = await response.json();
-
-            if (data.isCanceledAndLastWeek) {
-                banner.show(
-                    `Your ad-free experience and other benefits will end on ${formatShortRelative(data?.endDate)}.`,
-                    {
-                        type: "premium",
-                        button: {
-                            label: "Resubscribe",
-                            onClick: () => {
-                                window.dispatchEvent(new Event("open-subscribe-modal"));
-                            }
-                        },
-                        closeAction: {
-                            onClick: () => {
-                                localStorage.setItem("hasSeenSubscribeBanner", "true");
-                            }
-                        }
-                    }
+            try {
+                const response = await fetch(
+                    `${authBaseUrl}/billing/subscription`,
+                    { credentials: "include" }
                 );
+
+                if (response.ok) {
+                    const data: GetSubscriptionType = await response.json();
+
+                    if (data.isCanceledAndLastWeek) {
+                        banner.show(
+                            `Your ad-free experience and other benefits will end on ${formatShortRelative(data?.endDate)}.`,
+                            {
+                                type: "premium",
+                                button: {
+                                    label: "Resubscribe",
+                                    onClick: () => {
+                                        window.dispatchEvent(new Event("open-subscribe-modal"));
+                                    }
+                                },
+                                closeAction: {
+                                    onClick: () => {
+                                        localStorage.setItem("hasSeenSubscribeBanner", "true");
+                                    }
+                                }
+                            }
+                        );
+                    }
+                }
+            } catch {
+                // Ignore subscription fetch errors so bootstrap still renders
             }
         }
     }
@@ -370,7 +403,15 @@ async function bootstrap() {
         <React.StrictMode>
             <HelmetProvider>
                 <I18nextProvider i18n={i18n}>
-                    {window.config.maintenance.isEnabled ? (
+                    {(
+                        (window.config.maintenance.isEnabled &&
+                            !(
+                                window.config.maintenance.allowBypass &&
+                                window.session?.userId &&
+                                window.session?.permissions?.array?.includes("BYPASS_CONNECTION_LIMIT")
+                            )) ||
+                        window.session.action === "DISPLAY_MAINTENANCE"
+                    ) ? (
                         <RouterProvider
                             router={createBrowserRouter([
                                 {
