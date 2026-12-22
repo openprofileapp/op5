@@ -21,6 +21,8 @@ import updateCharacterLastEditedDate from "../../helpers/updateCharacterLastUpda
 import { ChangelogType } from "../../../../_common/types/changelogs.type.js";
 import { config } from "../../../../../app.config.js";
 import getEnv from "../../../../_common/helpers/getEnv.js";
+import sendNotificationService from "../../services/sendNotification.service.js";
+import { NotificationSubscriptionType } from "../../../../_common/types/notification.type.js";
 
 type CharacterContentMediaType = MediaType & {
     fieldId: string;
@@ -485,6 +487,30 @@ export const publishCharacterController = async (req: Request, res: Response) =>
         });
 
         if (isFirstPublish) {
+            const subscriptionsResult = db.notifications.query<NotificationSubscriptionType>(
+                `SELECT source FROM subscriptions WHERE target = ? AND isSubscribedToContent = 1`,
+                [data.id]
+            );
+
+            assertDbSuccess(subscriptionsResult);
+
+            const rows = subscriptionsResult.rows ?? [];
+
+            for (const row of rows) {
+                if (row.source === req.session.userId) {
+                    continue;
+                }
+                
+                await sendNotificationService(
+                    row.source,
+                    "PUBLISHED_CHARACTER",
+                    { 
+                        sourceId: req.session.userId,
+                        targetId: data.id
+                    }
+                )
+            }
+  
             await wc.callAPI(
                 `https://${config.domains.discord_api}/v1/notifications/characters/published`,
                 {
@@ -494,6 +520,30 @@ export const publishCharacterController = async (req: Request, res: Response) =>
                 }
             );
         } else {
+            const subscriptionsResult = db.notifications.query<NotificationSubscriptionType>(
+                `SELECT source FROM subscriptions WHERE target = ? AND isSubscribedToContent = 1`,
+                [data.id]
+            );
+
+            assertDbSuccess(subscriptionsResult);
+
+            const rows = subscriptionsResult.rows ?? [];
+
+            for (const row of rows) {
+                if (row.source === req.session.userId) {
+                    continue;
+                }
+
+                await sendNotificationService(
+                    row.source,
+                    "UPDATED_CHARACTER",
+                    { 
+                        sourceId: req.session.userId,
+                        targetId: data.id
+                    }
+                )
+            }
+
             await wc.callAPI(
                 `https://${config.domains.discord_api}/v1/notifications/characters/updated`,
                 {
