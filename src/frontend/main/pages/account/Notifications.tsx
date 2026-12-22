@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "kage-library/client";
 
@@ -14,6 +14,7 @@ import { WhatIsType } from "../../../../_common/types/whatIs.type.js";
 import { formatShortRelative } from "../../../_common/scripts/time.js";
 import getModerationReason from "../../../../_common/helpers/getModerationReason.js";
 import { ModerationReasonNameType } from "../../../../_common/types/moderation.type.js";
+import { toast } from "../../../_common/scripts/toast.js";
 
 function getNotificationsIcon(type: NotificationNameType) {
     switch (type) {
@@ -62,7 +63,7 @@ function getNotificationsIcon(type: NotificationNameType) {
                         e.stopPropagation();
                     }}
                 >
-                    <svg className="text-accent" width={22} height={22} viewBox="0 0 11 11" xmlns="http://www.w3.org/2000/svg"><path d="m6.387.375.876.876h1.24c.69 0 1.25.56 1.25 1.25v1.24l.876.875a1.25 1.25 0 0 1 0 1.768l-.876.876V8.5c0 .69-.56 1.25-1.25 1.25h-1.24l-.876.876a1.25 1.25 0 0 1-1.768 0l-.876-.876H2.504c-.69 0-1.25-.56-1.25-1.25V7.26l-.876-.876a1.25 1.25 0 0 1 0-1.768l.876-.876V2.501c0-.69.56-1.25 1.25-1.25h1.24l.875-.876a1.25 1.25 0 0 1 1.768 0" fill="currentColor"/><path d="M5.185 7.238 7.925 4.5a.54.54 0 0 0 .156-.38.5.5 0 0 0-.155-.37.5.5 0 0 0-.37-.154.45.45 0 0 0-.357.166L4.815 6.143l-1.013-1a.5.5 0 0 0-.37-.166q-.214 0-.357.166-.155.143-.155.357 0 .215.155.357l1.383 1.381a.5.5 0 0 0 .357.143.53.53 0 0 0 .37-.143" 
+                    <svg className="text-accent" width={22} height={22} viewBox="0 0 11 11" xmlns="http://www.w3.org/2000/svg"><path d="m6.387.375.876.876h1.24c.69 0 1.25.56 1.25 1.25v1.24l.876.875a1.25 1.25 0 0 1 0 1.768l-.876.876V8.5c0 .69-.56 1.25-1.25 1.25h-1.24l-.876.876a1.25 1.25 0 0 1-1.768 0l-.876-.876H2.504c-.69 0-1.25-.56-1.25-1.25V7.26l-.876-.876a1.25 1.25 0 0 1 0-1.768l.876-.876V2.501c0-.69.56-1.25 1.25-1.25h1.24l.875-.876a1.25 1.25 0 0 1 1.768 0" fill="currentColor"/><path d="M5.185 7.238 7.925 4.5a.54.54 0 0 0 .156-.38.5.5 0 0 0-.155-.37.5.5 0 0 0-.37-.154.45.45 0 0 0-.357.166L4.815 6.143l-1.013-1a.5.5 0 0 0-.37-.166q-.214 0-.357.166-.155.143-.155.357 0 .215.155.357l1.383 1.381a.5.5 0 0 0 .357.143.53.53 0 0 0 .37-.143"
                         fill=""/>
                     </svg>
                 </a>
@@ -88,6 +89,7 @@ export default function Notifications() {
     const [searchQuery, setSearchQuery] = useState(query);
 
     const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const fetchControllerRef = useRef<AbortController | null>(null);
 
     const [notifications, setNotifications] = useState<NotificationInboxType[]>([]);
     const [currentPage, setCurrentPage] = useState(
@@ -98,6 +100,7 @@ export default function Notifications() {
     const [count, setCount] = useState(0);
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [markingRead, setMarkingRead] = useState(false);
 
     const [, setTick] = useState(0);
 
@@ -196,72 +199,117 @@ export default function Notifications() {
         }, 300);
     };
 
-    useEffect(() => {
+    const fetchNotifications = useCallback(async () => {
+        fetchControllerRef.current?.abort();
         const controller = new AbortController();
+        fetchControllerRef.current = controller;
 
-        const fetchNotifications = async () => {
-            setLoading(true);
+        setLoading(true);
 
-            try {
-                const params = new URLSearchParams({
-                    sortBy: sortBy || "",
-                    page: currentPage.toString(),
-                });
+        try {
+            const params = new URLSearchParams({
+                sortBy: sortBy || "",
+                page: currentPage.toString(),
+            });
 
-                if (query) {
-                    params.set("q", query);
-                }
-
-                if (nextOffset !== null) {
-                    params.set("offset", nextOffset.toString());
-                }
-
-                const res = await fetch(
-                    `${apiBaseUrl}/v3/notifications/inbox?${params.toString()}`,
-                    {
-                        credentials: "include",
-                        signal: controller.signal
-                    }
-                );
-
-                if (!res.ok) {
-                    throw new Error(
-                        `Failed to fetch notifications: ${res.status}`
-                    );
-                }
-
-                const data = await res.json();
-
-                if (controller.signal.aborted) return;
-
-                setNotifications(data.items || []);
-                setCount(data.pages || 0);
-                setUnreadCount(data.unreadCount || 0);
-
-                if (data.nextOffset !== undefined) {
-                    setNextOffset(data.nextOffset);
-                }
-            } catch (err) {
-                if (err instanceof Error && err.name === "AbortError") {
-                    return;
-                }
-
-                console.error(err);
-
-                if (!controller.signal.aborted) {
-                    setNotifications([]);
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
+            if (query) {
+                params.set("q", query);
             }
-        };
 
+            if (nextOffset !== null) {
+                params.set("offset", nextOffset.toString());
+            }
+
+            const res = await fetch(
+                `${apiBaseUrl}/v3/notifications/inbox?${params.toString()}`,
+                {
+                    credentials: "include",
+                    signal: controller.signal
+                }
+            );
+
+            if (!res.ok) {
+                throw new Error(
+                    `Failed to fetch notifications: ${res.status}`
+                );
+            }
+
+            const data = await res.json();
+
+            if (controller.signal.aborted) return;
+
+            setNotifications(data.items || []);
+            setCount(data.pages || 0);
+            setUnreadCount(data.unreadCount || 0);
+
+            if (data.nextOffset !== undefined) {
+                setNextOffset(data.nextOffset);
+            }
+        } catch (err) {
+            if (err instanceof Error && err.name === "AbortError") {
+                return;
+            }
+
+            console.error(err);
+
+            if (!controller.signal.aborted) {
+                setNotifications([]);
+            }
+        } finally {
+            if (!controller.signal.aborted) {
+                setLoading(false);
+            }
+        }
+    }, [currentPage, sortBy, nextOffset, query]);
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         void fetchNotifications();
 
-        return () => controller.abort();
-    }, [location.pathname, currentPage, sortBy, nextOffset, query]);
+        return () => {
+            fetchControllerRef.current?.abort();
+        };
+    }, [location.pathname, fetchNotifications]);
+
+    const handleMarkAllAsRead = async () => {
+        if (markingRead) return;
+
+        setMarkingRead(true);
+
+        try {
+            const response = await fetch(
+                `${apiBaseUrl}/v3/notifications/inbox/read`,
+                { credentials: "include" }
+            );
+
+            const body = await response.json().catch(() => null);
+
+            if (response.ok) {
+                setUnreadCount(0);
+                toast.show(
+                    "Marked all notifications as read",
+                    { type: "success" }
+                );
+                await fetchNotifications();
+            } else {
+                toast.show(
+                    "Failed to mark all notifications as read",
+                    {
+                        subtext: `${body?.id || ""}${body?.id ? ": " : ""}${body?.message || response.statusText}`,
+                        type: "error",
+                    }
+                );
+            }
+        } catch (error) {
+            console.error(error);
+            toast.show(
+                "Failed to mark all notifications as read",
+                { type: "error" }
+            );
+        } finally {
+            setMarkingRead(false);
+        }
+    };
 
     const unreadNotifications = notifications.filter(
         notification => !notification.isRead
@@ -483,12 +531,13 @@ export default function Notifications() {
                         {unreadCount > 0 && (
                             <button
                                 type="button"
+                                disabled={markingRead}
                                 className="btn btn-accent l-2 w-full shrink-0 text-sm font-normal sm:w-auto"
-                                onClick={() => {
-                                    // CALL READ API HERE
-                                }}
+                                onClick={handleMarkAllAsRead}
                             >
-                                Mark all as read
+                                <span className={markingRead ? "loading" : ""}>
+                                    Mark all as read
+                                </span>
                             </button>
                         )}
 
