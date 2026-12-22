@@ -22,6 +22,7 @@ import { SessionActionType, ValidSessionType } from "../../../_common/types/vali
 import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 import validateIp from "../../_common/helpers/validateIp.js";
 import { assertDbSuccess } from "../../../_common/asserts/dbSuccess.assert.js";
+import sendNotificationService from "../../api/services/sendNotification.service.js";
 
 function clearAllCookies(
     res: Response, 
@@ -433,11 +434,13 @@ export default async function validateSession(
                 }
             );
 
-            // CREATE NOTIFICATION SEND API
-            // DEVELOPER NEEDED: Send a notification to user
-            // https://api.openprofile.app/v3/notification/send smth
-            // Used to send any kind of notification; uses ApiSecret auth
-            // Follow the format for existing notifications
+            await sendNotificationService(
+                row.userId,
+                "LOGIN",
+                { 
+                    geoIp: newGeoIpLatestFetch,
+                }
+            )
 
             const result = db.accounts.query(
                 `DELETE FROM sessions WHERE sessionId = ? LIMIT 1`,
