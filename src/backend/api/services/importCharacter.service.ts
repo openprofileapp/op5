@@ -1,5 +1,3 @@
-import { DateTime } from 'luxon';
-
 import { db } from '../databases/db.js';
 import { assertDbSuccess } from '../../../_common/asserts/dbSuccess.assert.js';
 import { GetDraftCharacterCategoryItemType } from '../../../_common/types/characters/category.type.js';
@@ -9,7 +7,6 @@ import updateCharacterLastEditedDate from '../helpers/updateCharacterLastUpdated
 export type MediaValuePayload = {
     authorId?: string | number | null;
     content?: string | null;
-    date?: string | number | null;
     options?: {
         description?: string | null;
         credit?: string | null;
@@ -19,7 +16,6 @@ export type MediaValuePayload = {
 export type StandardValuePayload = {
     authorId?: string | number | null;
     content?: unknown;
-    date?: string | number | null;
 };
 
 export type ImportedField = {
@@ -34,7 +30,6 @@ export type ImportedField = {
     isLocked?: boolean | number | null;
     position?: number;
     createdBy?: string | null;
-    createdDate?: string | number | null;
     value?: MediaValuePayload | StandardValuePayload | null;
 };
 
@@ -43,7 +38,6 @@ export type ImportedRow = {
     blockId?: string;
     position?: number;
     createdBy?: string | null;
-    createdDate?: string | number | null;
     fields?: { items?: ImportedField[] } | ImportedField[];
 };
 
@@ -57,8 +51,6 @@ export type ImportedBlock = {
     description?: string | null;
     position?: number;
     createdBy?: string | null;
-    updatedDate?: string | number | null;
-    createdDate?: string | number | null;
     rows?: { items?: ImportedRow[] } | ImportedRow[];
 };
 
@@ -75,7 +67,6 @@ type PreparedMediaInsert = {
     assetId: string;
     addedBy: string;
     url: string;
-    date: string;
     description: string;
     credit: string;
 };
@@ -85,7 +76,6 @@ type PreparedStandardInsert = {
     assetId: string;
     authorId: string;
     content: string;
-    date: string;
 };
 
 const toJsonColumn = (value: unknown): string | null => {
@@ -120,7 +110,6 @@ export default async function importCharacterService(
 ): Promise<void> {
     try {
         const normalizedUserId = String(userId);
-        const now = DateTime.now().toUTC().toString();
 
         const categories = Array.isArray(payload)
             ? payload
@@ -163,7 +152,6 @@ export default async function importCharacterService(
                                 assetId,
                                 addedBy: String(mediaVal.authorId ?? normalizedUserId),
                                 url: mediaUrl,
-                                date: mediaVal.date ? String(mediaVal.date) : now,
                                 description: mediaVal.options?.description ?? '',
                                 credit: mediaVal.options?.credit ?? ''
                             });
@@ -176,8 +164,7 @@ export default async function importCharacterService(
                                 fieldId,
                                 assetId,
                                 authorId: String(val.authorId ?? normalizedUserId),
-                                content: normalized,
-                                date: val.date ? String(val.date) : now
+                                content: normalized
                             });
                         }
                     }
@@ -193,17 +180,15 @@ export default async function importCharacterService(
                 assertDbSuccess(
                     db.characters.query(
                         `INSERT INTO draft_categories (
-                            categoryId, assetId, types, label, position, createdBy, updatedDate, createdDate
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                            categoryId, assetId, types, label, position, createdBy
+                        ) VALUES (?, ?, ?, ?, ?, ?)`,
                         [
                             categoryId,
                             assetId,
                             toJsonColumn(category.types),
                             category.label ?? null,
                             category.position ?? catIdx,
-                            catCreatedBy,
-                            category.updatedDate ?? now,
-                            category.createdDate ?? now
+                            catCreatedBy
                         ]
                     )
                 );
@@ -217,8 +202,8 @@ export default async function importCharacterService(
                         db.characters.query(
                             `INSERT INTO draft_blocks (
                                 blockId, categoryId, assetId, sourceBlockId, isSourceBlockConnected,
-                                icon, label, description, position, createdBy, updatedDate, createdDate
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                icon, label, description, position, createdBy
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                             [
                                 blockId,
                                 categoryId,
@@ -229,9 +214,7 @@ export default async function importCharacterService(
                                 block.label ?? null,
                                 block.description ?? null,
                                 block.position ?? blockIdx,
-                                blockCreatedBy,
-                                block.updatedDate ?? now,
-                                block.createdDate ?? now
+                                blockCreatedBy
                             ]
                         )
                     );
@@ -244,15 +227,14 @@ export default async function importCharacterService(
                         assertDbSuccess(
                             db.characters.query(
                                 `INSERT INTO draft_rows (
-                                    rowId, blockId, assetId, position, createdBy, createdDate
-                                ) VALUES (?, ?, ?, ?, ?, ?)`,
+                                    rowId, blockId, assetId, position, createdBy
+                                ) VALUES (?, ?, ?, ?, ?)`,
                                 [
                                     rowId,
                                     blockId,
                                     assetId,
                                     row.position ?? rowIdx,
-                                    rowCreatedBy,
-                                    row.createdDate ?? now
+                                    rowCreatedBy
                                 ]
                             )
                         );
@@ -266,8 +248,8 @@ export default async function importCharacterService(
                                 db.characters.query(
                                     `INSERT INTO draft_fields (
                                         fieldId, rowId, assetId, flex, type, label, placeholder,
-                                        options, guide, isLocked, position, createdBy, createdDate
-                                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                        options, guide, isLocked, position, createdBy
+                                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                                     [
                                         fieldId,
                                         rowId,
@@ -280,8 +262,7 @@ export default async function importCharacterService(
                                         field.guide ?? null,
                                         toSqliteBool(field.isLocked),
                                         field.position ?? fieldIdx,
-                                        fieldCreatedBy,
-                                        field.createdDate ?? now
+                                        fieldCreatedBy
                                     ]
                                 )
                             );
@@ -294,9 +275,9 @@ export default async function importCharacterService(
                 assertDbSuccess(
                     db.characters.query(
                         `INSERT INTO draft_values (
-                            assetId, fieldId, authorId, content, date
-                        ) VALUES (?, ?, ?, ?, ?)`,
-                        [item.assetId, item.fieldId, item.authorId, item.content, item.date]
+                            assetId, fieldId, authorId, content
+                        ) VALUES (?, ?, ?, ?)`,
+                        [item.assetId, item.fieldId, item.authorId, item.content]
                     )
                 );
             }
@@ -315,16 +296,15 @@ export default async function importCharacterService(
                     assertDbSuccess(
                         exec(
                             `INSERT INTO draft_content (
-                                assetId, fieldId, url, description, credit, addedBy, date
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                                assetId, fieldId, url, description, credit, addedBy
+                            ) VALUES (?, ?, ?, ?, ?, ?)`,
                             [
                                 item.assetId,
                                 item.fieldId,
                                 item.url,
                                 item.description,
                                 item.credit,
-                                item.addedBy,
-                                item.date
+                                item.addedBy
                             ]
                         ) as ReturnType<typeof db.media.query>
                     );
