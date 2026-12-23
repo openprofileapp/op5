@@ -253,14 +253,105 @@ const CreateCharacterModal = forwardRef<CreateCharacterModalRef>((_, ref) => {
 
     const isPremium = window.session?.permissions?.array?.includes("PREMIUM_ACCESS");
 
+    const templateDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [template, setTemplate] = useState<Record<string, { id: string; name: string }[]>>({});
+    const [isLoadingTemplate, setIsLoadingTemplate] = useState<boolean>(false);
+    const [selectedTemplateLabel, setSelectedTemplateLabel] = useState<string>("");
+    const hasLoadedInitialTemplateRef = useRef(false);
+
+    useEffect(() => {
+        return () => {
+            if (templateDebounceRef.current) {
+                clearTimeout(templateDebounceRef.current);
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!data) {
+            hasLoadedInitialTemplateRef.current = false;
+            return;
+        }
+
+        if (hasLoadedInitialTemplateRef.current) return;
+        hasLoadedInitialTemplateRef.current = true;
+
+        const controller = new AbortController();
+        const initialId = (data as { template?: string }).template;
+
+        async function loadtemplate() {
+            setIsLoadingTemplate(true);
+
+            try {
+                const response = await fetch(`${apiBaseUrl}/v3/templates/get`, {
+                    credentials: "include",
+                    signal: controller.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const payload: {
+                    drafts?: { id: string; displayName: string }[];
+                    published?: { id: string; displayName: string }[];
+                } = await response.json();
+
+                const draftItems = Array.isArray(payload.drafts)
+                    ? payload.drafts.map((item) => ({
+                          id: String(item.id),
+                          name: item.displayName,
+                      }))
+                    : [];
+
+                const publicItems = Array.isArray(payload.published)
+                    ? payload.published.map((item) => ({
+                          id: String(item.id),
+                          name: item.displayName,
+                      }))
+                    : [];
+
+                setTemplate({
+                    Draft: draftItems,
+                    Public: publicItems,
+                });
+
+                if (initialId) {
+                    const match = [...draftItems, ...publicItems].find(
+                        (item) => item.id === String(initialId)
+                    );
+                    if (match) {
+                        setSelectedTemplateLabel(match.name);
+                    }
+                }
+            } catch (error) {
+                if ((error as Error).name !== "AbortError") {
+                    console.error("Failed to fetch templates", error);
+                }
+            } finally {
+                setIsLoadingTemplate(false);
+            }
+        }
+
+        loadtemplate();
+
+        return () => controller.abort();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [Boolean(data)]);
+
     const resetState = () => {
         setData(null);
-        setIsSaving(false);
         setActiveTab("appearance");
         setAvatar(null);
         setAnimatedAvatar(null);
         setBanner(null);
-        onSaveRef.current = null;
+        if (templateDebounceRef.current) {
+            clearTimeout(templateDebounceRef.current);
+            templateDebounceRef.current = null;
+        }
+        setTemplate({});
+        setSelectedTemplateLabel("");
+        setIsLoadingTemplate(false);
     };
 
     const finishOpenPromise = (value: GetDraftCharacterItemType | null) => {
@@ -670,6 +761,98 @@ const CreateCharacterModal = forwardRef<CreateCharacterModalRef>((_, ref) => {
                                             onChange={(e) =>
                                                 handleFieldChange("displayName", e.target.value)
                                             }
+                                        />
+                                    </div>
+
+                                    <div className="flex flex-col gap-1 mt-1">
+                                        <label className="label">
+                                            Template (leave blank to start from stratch)
+                                        </label>
+
+                                        <TypeableDropdownInput
+                                            value={selectedTemplateLabel}
+                                            // @ts-ignore
+                                            options={template}
+                                            placeholder="Type to filter template..."
+                                            isLoading={isLoadingTemplate}
+                                            isServerSideFiltering={true}
+                                            onChange={(id) => {
+                                                const nextValue = String(id ?? "");
+                                                const allItems = Object.values(template).flat();
+                                                const matched = allItems.find((item) => item.id === nextValue);
+
+                                                if (matched) {
+                                                    setSelectedTemplateLabel(matched.name);
+                                                    handleFieldChange(
+                                                        "template" as keyof GetDraftCharacterItemType,
+                                                        matched.id as never
+                                                    );
+                                                    return;
+                                                }
+
+                                                if (!nextValue.trim()) {
+                                                    setSelectedTemplateLabel("");
+                                                    handleFieldChange(
+                                                        "template" as keyof GetDraftCharacterItemType,
+                                                        "" as never
+                                                    );
+                                                }
+
+                                                if (templateDebounceRef.current) {
+                                                    clearTimeout(templateDebounceRef.current);
+                                                }
+
+                                                if (!nextValue.trim()) {
+                                                    return;
+                                                }
+
+                                                setIsLoadingTemplate(true);
+
+                                                templateDebounceRef.current = setTimeout(async () => {
+                                                    try {
+                                                        const qParam = encodeURIComponent(nextValue.trim());
+
+                                                        const [draftResponse, publicResponse] = await Promise.all([
+                                                            fetch(`${apiBaseUrl}/v3/templates/template/drafts?q=${qParam}`, {
+                                                                credentials: "include",
+                                                            }),
+                                                            fetch(`${apiBaseUrl}/v3/templates/template?q=${qParam}`, {
+                                                                credentials: "include",
+                                                            }),
+                                                        ]);
+
+                                                        const [draftData, publicData] = await Promise.all([
+                                                            draftResponse.json(),
+                                                            publicResponse.json(),
+                                                        ]);
+
+                                                        const draftItems =
+                                                            draftResponse.ok && Array.isArray(draftData?.items)
+                                                                ? draftData.items.map((item: { id: string; label: string }) => ({
+                                                                    id: String(item.id),
+                                                                    name: item.label,
+                                                                }))
+                                                                : [];
+
+                                                        const publicItems =
+                                                            publicResponse.ok && Array.isArray(publicData?.items)
+                                                                ? publicData.items.map((item: { id: string; label: string }) => ({
+                                                                    id: String(item.id),
+                                                                    name: item.label,
+                                                                }))
+                                                                : [];
+
+                                                        setTemplate({
+                                                            Draft: draftItems,
+                                                            Public: publicItems,
+                                                        });
+                                                    } catch (error) {
+                                                        console.error("Failed to fetch template:", error);
+                                                    } finally {
+                                                        setIsLoadingTemplate(false);
+                                                    }
+                                                }, 300);
+                                            }}
                                         />
                                     </div>
 
