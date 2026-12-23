@@ -484,7 +484,7 @@ export function ContextMenuBuilder({
             </li>
         ),
 
-        edit: (props: Props = {}): ReactNode => window.session.userId === data.id && setRefetchData && (
+        edit: (props: Props = {}): ReactNode => window.session.userId === data.id && (
             <li
                 className={props.isQuickAction ? `${quickActionClassList} ${tooltipClassList}` : ""}
                 data-tip={t("words.EditProfile")}
@@ -492,7 +492,11 @@ export function ContextMenuBuilder({
                     closeContextMenu(data.id);
 
                     await editUserProfileModal.open(data as GetUserItemType, () => {
-                        setRefetchData(true);
+                        if (setRefetchData) {
+                            setRefetchData(true);
+                        } else {
+                            window.location.reload();
+                        }
                     });
                 }}
             >
