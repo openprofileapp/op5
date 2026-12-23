@@ -675,6 +675,12 @@ async function waitForMDB() {
     check();
 }
 
-if (config.doMigration51) {
+if (config.doMigration51) (async () => {
+    const url = `https://${config.domains.cdn.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/`;
+    while (true) {
+        // eslint-disable-next-line no-empty
+        try { await fetch(url, { method: "HEAD" }); break; } catch {}
+        await new Promise(r => setTimeout(r, 1000));
+    }
     waitForMDB();
-}
+})();
