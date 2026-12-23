@@ -17,6 +17,7 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
     const dialogRef = useRef<HTMLDialogElement | null>(null);
 
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [resetKey, setResetKey] = useState<number>(0);
 
     const [type, setType] = useState<string>("");
     const [errorId, setErrorId] = useState<string>("");
@@ -37,6 +38,7 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
         setAffectsStable(false);
         setAffectsNightly(false);
         setIsLoading(false);
+        setResetKey((k) => k + 1);
     };
 
     useImperativeHandle(ref, () => ({
@@ -104,7 +106,7 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
                     </div>
                 </div>
 
-                <div className={`min-h-0 w-119 flex-1 ${isClientError ? "overflow-y-hidden" : "overflow-y-auto"} overflow-x-hidden pr-3`}>
+                <div key={resetKey} className={`min-h-0 w-119 flex-1 ${isClientError ? "overflow-y-hidden" : "overflow-y-auto"} overflow-x-hidden pr-3`}>
                     <div className="flex flex-col">
                         <legend className="flex flex-col items-start w-full fieldset-legend text-sm font-normal">
                             {t("components.modals.report.type")}
@@ -132,7 +134,8 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
                                 Error ID (optional)
                                 <input
                                     className="input bg-base-100 border border-base-300 w-full text-sm z-2"
-                                    id={`report-description`}
+                                    id="report-error-id"
+                                    value={errorId}
                                     placeholder="Paste the UUID from an error toast, if available."
                                     spellCheck={false}
                                     autoCorrect="off"
@@ -147,7 +150,8 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
                             Description
                             <DescriptionInput
                                 className={isClientError ? "textarea resize-none bg-base-100 border border-base-300 w-full min-h-10 h-24 text-sm z-2" : "input bg-base-100 border border-base-300 w-full text-sm z-2"}
-                                id={`report-description`}
+                                id="report-description"
+                                value={description}
                                 placeholder={isClientError ? "Describe the issue in as much detail as possible." : "Briefly describe the issue."}
                                 spellCheck={false}
                                 autoCorrect="off"
@@ -163,7 +167,8 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
                                     Reproduction Steps
                                     <textarea
                                         className="textarea resize-none bg-base-100 border border-base-300 w-full min-h-10 h-24 text-sm z-2"
-                                        id={`report-description`}
+                                        id="report-reproduction-steps"
+                                        value={reproductionSteps}
                                         placeholder="What are the steps to reproduce the issue? Include as much detail as possible. If you cannot reproduce it, then it is not a valid report."
                                         spellCheck={false}
                                         autoCorrect="off"
@@ -177,7 +182,8 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
                                     Expected Results
                                     <textarea
                                         className="textarea resize-none bg-base-100 border border-base-300 w-full min-h-10 h-24 text-sm z-2"
-                                        id={`report-description`}
+                                        id="report-expected-results"
+                                        value={expectedResults}
                                         placeholder="What did you expect to happen when following the reproduction steps?"
                                         spellCheck={false}
                                         autoCorrect="off"
@@ -191,7 +197,8 @@ const BugReportModal = forwardRef<BugReportModalRef>((_, ref) => {
                                     Actual Results
                                     <textarea
                                         className="textarea resize-none bg-base-100 border border-base-300 w-full min-h-10 h-24 text-sm z-2"
-                                        id={`report-description`}
+                                        id="report-actual-results"
+                                        value={actualResults}
                                         placeholder="What happened when you followed the reproduction steps?"
                                         spellCheck={false}
                                         autoCorrect="off"
