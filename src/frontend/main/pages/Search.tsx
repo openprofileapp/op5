@@ -11,7 +11,7 @@ import { GetUserItemType } from "../../../_common/types/user.type.js";
 import UserCard from "../../_common/components/UserCard.js";
 import { useModals } from "../../_common/hooks/ModalContext.hook.js";
 
-type TabType = 
+type TabType =
     | "characters"
     | "users"
 ;
@@ -54,8 +54,38 @@ export default function Search() {
     const { ready: isTranslationReady } = useTranslation();
     const { createCharacterModal } = useModals();
 
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const query = searchParams.get("q") || "";
+
+    const [draftQuery, setDraftQuery] = useState(query);
+    const isEditingRef = useRef(false);
+
+    useEffect(() => {
+        if (!isEditingRef.current) {
+            setDraftQuery(query);
+        }
+    }, [query]);
+
+    useEffect(() => {
+        if (!isEditingRef.current) return;
+
+        const handler = window.setTimeout(() => {
+            const next = new URLSearchParams(searchParams);
+            if (draftQuery.trim()) {
+                next.set("q", draftQuery);
+            } else {
+                next.delete("q");
+            }
+
+            if (next.toString() !== searchParams.toString()) {
+                setSearchParams(next, { replace: true });
+            }
+
+            isEditingRef.current = false;
+        }, 300);
+
+        return () => window.clearTimeout(handler);
+    }, [draftQuery, searchParams, setSearchParams]);
 
     const [activeTab, setActiveTab] = useState<TabType>("characters");
 
@@ -202,6 +232,23 @@ export default function Search() {
 
     const totalCombinedCount = characterCount + userCount;
 
+    const handleMobileSearchChange = (value: string) => {
+        isEditingRef.current = true;
+        setDraftQuery(value);
+    };
+
+    const handleMobileSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        isEditingRef.current = false;
+        const next = new URLSearchParams(searchParams);
+        if (draftQuery.trim()) {
+            next.set("q", draftQuery);
+        } else {
+            next.delete("q");
+        }
+        setSearchParams(next, { replace: true });
+    };
+
     return (
         <>
             <Metadata
@@ -211,6 +258,35 @@ export default function Search() {
             />
 
             <div className="px-4 py-4 md:px-14">
+                <form
+                    onSubmit={handleMobileSearchSubmit}
+                    className="md:hidden mb-3"
+                >
+                    <label className="input w-full">
+                        <span className="font-nerdfont text-base mr-1">
+                            
+                        </span>
+
+                        <input
+                            type="search"
+                            placeholder="Characters, franchises, topics..."
+                            value={draftQuery}
+                            onChange={(e) => handleMobileSearchChange(e.target.value)}
+                        />
+
+                        {draftQuery && (
+                            <button
+                                type="button"
+                                aria-label="Clear search"
+                                className="w-4 h-4 font-nerdfont leading-none text-base cursor-pointer bg-base-100"
+                                onClick={() => handleMobileSearchChange("")}
+                            >
+                                
+                            </button>
+                        )}
+                    </label>
+                </form>
+
                 <div className="mt-4 text-xl font-bold">
                     {query ? `Searching "${query}"` : "Search"}
                 </div>
@@ -256,7 +332,7 @@ export default function Search() {
                         ))
                     ) : activeTab === "characters" && characterCount > 0 ? (
                         characters.map((d, index) => (
-                            <CharacterCard 
+                            <CharacterCard
                                 key={index}
                                 data={d}
                             />

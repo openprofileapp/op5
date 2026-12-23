@@ -28,6 +28,13 @@ export default function Navbar() {
     const isBannerPage = pathname === "/";
     const hideBottomBorder = isBannerPage && !window.session?.userId && !scrolled;
 
+    const closeMobileDrawer = () => {
+        const drawer = document.getElementById("mobile-studio-drawer") as HTMLInputElement | null;
+        if (drawer) {
+            drawer.checked = false;
+        }
+    };
+
     const isActive = (url: string): boolean => {
         const target = new URL(url, window.location.origin);
 
@@ -67,6 +74,10 @@ export default function Navbar() {
     }, [isBannerPage]);
 
     useEffect(() => {
+        closeMobileDrawer();
+    }, [location.pathname, location.search]);
+
+    useEffect(() => {
         if (!window.session?.userId) {
             setUnreadCount(0);
             return;
@@ -100,7 +111,7 @@ export default function Navbar() {
                             subtext: `${data.id || ""}${data.id ? ": " : ""}${data.message}`,
                             type: "error",
                         }
-                    )
+                    );
                 }
 
                 setUnreadCount(Number(data.unreadCount ?? 0));
@@ -169,7 +180,7 @@ export default function Navbar() {
     useEffect(() => {
         if (!isSearchEditingRef.current) return;
 
-        const trimmed = query
+        const trimmed = query;
 
         if (trimmed && pathname !== "/search") return;
 
@@ -220,6 +231,13 @@ export default function Navbar() {
 
     if (!isTranslationReady) return null;
 
+    const usernames = window.session?.user?.usernames;
+    const primaryUsername =
+        usernames?.find((u) => u.isPrimary)?.username ?? usernames?.[0]?.username;
+    const isNightly = window.location.hostname.startsWith("nightly");
+    const canCreateAssets = window.session?.permissions?.array?.includes("CREATE_ASSETS");
+    const canCreateReports = window.session?.permissions?.array?.includes("CREATE_REPORTS");
+
     return (
         <>
             <LoginModal />
@@ -247,7 +265,7 @@ export default function Navbar() {
                         />
                     </Link>
 
-                    {window.location.hostname.startsWith("nightly") ? (
+                    {isNightly ? (
                         <div className="badge bg-nightly border border-nightly border-1 tooltip tooltip-bottom ml-3 p-3.5 flex justify-center rounded-sm">
                             Nightly
                             <div className="tooltip-content">
@@ -358,7 +376,7 @@ export default function Navbar() {
 
                     {window.session?.userId && (
                         <>
-                            {window.session.permissions.array.includes("CREATE_ASSETS") && (
+                            {canCreateAssets && (
                                 <button
                                     className="cursor-pointer tooltip tooltip-bottom tooltip-accent"
                                     data-tip="Create"
@@ -372,10 +390,7 @@ export default function Navbar() {
                                 </button>
                             )}
 
-                            {
-                                window.location.hostname.startsWith("nightly") &&
-                                window.session.permissions.array.includes("CREATE_REPORTS") &&
-                            (
+                            {canCreateReports && (
                                 <button
                                     className="cursor-pointer tooltip tooltip-bottom tooltip-accent"
                                     data-tip="Report Bug"
@@ -396,7 +411,7 @@ export default function Navbar() {
                                 </div>
                             </button>
 
-                            <Link 
+                            <Link
                                 className="cursor-pointer tooltip tooltip-bottom tooltip-accent"
                                 to={`${mainBaseUrl}/account/notifications`}
                             >
@@ -405,7 +420,7 @@ export default function Navbar() {
                                         {formatNumber(unreadCount).short}
                                     </span>
                                 )}
-                                
+
                                 <span className={`font-nerdfont text-xl ${unreadCount > 0 && "text-accent"}`}>󰂚</span>
                                 <div className="tooltip-content">
                                     <div className="font-bold">Notifications</div>
@@ -432,19 +447,13 @@ export default function Navbar() {
                 }`}
             >
                 <div className="navbar-start">
-                    <div className="dropdown">
-                        <div tabIndex={0} role="button" className="cursor-pointer ml-2">
-                            <span className="font-nerdfont text-2xl">󰍜</span>
-                        </div>
-                        <ul tabIndex={-1} className="menu dropdown-content bg-base-100 rounded-box z-1 mt-3 shadow p-4 flex flex-col gap-3 w-50">
-                            <Link className="link-hover" to="/">Home</Link>
-                            <Link className="link-hover" to="/search">Search</Link>
-                            <hr></hr>
-                            <Link className="link-hover" to="/account/dashboard">Dashboard</Link>
-                            <Link className="link-hover" to="/account/library">My library</Link>
-                            <Link className="link-hover" to="/account/partner">Partner Stats</Link>
-                        </ul>
-                    </div>
+                    <label
+                        htmlFor="mobile-studio-drawer"
+                        aria-label="Open navigation menu"
+                        className="cursor-pointer ml-2"
+                    >
+                        <span className="font-nerdfont text-2xl">󰍜</span>
+                    </label>
                 </div>
 
                 <div className="navbar-center">
@@ -455,21 +464,39 @@ export default function Navbar() {
                         />
                     </Link>
 
-                    <div className="badge badge-accent tooltip tooltip-bottom tooltip-accent ml-3 p-3.5 flex justify-center rounded-sm">
-                        Beta
-                        <div className="tooltip-content">
-                            <div className="font-bold">
-                                {`v${window.config.metadata.version.full}`}
-                            </div>
-                            <div className="text-xs">
-                                Released on {new Date(window.config.metadata.version.buildDate).toLocaleDateString("en-US", {
-                                    month: "2-digit",
-                                    day: "2-digit",
-                                    year: "numeric"
-                                })}
+                    {isNightly ? (
+                        <div className="badge bg-nightly border border-nightly border-1 tooltip tooltip-bottom ml-3 p-3.5 flex justify-center rounded-sm">
+                            Nightly
+                            <div className="tooltip-content">
+                                <div className="font-bold">
+                                    {`v${window.config.metadata.version.full}`}
+                                </div>
+                                <div className="text-xs">
+                                    Released on {new Date(window.config.metadata.version.buildDate).toLocaleDateString("en-US", {
+                                        month: "2-digit",
+                                        day: "2-digit",
+                                        year: "numeric"
+                                    })}
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    ) : (
+                        <div className="badge badge-accent tooltip tooltip-bottom tooltip-accent ml-3 p-3.5 flex justify-center rounded-sm">
+                            Beta
+                            <div className="tooltip-content">
+                                <div className="font-bold">
+                                    {`v${window.config.metadata.version.semver}-${window.config.metadata.version.stage}`}
+                                </div>
+                                <div className="text-xs">
+                                    Released on {new Date(window.config.metadata.version.buildDate).toLocaleDateString("en-US", {
+                                        month: "2-digit",
+                                        day: "2-digit",
+                                        year: "numeric"
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className="navbar-end">
@@ -482,71 +509,273 @@ export default function Navbar() {
                 </div>
             </div>
 
-            <div className="dock md:hidden border-t border-base-300 z-999">
-                <Link
-                    to={`${mainBaseUrl}`}
-                    className={isActive("/") ? "text-accent" : ""}
-                >
-                    <div className="text-xl font-nerdfont"></div>
-                    <span className="dock-label">Home</span>
-                </Link>
+            <div className="drawer md:hidden">
+                <input
+                    id="mobile-studio-drawer"
+                    type="checkbox"
+                    className="drawer-toggle"
+                />
 
-                <Link
-                    to={`${studioBaseUrl}/dashboard`}
-                    className={isActive(`${studioBaseUrl}/dashboard`) ? "text-accent" : ""}
-                >
-                    <div className="text-xl font-nerdfont">󰕮</div>
-                    <span className="dock-label">Dashboard</span>
-                </Link>
+                <div className="drawer-side z-10000">
+                    <label
+                        htmlFor="mobile-studio-drawer"
+                        aria-label="Close navigation menu"
+                        className="drawer-overlay"
+                    />
 
-                <button
-                    className="bg-accent rounded-4xl"
-                    onClick={() => {
-                        if (!window.session?.userId) {
-                            (document.getElementById("login") as HTMLDialogElement | null)?.showModal();
-                            return;
-                        }
+                    <aside className="flex min-h-full w-72 max-w-[85vw] flex-col bg-base-100 border-r border-base-300">
+                        <div className="navbar border-b border-base-300 px-3 justify-between">
+                            <NavbarUser />
 
-                        (document.getElementById("create-asset") as HTMLDialogElement | null)?.showModal();
-                    }}
-                >
-                    <div className="text-xl font-nerdfont"></div>
-                    <span className="dock-label">Create</span>
-                </button>
-
-                <Link
-                    to={`${mainBaseUrl}/account/notifications`}
-                    className={isActive(`${mainBaseUrl}/account/notifications`) ? "text-accent" : ""}
-                >
-                    <div className="text-xl font-nerdfont">󰂚</div>
-                    <span className="dock-label">Notifications</span>
-                </Link>
-
-                <Link
-                    to={
-                        window.session?.user?.usernames?.[0]
-                            ? `${mainBaseUrl}/user/${window.session.user.usernames?.[0].username}`
-                            : `${mainBaseUrl}/account/dashboard`
-                    }
-                    className={
-                        isActive(`/user/${window.session?.user?.usernames?.[0].username}`)
-                            ? "text-accent"
-                            : ""
-                    }
-                >
-                    <div className="avatar mb-[0.8px]">
-                        <div className="w-6 h-6 rounded-full overflow-hidden">
-                            <img
-                                src={`${cdnBaseUrl}${window.session?.user?.avatar || window.config.metadata.assets.noImage}`}
-                                alt="My Profile"
-                                className="w-full h-full object-cover"
-                            />
+                            <label
+                                htmlFor="mobile-studio-drawer"
+                                aria-label="Close navigation menu"
+                                className="btn btn-ghost btn-square btn-sm font-nerdfont text-lg"
+                            >
+                                
+                            </label>
                         </div>
-                    </div>
 
-                    <span className="dock-label">My Profile</span>
-                </Link>
+                        <div className="menu w-full flex-1 justify-between px-2 py-3 overflow-y-auto">
+                            <ul>
+                                <li>
+                                    <Link
+                                        to="/"
+                                        className={`flex items-center gap-4 ${isActive("/") ? "active font-medium" : ""}`}
+                                        onClick={closeMobileDrawer}
+                                    >
+                                        <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                        <span className="text-sm">Home</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        to="/trending"
+                                        className={`flex items-center gap-4 ${isActive("/trending") ? "active font-medium" : ""}`}
+                                        onClick={closeMobileDrawer}
+                                    >
+                                        <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center">󰺓</span>
+                                        <span className="text-sm">Trending</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        to="/popular"
+                                        className={`flex items-center gap-4 ${isActive("/popular") ? "active font-medium" : ""}`}
+                                        onClick={closeMobileDrawer}
+                                    >
+                                        <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                        <span className="text-sm">Popular</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        to="/recent"
+                                        className={`flex items-center gap-4 ${isActive("/recent") ? "active font-medium" : ""}`}
+                                        onClick={closeMobileDrawer}
+                                    >
+                                        <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                        <span className="text-sm">New & Updated</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        to="/search"
+                                        className={`flex items-center gap-4 ${isActive("/search") ? "active font-medium" : ""}`}
+                                        onClick={closeMobileDrawer}
+                                    >
+                                        <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                        <span className="text-sm">Search</span>
+                                    </Link>
+                                </li>
+
+                                <hr className="my-2 border-base-300" />
+
+                                <li>
+                                    <details open={isActive("/browse")}>
+                                        <summary className="flex items-center gap-4">
+                                            <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center">󰉓</span>
+                                            <span className="text-sm">Browse</span>
+                                        </summary>
+                                        <ul>
+                                            <li>
+                                                <Link 
+                                                    to="/browse"
+                                                    className="flex items-center gap-4"
+                                                    onClick={closeMobileDrawer}
+                                                >
+                                                    <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                                    <span className="text-sm">All</span>
+                                                </Link>
+                                            </li>
+
+                                            <hr/>
+
+                                            {recommendedTags.map((item) => (
+                                                <li key={item.tag}>
+                                                    <Link
+                                                        to={`/browse/${item.tag}`}
+                                                        className="flex items-center gap-4"
+                                                        onClick={closeMobileDrawer}
+                                                    >
+                                                        <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                                        <span className="text-sm">{item.name}</span>
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
+                                </li>
+                                
+                                {window.session.userId && (
+                                    <>
+                                        <hr className="my-2 border-base-300" />
+
+                                        <li>
+                                            <a
+                                                href={`${studioBaseUrl}/content`}
+                                                className="flex items-center gap-4"
+                                                onClick={closeMobileDrawer}
+                                            >
+                                                <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                                <span className="text-sm">Go to Studio</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <Link
+                                                to="/account/library"
+                                                className="flex items-center gap-4"
+                                                onClick={closeMobileDrawer}
+                                            >
+                                                <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center">󰪷</span>
+                                                <span className="text-sm">Your Library</span>
+                                            </Link>
+                                        </li>
+
+                                        {window.session.permissions.array.includes("PARTNER_ACCESS") && (
+                                            <li>
+                                                <Link
+                                                    to="/account/partner"
+                                                    className="flex items-center gap-4"
+                                                    onClick={closeMobileDrawer}
+                                                >
+                                                    <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                                    <span className="text-sm">Partner Stats</span>
+                                                </Link>
+                                            </li>
+                                        )}
+                                    </>
+                                )}
+                            </ul>
+
+                            {window.session.userId && (
+                                <ul className="pt-2 border-t border-base-300">
+                                    {canCreateReports && (
+                                        <li>
+                                            <button
+                                                type="button"
+                                                className="flex items-center gap-4"
+                                                onClick={() => {
+                                                    closeMobileDrawer();
+                                                    bugReportModal.open();
+                                                }}
+                                            >
+                                                <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                                <span className="text-sm">Report Bug</span>
+                                            </button>
+                                        </li>
+                                    )}
+
+                                    <li>
+                                        <Link
+                                            to={`${mainBaseUrl}/account/settings`}
+                                            className="flex items-center gap-4"
+                                            onClick={closeMobileDrawer}
+                                        >
+                                            <span className="font-nerdfont text-xl flex h-8 w-5 items-center justify-center"></span>
+                                            <span className="text-sm">Settings</span>
+                                        </Link>
+                                    </li>
+                                </ul>
+                            )}
+                        </div>
+                    </aside>
+                </div>
             </div>
+
+            {window.session.userId && (
+                <div className="dock md:hidden border-t border-base-300 z-999">
+                    <Link
+                        to={`${mainBaseUrl}`}
+                        className={isActive("/") ? "text-accent" : ""}
+                    >
+                        <div className="text-xl font-nerdfont"></div>
+                        <span className="dock-label">Home</span>
+                    </Link>
+
+                    <Link
+                        to={`${studioBaseUrl}/content`}
+                        className={isActive(`${studioBaseUrl}/content`) ? "text-accent" : ""}
+                    >
+                        <div className="text-xl font-nerdfont"></div>
+                        <span className="dock-label">Studio</span>
+                    </Link>
+
+                    <button
+                        className="bg-accent rounded-4xl"
+                        onClick={() => {
+                            if (!window.session?.userId) {
+                                (document.getElementById("login") as HTMLDialogElement | null)?.showModal();
+                                return;
+                            }
+
+                            (document.getElementById("create-asset") as HTMLDialogElement | null)?.showModal();
+                        }}
+                    >
+                        <div className="text-xl font-nerdfont"></div>
+                        <span className="dock-label">Create</span>
+                    </button>
+
+                    <Link
+                        to={`${mainBaseUrl}/account/notifications`}
+                        className={isActive(`${mainBaseUrl}/account/notifications`) ? "text-accent" : ""}
+                    >
+                        {unreadCount > 0 && window.session?.user?.presence !== "dnd" ? (
+                            <div className="badge badge-accent badge-sm font-semibold mb-1">
+                                {formatNumber(unreadCount).short}
+                            </div>
+                        ) : (
+                            <div className="text-xl font-nerdfont">󰂚</div>
+                        )}
+                        <span className="dock-label">Notifications</span>
+                    </Link>
+
+                    <Link
+                        to={
+                            primaryUsername
+                                ? `${mainBaseUrl}/user/${primaryUsername}`
+                                : `${mainBaseUrl}/account`
+                        }
+                        className={
+                            primaryUsername && isActive(`/user/${primaryUsername}`)
+                                ? "text-accent"
+                                : ""
+                        }
+                    >
+                        <div className="avatar mb-[0.8px]">
+                            <div className="w-6 h-6 rounded-full overflow-hidden">
+                                <img
+                                    src={`${cdnBaseUrl}${window.session?.user?.avatar || window.config.metadata.assets.noImage}`}
+                                    alt="My Profile"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                        </div>
+
+                        <span className="dock-label">My Profile</span>
+                    </Link>
+                </div>
+            )}
         </>
     );
 }

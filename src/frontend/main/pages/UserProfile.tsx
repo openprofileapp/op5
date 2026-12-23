@@ -722,7 +722,7 @@ export default function UserProfile() {
 
             <div style={{backgroundColor: data?.isAuraEnabled ? hexToRgba(data?.auraPrimary, 0.05) : "transparent"}}>
                 {data?.status && ( 
-                    <div className="relative top-5 left-42 w-317">
+                    <div className="relative top-5 left-42 w-317 z-5">
                         <div className="absolute glass bg-[#00000085] rounded-full h-4 w-4 top-6 left-25.5 z-1" />
                         <div className="absolute glass bg-[#00000085] rounded-full h-3 w-3 top-10 left-23 z-1" />
 

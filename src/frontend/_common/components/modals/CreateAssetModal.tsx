@@ -87,7 +87,7 @@ export interface DataProps {
 export default function CreateAssetModal() {
     const { ready: isTranslationReady } = useTranslation();
     const navigate = useNavigate();
-    const { 
+    const {
         newBlockModal,
         dataEditorModal,
         createCharacterModal,
@@ -192,18 +192,18 @@ export default function CreateAssetModal() {
 
     return (
         <dialog id="create-asset" className="modal">
-            <div className={`modal-box flex flex-col ${TYPES.length > 5 ? "max-w-245" : ""}`}>
-                <form method="dialog">
+            <div className={`modal-box flex flex-col max-h-[90dvh] overflow-hidden relative ${TYPES.length > 5 ? "max-w-245" : ""}`}>
+                <form method="dialog" className="shrink-0">
                     <button
                         type="submit"
-                        className="absolute right-0 top-0 m-5 text-2xl font-nerdfont cursor-pointer"
+                        className="absolute right-0 top-0 m-5 text-2xl font-nerdfont cursor-pointer z-10"
                     >
                         
                     </button>
                 </form>
 
-                <div className="absolute top-12 left-6 right-6 md:relative md:top-0 md:right-0 md:left-0 pointer-events-none mb-8">
-                    <h3 className="font-nerdfont text-6xl text-center mb-4">
+                <div className="shrink-0 mb-4">
+                    <h3 className="font-nerdfont text-5xl md:text-6xl text-center mb-2 md:mb-4">
                         
                     </h3>
 
@@ -211,12 +211,12 @@ export default function CreateAssetModal() {
                         New Asset
                     </h3>
 
-                    <p className="text-center text-sm text-sub py-4">
+                    <p className="text-center text-sm text-sub pt-2 pb-1 md:py-4">
                         What type of asset do you want to create?
                     </p>
                 </div>
 
-                <div>
+                <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                     {loading && (
                         <div className="flex justify-center py-10">
                             <span className="loading loading-spinner" />
@@ -226,17 +226,17 @@ export default function CreateAssetModal() {
                     {!loading && (
                         <div
                             className={`grid gap-2 ${
-                                TYPES.length > 5 ? "grid-cols-2" : "grid-cols-1"
+                                TYPES.length > 5 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
                             }`}
                         >
                             {TYPES.map((m) => (
                                 <button
                                     key={m.method}
                                     type="button"
-                                    className={`btn bg-base-100 border border-base-300 gap-4 h-16 ${m.disabled ? "opacity-50 cursor-default" : ""}`}
+                                    className={`btn bg-base-100 border border-base-300 gap-4 min-h-16 h-auto py-2 justify-start ${m.disabled ? "opacity-50 cursor-default" : ""}`}
                                     onClick={() => handleSelectType(m)}
                                 >
-                                    <div className="text-xl w-6 font-nerdfont">
+                                    <div className="text-xl w-6 font-nerdfont shrink-0">
                                         {m.icon.trim().startsWith("<svg") ? (
                                             <span dangerouslySetInnerHTML={{ __html: m.icon }} />
                                         ) : (
@@ -244,7 +244,7 @@ export default function CreateAssetModal() {
                                         )}
                                     </div>
 
-                                    <div className="flex flex-col text-left flex-1">
+                                    <div className="flex flex-col text-left flex-1 min-w-0">
                                         <div>{m.title}</div>
 
                                         <div className="text-xs font-normal text-sub">
