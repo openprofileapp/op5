@@ -181,7 +181,7 @@ export default function Character() {
         const fetchTemplate = async () => {
             try {
                 const response = await fetch(
-                    `${apiBaseUrl}/v3/characters/drafts?id=${assetId}`,
+                    `${apiBaseUrl}/v3/characters/drafts?id=${assetId}&includeMedia=true&includeChangelogs=true`,
                     { credentials: "include" }
                 );
 
