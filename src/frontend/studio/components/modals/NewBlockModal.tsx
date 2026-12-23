@@ -35,6 +35,7 @@ export interface NewBlockModalOptions {
     types: CategoryIdType[];
     onAddBlock: (data: NewBlockType) => boolean | Promise<boolean>;
     skipSelect: boolean;
+    isAsset: boolean;
 }
 
 export interface NewBlockModalRef {
@@ -71,6 +72,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [count, setCount] = useState<number>(0);
+    const [isAsset, setIsAsset] = useState<boolean>(false);
 
     const resetForm = useCallback(() => {
         optionsRef.current = null;
@@ -89,6 +91,7 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
         setCount(0);
         setType(undefined);
         setTags([]);
+        setIsAsset(false);
     }, []);
 
     useImperativeHandle(ref, () => ({
@@ -99,6 +102,8 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
             if (modalOptions.skipSelect) {
                 setScreen("configure");
             }
+
+            setIsAsset(modalOptions.isAsset);
         },
         close: () => {
             modalRef.current?.close();
@@ -242,7 +247,9 @@ const NewBlockModal = forwardRef<NewBlockModalRef, object>((_, ref) => {
         if (isSuccess) {
             modalRef.current?.close();
 
-            window.location.assign(`${studioBaseUrl}/blocks`);
+            if (isAsset) {
+                window.location.assign(`${studioBaseUrl}/blocks`);
+            }
         } else {
             setIsSaving(false);
         }
