@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import { db, mdb } from "../db.js";
 import { log } from "../../instances.js";
 import { BadgeNameType } from "../../../../_common/types/badge.type.js";
+import { config } from "../../../../../app.config.js";
 
 const allowed: readonly BadgeNameType[] = [
     "OFFICIAL",
@@ -134,7 +135,7 @@ db.notifications.transaction(q => {
             canProceed = true;
 
             d.type = "GIFTED_PREMIUM";
-            d.source = "9534968913312158";
+            d.source = config.supportAccountId;
             d.count = -1
         }
 

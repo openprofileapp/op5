@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import { db, mdb } from "../../db.js";
 import PlatformPermissionsService from "../../../../_common/services/platformPermissions.service.js";
 import { log } from "../../../instances.js";
+import { config } from "../../../../../../app.config.js";
 
 const result = mdb.accounts.query("SELECT * from private");
 
@@ -31,7 +32,7 @@ db.accounts.transaction(q => {
             d.permissions = PlatformPermissionsService.getRole("admin").value;
         }
 
-        if (d.id === "9534968913312158") {
+        if (d.id === config.supportAccountId) {
             d.permissions = PlatformPermissionsService.encode(["SUPER_ADMIN"]);
         }
 

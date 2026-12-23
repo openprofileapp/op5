@@ -1,9 +1,10 @@
 import { db } from "../../db.js";
 import { log } from "../../../instances.js";
 import { RowItemType } from "../../../../../_common/types/blocks/row.type.js";
+import { config } from "../../../../../../app.config.js";
 
 // @openprofile
-const createdBy = "9534968913312158";
+const createdBy = config.supportAccountId;
 
 const index: Partial<RowItemType>[] = [
     {

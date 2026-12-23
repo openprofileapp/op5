@@ -1,9 +1,10 @@
 import { db } from "../../db.js";
 import { log } from "../../../instances.js";
 import { BlockItemType } from "../../../../../_common/types/blocks/block.type.js";
+import { config } from "../../../../../../app.config.js";
 
 // @openprofile
-const ownerId = "9534968913312158";
+const ownerId = config.supportAccountId;
 
 const index: Partial<BlockItemType>[] = [
     {

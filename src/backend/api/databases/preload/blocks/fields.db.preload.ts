@@ -1,9 +1,10 @@
 import { db } from "../../db.js";
 import { log } from "../../../instances.js";
 import { FieldItemType } from "../../../../../_common/types/blocks/field.type.js";
+import { config } from "../../../../../../app.config.js";
 
 // @openprofile
-const createdBy = "9534968913312158";
+const createdBy = config.supportAccountId;
 
 const index: Partial<FieldItemType>[] = [
     {

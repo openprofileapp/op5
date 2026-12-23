@@ -3,7 +3,7 @@ import { log } from "../../../instances.js";
 import { ValueType } from "framer-motion";
 
 // @openprofile
-// const author = "9534968913312158";
+// const author = config.supportAccountId;
 
 const index: Partial<ValueType>[] = [
     /*{
