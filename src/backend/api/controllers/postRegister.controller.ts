@@ -216,7 +216,7 @@ export const postRegisterController = async (req: Request, res: Response) => {
                 await sendNotificationService(
                     id,
                     notification as NotificationNameType,
-                    { sourceId: "9534968913312158", count: -1 }
+                    { sourceId: config.supportAccountId, count: -1 }
                 );
             } else {
                 await sendNotificationService(
@@ -226,12 +226,6 @@ export const postRegisterController = async (req: Request, res: Response) => {
             }
         }
 
-        await postInteractionService(
-            id,
-            "9534968913312158", 
-            "follows"
-        );
-
         await wc.callAPI(
             `https://${config.domains.discord_api}/v1/notifications/accounts/new`,
             {
@@ -239,6 +233,12 @@ export const postRegisterController = async (req: Request, res: Response) => {
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
                 body: { userId: id, inviteCode }
             }
+        );
+
+        await postInteractionService(
+            id,
+            config.supportAccountId, 
+            "follows"
         );
     } catch(error) {
         if (error instanceof AdvancedError) {
