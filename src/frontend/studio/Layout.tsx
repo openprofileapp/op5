@@ -7,9 +7,11 @@ import LoginModal from "../_common/components/modals/LoginModal.js";
 import MfaModal from "../_common/components/modals/MfaModal.js";
 import NavbarUser from "../_common/components/NavbarUser.js";
 import CreateAssetModal from "../_common/components/modals/CreateAssetModal.js";
+import { useModals } from "../_common/hooks/ModalContext.hook.js";
 
 export default function Layout() {
     const { t, ready: isTranslationReady } = useTranslation();
+    const { bugReportModal } = useModals();
 
     const contentDetailsRef = useRef(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(!window.matchMedia("(max-width: 768px)").matches);
@@ -72,7 +74,7 @@ export default function Layout() {
                         <div className="flex">
                             {window.session.permissions.array.includes("CREATE_ASSETS") && (
                                 <button
-                                    className="cursor-pointer tooltip tooltip-bottom tooltip-accent mr-6"
+                                    className="cursor-pointer tooltip tooltip-bottom tooltip-accent mr-5"
                                     data-tip="Create"
                                     data-guide="create"
                                     onClick={() => {
@@ -81,6 +83,19 @@ export default function Layout() {
                                     }}
                                 >
                                     <span className="font-nerdfont text-xl"></span>
+                                </button>
+                            )}
+
+                            {window.session.permissions.array.includes("CREATE_REPORTS") && (
+                                <button
+                                    className="mr-5 cursor-pointer tooltip tooltip-bottom tooltip-accent"
+                                    data-tip="Report Bug"
+                                    data-guide="report"
+                                    onClick={() => {
+                                        bugReportModal.open();
+                                    }}
+                                >
+                                    <span className="font-nerdfont text-xl"></span>
                                 </button>
                             )}
 
