@@ -19,6 +19,13 @@ import { ChangelogType } from "../../../../_common/types/changelogs.type.js";
 import { assertAutomodFilters } from "../../../_common/asserts/automod.assert.js";
 import { config } from "../../../../../app.config.js";
 import getEnv from "../../../../_common/helpers/getEnv.js";
+import importCharacterService from "../../services/importCharacter.service.js";
+import { updateTemplateUses } from "../../helpers/manageUses.js";
+import { TemplateFieldItemType } from "../../../../_common/types/template/field.type.js";
+import { TemplateCategoryItemType } from "../../../../_common/types/template/category.type.js";
+import { TemplateBlockItemType } from "../../../../_common/types/template/block.type.js";
+import { TemplateRowItemType } from "../../../../_common/types/template/row.type.js";
+import { TemplateValueType } from "../../../../_common/types/template/value.type.js";
 
 const ALLOWED_VISIBILITIES = ["public", "unlisted", "registered", "followers", "friends", "private"];
 const VALID_SEND_VISIBILITIES = ["default", "public", "registered", "followers", "friends", "private"] as const;
@@ -45,7 +52,7 @@ export const updateCharacters = async (req: Request, res: Response) => {
     try {
         const requestedId = typeof req.params.id === "string" ? req.params.id.trim() : "";
         const isCreate = !requestedId;
-        const { data } = req.body;
+        const { data, isImport , importedData } = req.body;
 
         await assertBearer(req);
         assertAccount(req.session);
@@ -416,12 +423,340 @@ export const updateCharacters = async (req: Request, res: Response) => {
                 assertDbSuccess(extraResult);
             };
 
+            if (data.template) {
+                const templateId = String(data.template);
+                const userId = String(req.session.userId);
+
+                const categoryIdMap = new Map<string, string>();
+                const blockIdMap = new Map<string, string>();
+                const rowIdMap = new Map<string, string>();
+                const fieldIdMap = new Map<string, string>();
+
+                let isDraftTemplate = true;
+
+                const getTemplate = db.templates.query<{ id: string }>(
+                    `SELECT 1
+                    FROM drafts
+                    WHERE id = ?
+                    AND ownerId = ?`,
+                    [templateId, userId]
+                );
+
+                assertDbSuccess(getTemplate);
+
+                if (getTemplate.rowCount === 0) {
+                    isDraftTemplate = false;
+                }
+
+                const prefix = isDraftTemplate ? "draft" : "published";
+
+                const sourceCategories = db.templates.query<TemplateCategoryItemType>(
+                    `SELECT *
+                    FROM ${prefix}_categories
+                    WHERE templateId = ?
+                    ORDER BY position ASC`,
+                    [templateId]
+                );
+
+                assertDbSuccess(sourceCategories);
+
+                sourceCategories.rows.forEach((category) => {
+                    const newCategoryId = snowflake.gen();
+                    categoryIdMap.set(category.categoryId, newCategoryId);
+
+                    const typesValue =
+                        typeof category.types === "string"
+                            ? category.types
+                            : JSON.stringify(category.types ?? []);
+
+                    const insertCategory = db.characters.query(
+                        `INSERT INTO draft_categories (
+                            assetId,
+                            categoryId,
+                            types,
+                            label,
+                            position,
+                            createdBy
+                        ) VALUES (?, ?, ?, ?, ?, ?)`,
+                        [
+                            id,
+                            newCategoryId,
+                            typesValue,
+                            category.label ?? null,
+                            category.position,
+                            userId
+                        ]
+                    );
+
+                    assertDbSuccess(insertCategory);
+                });
+
+                const sourceBlocks = db.templates.query<TemplateBlockItemType>(
+                    `SELECT *
+                    FROM ${prefix}_blocks
+                    WHERE templateId = ?
+                    ORDER BY position ASC`,
+                    [templateId]
+                );
+
+                assertDbSuccess(sourceBlocks);
+
+                sourceBlocks.rows.forEach((block) => {
+                    const newCategoryId = categoryIdMap.get(block.categoryId);
+                    if (!newCategoryId) return;
+
+                    const newBlockId = snowflake.gen();
+                    blockIdMap.set(block.blockId, newBlockId);
+
+                    const insertBlock = db.characters.query(
+                        `INSERT INTO draft_blocks (
+                            assetId,
+                            categoryId,
+                            blockId,
+                            sourceBlockId,
+                            isSourceBlockConnected,
+                            icon,
+                            label,
+                            description,
+                            position,
+                            createdBy
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [
+                            id,
+                            newCategoryId,
+                            newBlockId,
+                            block.sourceBlockId ?? block.blockId,
+                            block.isSourceBlockConnected ? 1 : 0,
+                            block.icon ?? null,
+                            block.label ?? null,
+                            block.description ?? null,
+                            block.position,
+                            userId
+                        ]
+                    );
+
+                    assertDbSuccess(insertBlock);
+                });
+
+                const sourceRows = db.templates.query<TemplateRowItemType>(
+                    `SELECT *
+                    FROM ${prefix}_rows
+                    WHERE templateId = ?
+                    ORDER BY position ASC`,
+                    [templateId]
+                );
+
+                assertDbSuccess(sourceRows);
+
+                sourceRows.rows.forEach((row) => {
+                    const newBlockId = blockIdMap.get(row.blockId);
+                    if (!newBlockId) return;
+
+                    const newRowId = snowflake.gen();
+                    rowIdMap.set(row.rowId, newRowId);
+
+                    const insertRow = db.characters.query(
+                        `INSERT INTO draft_rows (
+                            assetId,
+                            rowId,
+                            blockId,
+                            position,
+                            createdBy
+                        ) VALUES (?, ?, ?, ?, ?)`,
+                        [
+                            id,
+                            newRowId,
+                            newBlockId,
+                            row.position,
+                            userId
+                        ]
+                    );
+
+                    assertDbSuccess(insertRow);
+                });
+
+                const sourceFields = db.templates.query<TemplateFieldItemType>(
+                    `SELECT *
+                    FROM ${prefix}_fields
+                    WHERE templateId = ?
+                    ORDER BY position ASC`,
+                    [templateId]
+                );
+
+                assertDbSuccess(sourceFields);
+
+                sourceFields.rows.forEach((field) => {
+                    const newRowId = rowIdMap.get(field.rowId);
+                    if (!newRowId) return;
+
+                    const originalFieldId = field.fieldId;
+
+                    const getFieldIdResult = db.characters.query(
+                        `SELECT 1
+                        FROM draft_fields
+                        WHERE fieldId = ?
+                        AND assetId = ?`,
+                        [originalFieldId, id]
+                    );
+
+                    assertDbSuccess(getFieldIdResult);
+
+                    let newFieldId = originalFieldId;
+
+                    if (getFieldIdResult.rowCount !== 0) {
+                        newFieldId = `${originalFieldId}-${snowflake.gen()}`;
+                    }
+
+                    fieldIdMap.set(originalFieldId, newFieldId);
+
+                    const parsedOptions =
+                        typeof field.options === "string"
+                            ? (() => {
+                                try {
+                                    return JSON.parse(field.options);
+                                } catch {
+                                    return null;
+                                }
+                            })()
+                            : field.options;
+
+                    const serializedOptions =
+                        typeof field.options === "string"
+                            ? field.options
+                            : JSON.stringify(field.options ?? {});
+
+                    const insertField = db.characters.query(
+                        `INSERT INTO draft_fields (
+                            assetId,
+                            rowId,
+                            fieldId,
+                            flex,
+                            type,
+                            label,
+                            placeholder,
+                            options,
+                            guide,
+                            isLocked,
+                            position,
+                            createdBy
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [
+                            id,
+                            newRowId,
+                            newFieldId,
+                            field.flex,
+                            field.type ?? "text",
+                            field.label ?? "",
+                            field.placeholder ?? "",
+                            serializedOptions,
+                            field.guide ?? "",
+                            field.isLocked ? 1 : 0,
+                            field.position,
+                            userId
+                        ]
+                    );
+
+                    assertDbSuccess(insertField);
+
+                    if (parsedOptions?.dataset) {
+                        const updateResult = db.characters.query(
+                            `UPDATE draft_datasets
+                            SET uses = uses + 1
+                            WHERE id = ?`,
+                            [parsedOptions.dataset]
+                        );
+
+                        assertDbSuccess(updateResult);
+                    }
+                });
+
+                const sourceValues = db.templates.query<TemplateValueType>(
+                    `SELECT *
+                    FROM ${prefix}_values
+                    WHERE templateId = ?`,
+                    [templateId]
+                );
+
+                assertDbSuccess(sourceValues);
+
+                sourceValues.rows.forEach((value) => {
+                    const targetFieldId = fieldIdMap.get(value.fieldId);
+                    if (!targetFieldId) return;
+
+                    const insertValue = db.characters.query(
+                        `INSERT INTO draft_values (
+                            assetId,
+                            fieldId,
+                            authorId,
+                            content
+                        ) VALUES (?, ?, ?, ?)
+                        ON CONFLICT (assetId, fieldId) DO UPDATE SET
+                            authorId = excluded.authorId,
+                            content = excluded.content,
+                            date = excluded.date`,
+                        [
+                            id,
+                            targetFieldId,
+                            userId,
+                            value.content
+                        ]
+                    );
+
+                    assertDbSuccess(insertValue);
+                });
+
+                const sourceMedia = db.media.query<MediaType>(
+                    `SELECT *
+                    FROM ${prefix}_content
+                    WHERE assetId = ?`,
+                    [templateId]
+                );
+
+                assertDbSuccess(sourceMedia);
+
+                sourceMedia.rows.forEach((media) => {
+                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                    // @ts-ignore
+                    const targetFieldId = fieldIdMap.get(media.fieldId);
+                    if (!targetFieldId) return;
+
+                    const insertMedia = db.media.query(
+                        `INSERT INTO draft_content (
+                            assetId,
+                            fieldId,
+                            url,
+                            description,
+                            credit,
+                            addedBy
+                        ) VALUES (?, ?, ?, ?, ?, ?)
+                        ON CONFLICT (assetId, fieldId) DO UPDATE SET
+                            url = excluded.url,
+                            description = excluded.description,
+                            credit = excluded.credit,
+                            addedBy = excluded.addedBy,
+                            date = excluded.date`,
+                        [
+                            id,
+                            targetFieldId,
+                            media.url,
+                            media.description,
+                            media.credit,
+                            userId
+                        ]
+                    );
+
+                    assertDbSuccess(insertMedia);
+                });
+
+                updateTemplateUses(templateId, "add");
+            }
+
             await wc.callAPI(
                 `https://${config.domains.discord_api}/v1/notifications/characters/new`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
-                    body: { userId: req.session.userId, assetId: id }
+                    body: { userId: req.session.userId, assetId: id, isImport }
                 }
             );
         } else if (updates.length > 0) {
@@ -593,6 +928,10 @@ export const updateCharacters = async (req: Request, res: Response) => {
         }
 
         updateCharacterLastEditedDate(id);
+
+        if (isImport) {
+            await importCharacterService(req.session.userId, id, importedData)
+        }
 
         return res.status(isCreate ? 201 : 200).json({
             ok: true,
