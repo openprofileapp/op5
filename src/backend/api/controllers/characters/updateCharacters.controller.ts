@@ -128,14 +128,14 @@ export const updateCharacters = async (req: Request, res: Response) => {
 
         if (data.avatar) {
             uploadedAvatar = await uploadFile({
-                folder: `users/avatars/${id}`,
+                folder: `characters/avatars/${id}`,
                 fileInput: data.avatar
             });
         }
 
         if (data.animatedAvatar) {
             uploadedAnimatedAvatar = await uploadFile({
-                folder: `users/avatars/${id}`,
+                folder: `characters/avatars/${id}`,
                 fileInput: data.animatedAvatar
             });
         }
