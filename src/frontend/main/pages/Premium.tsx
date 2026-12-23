@@ -6,6 +6,7 @@ import { authBaseUrl } from "../../_common/scripts/domains.js";
 import { useModals } from "../../_common/hooks/ModalContext.hook.js";
 import { GetSubscriptionType } from "../../../_common/types/subscription.type.js";
 import { toast } from "../../_common/scripts/toast.js";
+import LoginModal from "../../_common/components/modals/LoginModal.js";
 
 export default function Premium() {
     const { ready: isTranslationReady } = useTranslation();
@@ -17,6 +18,8 @@ export default function Premium() {
 
     useEffect(() => {
         const fetchSubscription = async () => {
+            if (!window.session.userId) return;
+
             try {
                 const response = await fetch(
                     `${authBaseUrl}/billing/subscription`,
@@ -109,6 +112,8 @@ export default function Premium() {
             <Metadata
                 title="Premium"
             />
+
+            <LoginModal />
 
             <div className="flex flex-col gap-12 min-h-[calc(100vh-64px)] items-center justify-center py-16">
                 <span className="text-4xl font-bold pointer-events-none">
@@ -218,7 +223,14 @@ export default function Premium() {
                             <div className="mt-6">
                                 <button
                                     className={`btn bg-premium text-black btn-block ${isPrecursor || isPremium || isPremiumActivating ? "btn-disabled" : ""}`}
-                                    onClick={subscribeModal.open}
+                                    onClick={() => {
+                                        if (window.session.userId) {
+                                            subscribeModal.open()
+                                        } else {
+                                            const dialog = document.getElementById("login") as HTMLDialogElement | null;
+                                            dialog?.showModal();
+                                        }
+                                    }}
                                     disabled={isPrecursor || isPremium || isPremiumActivating}
                                 >
                                     {isPremiumActivating && (
