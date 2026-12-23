@@ -10,6 +10,7 @@ import { apiBaseUrl } from "../../_common/scripts/domains.js";
 import { GetUserItemType } from "../../../_common/types/user.type.js";
 import UserCard from "../../_common/components/UserCard.js";
 import { useModals } from "../../_common/hooks/ModalContext.hook.js";
+import LoginModal from "../../_common/components/modals/LoginModal.js";
 
 type TabType =
     | "characters"
@@ -257,6 +258,8 @@ export default function Search() {
                 image={`/render/landscape/6690301862165288`}
             />
 
+            <LoginModal />
+
             <div className="px-4 py-4 md:px-14">
                 <form
                     onSubmit={handleMobileSearchSubmit}
@@ -355,7 +358,14 @@ export default function Search() {
                             <button
                                 type="button"
                                 className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium"
-                                onClick={() => void createCharacterModal.open({ displayName: query })}
+                                onClick={() => {
+                                    if (window.session.userId) {
+                                        createCharacterModal.open({ displayName: query })
+                                    } else {
+                                        const dialog = document.getElementById("login") as HTMLDialogElement | null;
+                                        dialog?.showModal();
+                                    }
+                                }}
                             >
                                 Create Character
                             </button>

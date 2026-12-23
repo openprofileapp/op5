@@ -9,6 +9,7 @@ import { Pagination } from "../../_common/components/Pagination.js";
 import { TypeableDropdownInput } from "../../_common/components/TypeableDropdownInput.js";
 import { apiBaseUrl } from "../../_common/scripts/domains.js";
 import { useModals } from "../../_common/hooks/ModalContext.hook.js";
+import LoginModal from "../../_common/components/modals/LoginModal.js";
 
 export interface CharacterProfile {
     id: string | number;
@@ -151,7 +152,12 @@ export default function Browse() {
 
     return (
         <>
-            <Metadata title="Search" allowIndex={false} />
+            <Metadata 
+                title="Search"
+                allowIndex={false}
+            />
+
+            <LoginModal />
 
             <div className="px-4 py-4 md:px-14">
                 <div className="px-0 flex flex-row gap-3">
@@ -207,7 +213,14 @@ export default function Browse() {
                             <button
                                 type="button"
                                 className="mt-6 rounded btn btn-accent px-6 py-2 text-sm font-medium"
-                                onClick={() => createCharacterModal.open({ tags: [`${tag}`] })}
+                                onClick={() => {
+                                    if (window.session.userId) {
+                                        createCharacterModal.open({ tags: [`${tag}`] })
+                                    } else {
+                                        const dialog = document.getElementById("login") as HTMLDialogElement | null;
+                                        dialog?.showModal();
+                                    }
+                                }}
                             >
                                 Create Character
                             </button>
