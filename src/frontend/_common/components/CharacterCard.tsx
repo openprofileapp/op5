@@ -444,7 +444,10 @@ export default function CharacterCard({
                     contextMenuBuilder?.manage(),
                     isStudio && contextMenuBuilder?.separator(),
                     isStudio && contextMenuBuilder?.trash(),
-                    (Boolean(window.session.user?.isDeveloper) || !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR")) && 
+                    (Boolean(window.session.user?.isDeveloper) ||
+                        (!window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
+                            // @ts-ignore
+                            ((isStudio && data.isPublished) || !isStudio))) &&
                         contextMenuBuilder?.separator(),
                     !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
                         // @ts-ignore
