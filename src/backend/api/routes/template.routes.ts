@@ -35,6 +35,7 @@ import { getCategoriesDataset } from "../controllers/datasets/getCategoriesDatas
 import { updateTemplates } from "../controllers/templates/updateTemplates.controller.js";
 import { publishTemplateController } from "../controllers/templates/publishTemplate.controller.js";
 import { unpublishTemplateController } from "../controllers/templates/unpublishTemplate.controller.js";
+import { getTemplatesIdAndNameController } from "../controllers/templates/getTemplatesIdAndName.controller.js";
 
 const templateRoutes = Router();
 
@@ -62,6 +63,7 @@ templateRoutes.delete("/delete/:id", deleteTemplete);
 templateRoutes.get("/publish/:id", publishTemplateController);
 templateRoutes.get("/unpublish/:id", unpublishTemplateController);
 templateRoutes.post("/update{/:templateId}", updateTemplates);
+templateRoutes.get("/get", getTemplatesIdAndNameController);
 
 templateRoutes.post("/:templateId/categories/insert", insertCategories);
 templateRoutes.post("/:templateId/categories/update", updateCategories);
