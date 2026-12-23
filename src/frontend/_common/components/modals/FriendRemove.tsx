@@ -29,7 +29,7 @@ export interface FriendRemoveModalRef {
 
 const FriendRemoveModal = forwardRef<FriendRemoveModalRef>((_, ref) => {
     const { ready } = useTranslation();
-    const { handleFriendInteraction } = useInteractions();
+    const { handleUnfriendInteraction } = useInteractions();
 
     const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -71,7 +71,7 @@ const FriendRemoveModal = forwardRef<FriendRemoveModalRef>((_, ref) => {
         setIsLoading(true);
 
         try {
-            const success = await handleFriendInteraction(data, {
+            const success = await handleUnfriendInteraction(data, {
                 ...options,
                 isFriendInteractionLoading: false,
                 setIsFriendInteractionLoading: setIsLoading

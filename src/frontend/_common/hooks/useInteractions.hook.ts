@@ -9,17 +9,6 @@ import { toast } from "../scripts/toast.js";
 import { GetAssetType } from "../../../_common/types/asset.type.js";
 import { apiBaseUrl } from "../scripts/domains.js";
 
-export interface FriendInteractionOptions {
-    isFriend: boolean;
-    hasReceivedFriendRequest?: boolean;
-    hasSentFriendRequest?: boolean;
-    isFriendInteractionLoading?: boolean;
-    setIsFriend?: Dispatch<SetStateAction<boolean>>;
-    setHasReceivedFriendRequest?: Dispatch<SetStateAction<boolean>>;
-    setHasSentFriendRequest?: Dispatch<SetStateAction<boolean>>;
-    setIsFriendInteractionLoading?: (loading: boolean) => void;
-}
-
 function getAssetLabel(data: GetAssetType): string {
     const primaryUsername =
         "usernames" in data && Array.isArray(data.usernames)
@@ -242,19 +231,15 @@ export const useInteractions = () => {
 
     const handleFriendInteraction = async (
         data: GetAssetType,
-        options: FriendInteractionOptions
+        isFriend: boolean,
+        hasReceivedFriendRequest?: boolean,
+        hasSentFriendRequest?: boolean,
+        isFriendInteractionLoading?: boolean,
+        setIsFriend?: Dispatch<SetStateAction<boolean>>,
+        setHasReceivedFriendRequest?: Dispatch<SetStateAction<boolean>>,
+        setHasSentFriendRequest?: Dispatch<SetStateAction<boolean>>,
+        setIsFriendInteractionLoading?: (loading: boolean) => void
     ): Promise<boolean> => {
-        const {
-            isFriend,
-            hasReceivedFriendRequest = false,
-            hasSentFriendRequest = false,
-            isFriendInteractionLoading,
-            setIsFriend,
-            setHasReceivedFriendRequest,
-            setHasSentFriendRequest,
-            setIsFriendInteractionLoading
-        } = options;
-
         if (!isTranslationReady || isFriendInteractionLoading) {
             return false;
         }
@@ -317,6 +302,84 @@ export const useInteractions = () => {
                             ? error.message
                             : "An unexpected error occurred.",
                     type: "error"
+                }
+            );
+
+            return false;
+        } finally {
+            if (typeof setIsFriendInteractionLoading === "function") {
+                setIsFriendInteractionLoading(false);
+            }
+        }
+    };
+
+    const handleUnfriendInteraction = async (
+        data: GetAssetType,
+        _isFriend?: boolean,
+        _hasReceivedFriendRequest?: boolean,
+        _hasSentFriendRequest?: boolean,
+        isFriendInteractionLoading?: boolean,
+        setIsFriend?: Dispatch<SetStateAction<boolean>>,
+        setHasReceivedFriendRequest?: Dispatch<SetStateAction<boolean>>,
+        setHasSentFriendRequest?: Dispatch<SetStateAction<boolean>>,
+        setIsFriendInteractionLoading?: (loading: boolean) => void
+    ): Promise<boolean> => {
+        if (!isTranslationReady || isFriendInteractionLoading) {
+            return false;
+        }
+
+        if (typeof setIsFriendInteractionLoading === "function") {
+            setIsFriendInteractionLoading(true);
+        }
+
+        const possessedLabel = possessivize(getAssetLabel(data));
+
+        try {
+            const response = await fetch(
+                `${apiBaseUrl}/v3/interactions/unfriend/${data.id}`,
+                { credentials: "include" }
+            );
+
+            let responseData: { code?: number; id?: string; message?: string } = {};
+            try {
+                responseData = await response.json();
+            } catch {
+                // Non-JSON response body
+            }
+
+            const is422 = responseData.code === 422;
+
+            if (response.ok) {
+                callSetter(setIsFriend, false);
+                callSetter(setHasReceivedFriendRequest, false);
+                callSetter(setHasSentFriendRequest, false);
+
+                toast.show(
+                    `${t("words.You")} ${data?.isFriends ? "unfriended" : "canceled"} ${data?.isFriends ? getAssetLabel(data) : "the request" }`,
+                    { type: "info" }
+                );
+
+                return true;
+            }
+
+            toast.show(
+                `${t("words.FailedTo")} ${data?.isFriends ? "unfriended" : "cancel"} ${possessedLabel}`,
+                {
+                    subtext: `${is422 ? "" : responseData.id ? `${responseData.id}: ` : ""}${responseData.message ?? response.statusText}`,
+                    type: "error",
+                }
+            );
+
+            return false;
+        } catch (error) {
+            toast.show(
+                `${t("words.FailedTo")} ${data?.isFriends ? "unfriended" : "cancel"} ${possessedLabel}`,
+                {
+                    subtext:
+                        error instanceof Error
+                            ? error.message
+                            : "An unexpected error occurred.",
+                    type: "error",
                 }
             );
 
@@ -548,6 +611,7 @@ export const useInteractions = () => {
         handleFollowInteraction,
         handleRemoveFollowerInteraction,
         handleFriendInteraction,
+        handleUnfriendInteraction,
         handleLikeInteraction,
         handleHideInteraction,
         handleRestrictInteraction,

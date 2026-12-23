@@ -13,12 +13,12 @@ import { useInteractions } from "../../hooks/useInteractions.hook.js";
 import UserCard from "../UserCard.js";
 
 export interface InteractionOptions {
-    isFriend: boolean;
-    hasReceivedFriendRequest: boolean;
-    hasSentFriendRequest: boolean;
-    setIsFriend: Dispatch<SetStateAction<boolean>>;
-    setHasReceivedFriendRequest: Dispatch<SetStateAction<boolean>>;
-    setHasSentFriendRequest: Dispatch<SetStateAction<boolean>>;
+    isFriend?: boolean;
+    hasReceivedFriendRequest?: boolean;
+    hasSentFriendRequest?: boolean;
+    setIsFriend?: Dispatch<SetStateAction<boolean>>;
+    setHasReceivedFriendRequest?: Dispatch<SetStateAction<boolean>>;
+    setHasSentFriendRequest?: Dispatch<SetStateAction<boolean>>;
     setIsFriendInteractionLoading?: (loading: boolean) => void;
 }
 
@@ -29,7 +29,7 @@ export interface FriendReviewModalRef {
 
 const FriendReviewModal = forwardRef<FriendReviewModalRef>((_, ref) => {
     const { ready } = useTranslation();
-    const { handleFriendInteraction } = useInteractions();
+    const { handleFriendInteraction, handleUnfriendInteraction } = useInteractions();
 
     const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -51,7 +51,7 @@ const FriendReviewModal = forwardRef<FriendReviewModalRef>((_, ref) => {
     };
 
     useImperativeHandle(ref, () => ({
-        open: (userData, interactionOptions = {}) => {
+        open: (userData, interactionOptions) => {
             setData(userData);
             setOptions(interactionOptions);
             setIsLoading(false);
@@ -71,32 +71,56 @@ const FriendReviewModal = forwardRef<FriendReviewModalRef>((_, ref) => {
         setIsLoading(true);
 
         try {
-            const success = await handleFriendInteraction(data as never, {
-                isFriend: false,
-                hasReceivedFriendRequest: true,
-                hasSentFriendRequest: false,
-                ...options,
-                // Let the hook's own guard use the modal's active loading flag
-                isFriendInteractionLoading: false,
-                setIsFriendInteractionLoading: setIsLoading
-            });
+            const success = await handleFriendInteraction(
+                data as never,
+                false,
+                true,
+                false,
+                false,
+                options?.setIsFriend,
+                options?.setHasReceivedFriendRequest,
+                options?.setHasSentFriendRequest
+            );
 
             if (success) {
                 dialogRef.current?.close();
                 resetState();
+                window.location.reload();
             }
         } catch (err) {
-            console.error("[FriendReviewModal] Accept failed:", err);
+            console.error("Accept failed:", err);
         } finally {
-            window.location.reload();
             setIsLoading(false);
         }
     };
 
     const handleReject = async () => {
         if (!data || isLoading) return;
-        // Implement using the incoming friend-request deletion
-        // method from your useInteractions hook.
+
+        setIsLoading(true);
+
+        try {
+            const success = await handleUnfriendInteraction(
+                data as never,
+                false,
+                true,
+                false,
+                false,
+                options?.setIsFriend,
+                options?.setHasReceivedFriendRequest,
+                options?.setHasSentFriendRequest
+            );
+
+            if (success) {
+                dialogRef.current?.close();
+                resetState();
+                window.location.reload();
+            }
+        } catch (err) {
+            console.error("Reject failed:", err);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     if (!ready) return null;

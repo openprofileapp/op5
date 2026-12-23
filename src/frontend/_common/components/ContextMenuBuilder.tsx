@@ -129,7 +129,8 @@ export function ContextMenuBuilder({
         handleRemoveFollowerInteraction,
         handleLikeInteraction,
         handleHideInteraction,
-        handleFriendInteraction
+        handleFriendInteraction,
+        handleUnfriendInteraction
     } = useInteractions();
 
     const { 
@@ -828,9 +829,8 @@ export function ContextMenuBuilder({
             </li>
         ),
 
-        // If blocked or ristricted, don't show certain buttons or if friends are disabled
-        friend: (props: Props = {}): ReactNode => window.session.userId 
-            && window.session.userId !== data.id 
+        friend: (props: Props = {}): ReactNode => window.session.userId
+            && window.session.userId !== data.id
             && !isHidden
             && !isBlocked
             && ("areFriendRequestsEnabled" in data && data.areFriendRequestsEnabled)
@@ -869,19 +869,34 @@ export function ContextMenuBuilder({
                             hasSentFriendRequest,
                             setHasSentFriendRequest,
                         );
-                    } else {
-                        await handleFriendInteraction(
+                    } else if (hasSentFriendRequest) {
+                        await handleUnfriendInteraction(
                             data,
                             isFriend,
                             hasRecievedFriendRequest,
                             hasSentFriendRequest,
+                            isFriendInteractionLoading,
+                            setIsFriend,
+                            setHasRecievedFriendRequest,
+                            setHasSentFriendRequest,
+                            setIsFriendInteractionLoading
+                        );
+                    } else {
+                        const ok = await handleFriendInteraction(
+                            data,
+                            isFriend,
+                            hasRecievedFriendRequest,
+                            hasSentFriendRequest,
+                            isFriendInteractionLoading,
                             setIsFriend,
                             setHasRecievedFriendRequest,
                             setHasSentFriendRequest,
                             setIsFriendInteractionLoading
                         );
 
-                        setHasSentFriendRequest(true);
+                        if (ok) {
+                            setHasSentFriendRequest(true);
+                        }
                     }
                 }}
             >
