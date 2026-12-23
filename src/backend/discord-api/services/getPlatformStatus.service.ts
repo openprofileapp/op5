@@ -5,39 +5,58 @@ import { GetInteractionsResult } from "../../../_common/types/interaction.type.j
 import { discord, discordMessage, snowflake, wc } from "../instances.js";
 import { DateTime } from "luxon";
 
+type ServerHealth = {
+    url: string
+    ok: boolean
+    latency: number
+}
+
 type HealthType = {
-    [key: string]: {
-        [key: string]: {
-            url: string
-            ok: boolean
-            latency: number
-        }
-    }
+    stable: ServerHealth | Record<string, ServerHealth>
+    nightly: ServerHealth | Record<string, ServerHealth>
 }
 
 type UgcType = {
     userCount: number
     publishedCharacterCount: number
-    interactions: GetInteractionsResult[]
+    interactions: Record<string, GetInteractionsResult> | GetInteractionsResult[]
+}
+
+const ENV_ORDER = ["stable", "nightly"] as const;
+
+function normalizeEnvServers(
+    envName: "stable" | "nightly",
+    rawEnvHealth: unknown
+): Array<{ name: string; server: ServerHealth }> {
+    const label = envName === "nightly" ? "Nightly" : "Stable";
+
+    if (Array.isArray(rawEnvHealth)) {
+        return rawEnvHealth.map((server, idx) => ({
+            name: (server as { name?: string })?.name ?? `${label} ${idx + 1}`,
+            server: server as ServerHealth,
+        }));
+    }
+
+    if (rawEnvHealth && typeof rawEnvHealth === "object" && "ok" in rawEnvHealth) {
+        return [{ name: label, server: rawEnvHealth as ServerHealth }];
+    }
+
+    return Object.entries((rawEnvHealth ?? {}) as Record<string, ServerHealth>).map(
+        ([name, server]) => ({
+            name: `${label} (${name})`,
+            server,
+        })
+    );
 }
 
 export default async function getPlatformStatusService() {
-    if (config.isNightly && config.isProduction) return;
+    const headers = { auth: `ApiSecret ${getEnv("API_SECRET")}` };
 
-    const health: HealthType = await wc.callAPI(
-        `https://${config.domains.status}/check`,
-        { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-    );
-
-    const auth: { onlineUsers: number } = await wc.callAPI(
-        `https://${config.domains.auth}/check`,
-        { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-    );
-
-    const ugc: UgcType = await wc.callAPI(
-        `https://${config.domains.api}/v3/check`,
-        { auth: `ApiSecret ${getEnv("API_SECRET")}` }
-    );
+    const [health, auth, ugc] = await Promise.all([
+        wc.callAPI(`https://${config.domains.status}/check`, headers) as Promise<HealthType>,
+        wc.callAPI(`https://${config.domains.auth}/check`, headers) as Promise<{ onlineUsers: number }>,
+        wc.callAPI(`https://${config.domains.api}/v3/check`, headers) as Promise<UgcType>,
+    ]);
 
     const getNetworkIcon = (latency: number) => {
         if (latency < 100) return "<:op_icon_network_full:1557799767877357608>";
@@ -46,28 +65,13 @@ export default async function getPlatformStatusService() {
         return "<:op_icon_network_weak:1557799836647030844>";
     };
 
-    const getServerName = (url: string) => {
-        const d = config.domains;
+    const servers = ENV_ORDER.flatMap((envName) =>
+        normalizeEnvServers(envName, health?.[envName])
+    );
 
-        switch (url
-            .replaceAll("https://", "")
-            .replaceAll("nightly.", "")
-            .replaceAll("/health", "")
-        ) {
-            case d.main.replaceAll("nightly.", ""): return "Database";
-            case d.studio.replaceAll("nightly.", ""): return "Studio";
-            case d.auth.replaceAll("nightly.", ""): return "Authentication";
-            case d.api.replaceAll("nightly.", ""): return "API";
-            case d.cdn.replaceAll("nightly.", ""): return "CDN";
-            case d.support.replaceAll("nightly.", ""): return "Support Portal";
-            case d.console.replaceAll("nightly.", ""): return "Console";
-            case d.gateway.replaceAll("nightly.", ""): return "Gateway";
-            case d.websocket.replaceAll("nightly.", ""): return "Websocket";
-            case d.shortlink.replaceAll("nightly.", ""): return "Shortlink";
-            case d.discord_api.replaceAll("nightly.", ""): return "Discord Notifications";
-            default: return "Unknown";
-        }
-    };
+    const interactionEntries = Array.isArray(ugc.interactions)
+        ? ugc.interactions.map((item, idx) => [item.name ?? `Stat ${idx + 1}`, item] as const)
+        : Object.entries(ugc.interactions ?? {});
 
     const payload = {
         flags: 32768,
@@ -75,7 +79,7 @@ export default async function getPlatformStatusService() {
             {
                 type: 17,
                 components: [
-                    ...(!config.isProduction ? [
+                    ...(config.isNightly ? [
                         {
                             type: 10,
                             content: `-# This was sent from a nightly build using backup data.`
@@ -99,35 +103,12 @@ export default async function getPlatformStatusService() {
                     },
                     {
                         type: 10,
-                        content: Object.values(health.stable)
-                            .map(server =>
-                                `${server.ok 
-                                    ? getNetworkIcon(server.latency) 
+                        content: servers
+                            .map(({ name, server }) =>
+                                `${server?.ok
+                                    ? getNetworkIcon(server.latency)
                                     : "<:op_icon_network_none:1557799856305610833>"
-                                }` +
-                                " " +
-                                `${getServerName(server.url)}` +
-                                " " +
-                                `\`${server.ok ? `${server.latency}ms` : "OFFLINE"}\``
-                            )
-                            .join("\n")
-                    },
-                    {
-                        type: 14,
-                        spacing: 1
-                    },
-                    {
-                        type: 10,
-                        content: Object.values(health.nightly)
-                            .map(server =>
-                                `${server.ok 
-                                    ? getNetworkIcon(server.latency) 
-                                    : "<:op_icon_network_none:1557799856305610833>"
-                                }` +
-                                " " +
-                                `Nightly ${getServerName(server.url)}` + 
-                                " " +
-                                `\`${server.ok ? `${server.latency}ms` : "OFFLINE"}\``
+                                } ${name.charAt(0).toUpperCase()}${name.slice(1)} \`${server?.ok ? `${server.latency}ms` : "OFFLINE"}\``
                             )
                             .join("\n")
                     },
@@ -142,35 +123,27 @@ export default async function getPlatformStatusService() {
                                 style: 2,
                                 type: 2,
                                 label: `${formatNumber(ugc.userCount).string} Registered Users`,
-                                flow: {
-                                    actions: []
-                                },
+                                flow: { actions: [] },
                                 custom_id: snowflake.gen()
                             },
                             {
                                 style: 2,
                                 type: 2,
                                 label: `${formatNumber(ugc.publishedCharacterCount).string} Published Characters`,
-                                flow: {
-                                    actions: []
-                                },
+                                flow: { actions: [] },
                                 custom_id: snowflake.gen()
                             }
                         ]
                     },
                     {
                         type: 1,
-                        components: [
-                            ...Object.entries(ugc.interactions).map(([name, interaction]) => ({
-                                style: 2,
-                                type: 2,
-                                label: `${formatNumber(interaction.count).string} ${name.charAt(0).toUpperCase()}${name.slice(1)}`,
-                                flow: {
-                                    actions: []
-                                },
-                                custom_id: snowflake.gen()
-                            }))
-                        ]
+                        components: interactionEntries.map(([name, interaction]) => ({
+                            style: 2,
+                            type: 2,
+                            label: `${formatNumber(interaction.count).string} ${name.charAt(0).toUpperCase()}${name.slice(1)}`,
+                            flow: { actions: [] },
+                            custom_id: snowflake.gen()
+                        }))
                     },
                     {
                         type: 14,
@@ -183,11 +156,11 @@ export default async function getPlatformStatusService() {
                 ]
             }
         ]
-    }
+    };
 
-    const channelId = config.isProduction 
-        ? config.integrations.discord.channels.status 
-        : config.integrations.discord.channels.statusDev
+    const channelId = config.isNightly
+        ? config.integrations.discord.channels.statusDev
+        : config.integrations.discord.channels.status;
 
     const channel = await discord.channels.fetch(channelId);
 
@@ -196,10 +169,11 @@ export default async function getPlatformStatusService() {
     }
 
     const messages = await channel.messages.fetch({ limit: 100 });
+    const botId = discord?.user?.id;
 
-    const existingStatusMessage = messages.find(
-        message => message.author.id === discord?.user?.id
-    );
+    const existingStatusMessage = botId
+        ? messages.find(message => message.author.id === botId)
+        : undefined;
 
     if (existingStatusMessage) {
         await existingStatusMessage.edit(payload);
