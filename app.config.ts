@@ -247,7 +247,7 @@ export const config = {
         legal: {
             owner: "OpenProfile", // Include suffix for registered entity
             license: {
-                text: "Copyright © 2017-2026 OpenProfile™. All rights reserved.", // https://choosealicense.com
+                text: "Copyright © 2017-2027 OpenProfile™. All rights reserved.", // https://choosealicense.com
                 code: "OPPL", // https://choosealicense.com
             },
             trademarks: ["OpenProfile™"] // Include ™ or (TM) for trademarks, OR ® or (R) for registered trademarks
@@ -300,7 +300,7 @@ export const config = {
     rawDomains: domains,
     domains: domains[isNightly ? "nightly" : "stable"],
 
-    // Third-party applications
+    // Third-party applications (public ids only; put private ones in the .env)
     integrations: {
         webPush: "BK3b8F41-0Gc1HBJS4JgNrSsziMhwY6T78ys5h0RmEVJYc7-4Q3KIscdUOhlvb_3Y9kzjBx-6QFGUgUle7FBGcI",
         hcaptcha: "7fb2b75a-fdb6-4fe8-a4e4-6000ef8e7464",
