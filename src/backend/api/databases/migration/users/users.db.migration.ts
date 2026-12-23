@@ -91,7 +91,7 @@ db.users.transaction(async q => {
                 d.birthdate 
                     ? DateTime.fromSQL(d.birthdate as string, { zone: "utc" }).toISODate() 
                     : null,
-                d.birthdate_visibility,
+                "friends",
                 d.founded 
                     ? DateTime.fromSQL(d.founded as string, { zone: "utc" }).toISODate() 
                     : null,
