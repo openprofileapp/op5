@@ -11,7 +11,7 @@ import DiscordMessage from "../../_common/discord/classes/discordMessage.js";
 import DiscordRoles from "../../_common/discord/classes/discordRoles.js";
 
 export const log = new Logger({
-    path: "/logs/discord",
+    path: `${config.folders.logs}/discord`,
     useNerdFonts: config.useNerdFonts,
     saveAllToFile: config.debug.logger.api
 });

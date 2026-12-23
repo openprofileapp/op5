@@ -13,7 +13,7 @@ import getEnv from "./src/_common/helpers/getEnv.js";
 import terminateApp from "./src/_common/helpers/terminateApp.js";
 
 const log = new Logger({
-    path: "/logs", 
+    path: `${config.folders.logs}`, 
     useNerdFonts: config.useNerdFonts
 });
 

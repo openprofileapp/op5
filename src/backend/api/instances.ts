@@ -4,7 +4,7 @@ import { config } from "../../../app.config.js";
 import { db } from "./databases/db.js";
 
 export const log = new Logger({
-    path: "/logs/api",
+    path: `${config.folders.logs}/api`,
     useNerdFonts: config.useNerdFonts,
     saveAllToFile: config.debug.logger.api
 });
