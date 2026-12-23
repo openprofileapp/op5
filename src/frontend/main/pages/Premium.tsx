@@ -139,6 +139,10 @@ export default function Premium() {
                                 </li>
                                 <li>
                                     <span className="inline-block w-3 text-center text-base leading-none font-nerdfont text-success mr-2"></span>
+                                    <span>Unlimited templates</span>
+                                </li>
+                                <li>
+                                    <span className="inline-block w-3 text-center text-base leading-none font-nerdfont text-success mr-2"></span>
                                     <span>Unlimited collaborators</span>
                                 </li>
                             </ul>
@@ -192,7 +196,7 @@ export default function Premium() {
                                 </li>
                                 <li>
                                     <span className="inline-block w-3 text-center text-base leading-none font-nerdfont text-success mr-2"></span>
-                                    <span>No ads</span>
+                                    <span>No ads displayed to you or on your user profile</span>
                                 </li>
                                 <li>
                                     <span className="inline-block w-3 text-center text-base leading-none font-nerdfont text-success mr-2"></span>
