@@ -3,14 +3,14 @@ import { Database, Logger } from "kage-library";
 import { config } from "../../../../app.config.js";
 
 const log = new Logger({
-    path: "/logs/auth",
+    path: `${config.folders.logs}/auth`,
     useNerdFonts: config.useNerdFonts,
     saveAllToFile: config.debug.logger.api
 });
 
 export const db = {
-    accounts: new Database("data/databases/accounts.sqlite"),
-    billing: new Database("data/databases/billing.sqlite")
+    accounts: new Database(`${config.folders.data}/databases/accounts.sqlite`),
+    billing: new Database(`${config.folders.data}/databases/billing.sqlite`)
 };
 
 db.accounts.transaction(q => {
@@ -89,4 +89,6 @@ async function waitForMDB() {
     check();
 }
 
-waitForMDB();
+if (config.doMigration51) {
+    waitForMDB();
+}

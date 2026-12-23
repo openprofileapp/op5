@@ -3,32 +3,32 @@ import { Database, Logger } from "kage-library";
 import { config } from "../../../../app.config.js";
 
 const log = new Logger({
-    path: "/logs/api",
+    path: `${config.folders.logs}/api`,
     useNerdFonts: config.useNerdFonts,
     saveAllToFile: config.debug.logger.api
 });
 
 const paths = {
-    audits: "data/databases/audits.sqlite",
-    metadata: "data/databases/metadata.sqlite",
-    characters: "data/databases/characters.sqlite",
-    users: "data/databases/users.sqlite",
-    badges: "data/databases/badges.sqlite",
-    awards: "data/databases/awards.sqlite",
-    invites: "data/databases/invites.sqlite",
-    collections: "data/databases/collections.sqlite",
-    links: "data/databases/links.sqlite",
-    pins: "data/databases/pins.sqlite",
-    interactions: "data/databases/interactions.sqlite",
-    media: "data/databases/media.sqlite",
-    notifications: "data/databases/notifications.sqlite",
-    advertisements: "data/databases/advertisements.sqlite",
-    templates: "data/databases/templates.sqlite",
-    blocks: "data/databases/blocks.sqlite",
-    articles: "data/databases/articles.sqlite",
-    changelogs: "data/databases/changelogs.sqlite",
-    reports: "data/databases/reports.sqlite",
-    moderation: "data/databases/moderation.sqlite"
+    audits: `${config.folders.data}/databases/audits.sqlite`,
+    metadata: `${config.folders.data}/databases/metadata.sqlite`,
+    characters: `${config.folders.data}/databases/characters.sqlite`,
+    users: `${config.folders.data}/databases/users.sqlite`,
+    badges: `${config.folders.data}/databases/badges.sqlite`,
+    awards: `${config.folders.data}/databases/awards.sqlite`,
+    invites: `${config.folders.data}/databases/invites.sqlite`,
+    collections: `${config.folders.data}/databases/collections.sqlite`,
+    links: `${config.folders.data}/databases/links.sqlite`,
+    pins: `${config.folders.data}/databases/pins.sqlite`,
+    interactions: `${config.folders.data}/databases/interactions.sqlite`,
+    media: `${config.folders.data}/databases/media.sqlite`,
+    notifications: `${config.folders.data}/databases/notifications.sqlite`,
+    advertisements: `${config.folders.data}/databases/advertisements.sqlite`,
+    templates: `${config.folders.data}/databases/templates.sqlite`,
+    blocks: `${config.folders.data}/databases/blocks.sqlite`,
+    articles: `${config.folders.data}/databases/articles.sqlite`,
+    changelogs: `${config.folders.data}/databases/changelogs.sqlite`,
+    reports: `${config.folders.data}/databases/reports.sqlite`,
+    moderation: `${config.folders.data}/databases/moderation.sqlite`
 }
 
 export const db = {
@@ -675,4 +675,6 @@ async function waitForMDB() {
     check();
 }
 
-waitForMDB();
+if (config.doMigration51) {
+    waitForMDB();
+}
