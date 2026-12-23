@@ -488,8 +488,11 @@ export const publishCharacterController = async (req: Request, res: Response) =>
 
         if (isFirstPublish) {
             const subscriptionsResult = db.notifications.query<NotificationSubscriptionType>(
-                `SELECT source FROM subscriptions WHERE target = ? AND isSubscribedToContent = 1`,
-                [data.id]
+                `SELECT DISTINCT source
+                FROM subscriptions
+                WHERE target IN (?, ?)
+                AND isSubscribedToContent = 1`,
+                [data.id, data.ownerId]
             );
 
             assertDbSuccess(subscriptionsResult);
