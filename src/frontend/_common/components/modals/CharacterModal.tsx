@@ -183,6 +183,28 @@ const CharacterModal = forwardRef<CharacterModalRef>((_, ref) => {
         return () => clearInterval(interval);
     }, [data?.updatedDate]);
 
+    const resolveMediaUrl = (url?: string | null, fallback?: string): string => {
+        if (!url || !url.trim()) {
+            return fallback ?? "";
+        }
+        if (
+            url.startsWith("blob:") ||
+            url.startsWith("data:") ||
+            url.startsWith("http://") ||
+            url.startsWith("https://")
+        ) {
+            return url;
+        }
+        const base = cdnBaseUrl.endsWith("/") ? cdnBaseUrl.slice(0, -1) : cdnBaseUrl;
+        const path = url.startsWith("/") ? url : `/${url}`;
+        return `${base}${path}`;
+    };
+
+    const noImageUrl = resolveMediaUrl(window.config.metadata.assets.noImage);
+    const avatarSrc = resolveMediaUrl(data?.avatar, noImageUrl);
+    const animatedAvatarSrc = resolveMediaUrl(data?.animatedAvatar);
+    const hasAnimatedAvatar = Boolean(animatedAvatarSrc.trim());
+
     if (!isTranslationReady) return null;
 
     const auraStyle: React.CSSProperties = data?.isAuraEnabled
@@ -255,19 +277,19 @@ const CharacterModal = forwardRef<CharacterModalRef>((_, ref) => {
 
                     <div className="absolute z-3 top-14 hidden md:block w-40 h-40 rounded-full overflow-hidden border-8 border-base-200 bg-base-100">
                         {loading ? (
-                            <div className="skeleton w-full h-full rounded-full"></div>
+                            <div className="skeleton w-full h-full rounded-full" />
+                        ) : hasAnimatedAvatar && data.owner.badges.some(badge => badge.type === "PREMIUM") ? (
+                            <ZoomableMedia
+                                className="w-full h-full object-cover"
+                                src={animatedAvatarSrc}
+                                alt="animated avatar"
+                            />
                         ) : (
-                            (() => {
-                                const Component = data.avatar ? ZoomableMedia : "img";
-
-                                return (
-                                    <Component
-                                        className="w-full h-full object-cover"
-                                        src={data.avatar ? `${cdnBaseUrl}${data.avatar}` : `${cdnBaseUrl}${window.config.metadata.assets.noImage}`}
-                                        alt="avatar"
-                                    />
-                                );
-                            })()
+                            <ZoomableMedia
+                                className="w-full h-full object-cover"
+                                src={avatarSrc}
+                                alt="avatar"
+                            />
                         )}
                     </div>
 

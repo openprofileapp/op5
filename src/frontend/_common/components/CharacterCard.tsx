@@ -206,7 +206,7 @@ export default function CharacterCard({
 
     return (
         <div
-            className={`aura-effect character-card relative p-4 shadow-sm ${("isConfidential" in data && data.isConfidential) && !isConfidentialRevealed ? "" : "cursor-pointer"} transition-all duration-100 ${isHidden ? "grayscale opacity-50" : "grayscale-0"} ${isDismissed ? "hidden" : ""}`}
+            className={`group aura-effect character-card relative p-4 shadow-sm ${("isConfidential" in data && data.isConfidential) && !isConfidentialRevealed ? "" : "cursor-pointer"} transition-all duration-100 ${isHidden ? "grayscale opacity-50" : "grayscale-0"} ${isDismissed ? "hidden" : ""}`}
             style={auraStyle}
             onContextMenu={(e) => {
                 e.preventDefault();
@@ -264,7 +264,7 @@ export default function CharacterCard({
                             Confidential material protected by non-disclosure obligations. Unauthorized access, disclosure, copying, distribution, or recording is prohibited where restricted by applicable agreements or law.
                         </span>
 
-                        <span 
+                        <span
                             className="text-xs mt-1 px-4 py-1 cursor-pointer border rounded-full border-white/50"
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -282,9 +282,9 @@ export default function CharacterCard({
             )}
 
             {Boolean(isMature) && !isRevealed && (
-                <div 
+                <div
                     className="absolute inset-0 z-11 rounded-lg flex flex-col items-center justify-center glass cursor-pointer transition-all select-none"
-                    onClick={(e) => {                        
+                    onClick={(e) => {
                         e.stopPropagation();
                         setIsRevealed(true);
                     }}
@@ -308,9 +308,9 @@ export default function CharacterCard({
             )}
 
             {(Boolean(isSensitive) && Boolean(!isMature)) && !isRevealed && (
-                <div 
+                <div
                     className="absolute inset-0 z-10 rounded-lg flex flex-col items-center justify-center glass cursor-pointer transition-all select-none"
-                    onClick={(e) => {                        
+                    onClick={(e) => {
                         e.stopPropagation();
                         setIsRevealed(true);
                     }}
@@ -332,7 +332,7 @@ export default function CharacterCard({
                     </span>
                 </div>
             )}
-            
+
             {(hasNotification && !hasSeenNotification) && (
                 <>
                     <div className="absolute top-[-5px] right-[-5px] bg-accent h-5 w-5 rounded-full z-11" />
@@ -363,7 +363,7 @@ export default function CharacterCard({
                 )}
 
                 {(
-                    window.session.userId !== data.owner.id) && 
+                    window.session.userId !== data.owner.id) &&
                 (
                     data.visibility === "friends" ||
                     data.visibility === "private"
@@ -392,9 +392,9 @@ export default function CharacterCard({
                 )}
             </div>
 
-            {(!isPreview && !isTrash) && 
+            {(!isPreview && !isTrash) &&
                 contextMenuBuilder?.items([
-                    window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
+                    window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
                         contextMenuBuilder?.quickActions([
                             (props) => contextMenuBuilder?.view(props),
                             (props) => contextMenuBuilder?.read(props),
@@ -405,39 +405,39 @@ export default function CharacterCard({
                                 ? [(props) => contextMenuBuilder?.share(props)]
                                 : [])
                         ]),
-                    isHomeScreen && 
+                    isHomeScreen &&
                         contextMenuBuilder?.dismiss(),
-                    isStudio && 
+                    isStudio &&
                         contextMenuBuilder?.editCharacter(),
                     window.session.userId && (isHomeScreen || isStudio) &&
                         contextMenuBuilder?.separator(),
                     !isStudio && contextMenuBuilder?.viewInStudio(),
-                    !isStudio && window.session.userId === data.owner?.id && 
+                    !isStudio && window.session.userId === data.owner?.id &&
                         contextMenuBuilder?.separator(),
-                    isUserProfile && 
+                    isUserProfile &&
                         contextMenuBuilder?.pin(),
-                    window.session.userId === data.owner?.id && 
-                        isUserProfile && 
+                    window.session.userId === data.owner?.id &&
+                        isUserProfile &&
                         contextMenuBuilder?.separator(),
-                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
+                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
                         contextMenuBuilder?.view(),
-                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
+                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
                         contextMenuBuilder?.read(),
-                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && 
+                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") &&
                         contextMenuBuilder?.chat(),
-                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && window.session.userId && !isHidden && 
+                    !window.session.user?.flags?.includes("QUICK_ACTIONS_BAR") && window.session.userId && !isHidden &&
                         contextMenuBuilder?.separator(),
                     contextMenuBuilder?.follow(),
                     contextMenuBuilder?.like(),
                     contextMenuBuilder?.collections(),
-                    window.session.userId && !isHidden && 
+                    window.session.userId && !isHidden &&
                         contextMenuBuilder?.separator(),
                     contextMenuBuilder?.notifications(),
                     contextMenuBuilder?.mute(),
-                    isFollowing && window.session.userId !== data.owner?.id && 
+                    isFollowing && window.session.userId !== data.owner?.id &&
                         contextMenuBuilder?.separator(),
                     contextMenuBuilder?.notInterested(),
-                    isHidden && 
+                    isHidden &&
                         contextMenuBuilder?.separator(),
                     contextMenuBuilder?.report(),
                     contextMenuBuilder?.moderate(),
@@ -457,23 +457,23 @@ export default function CharacterCard({
                 ].filter(Boolean))
             }
 
-            {(!isPreview && isTrash) && 
+            {(!isPreview && isTrash) &&
                 contextMenuBuilder?.items([
                     contextMenuBuilder?.restore(),
                     contextMenuBuilder?.separator(),
                     contextMenuBuilder?.delete(),
-                    Boolean(window.session.user?.isDeveloper) && 
+                    Boolean(window.session.user?.isDeveloper) &&
                         contextMenuBuilder?.separator(),
                     contextMenuBuilder?.copyId()
                 ].filter(Boolean))
             }
 
-            <div 
+            <div
                 onClick={async () => {
                     if (isPreview) return;
 
                     characterModal.open(data);
-                    
+
                     if (isStudio) return;
 
                     setHasSeenNotification(true);
@@ -489,7 +489,7 @@ export default function CharacterCard({
                     );
                 }}
             >
-                <div className="absolute inset-0 group">
+                <div className="absolute inset-0">
                     {/* @ts-ignore */}
                     {data.isPublished && (
                         <span className="absolute top-3 left-3 z-2 font-bold text-xs text-sub bg-base-100 border border-base-300 rounded px-2 py-1">
@@ -497,22 +497,22 @@ export default function CharacterCard({
                             PUBLISHED
                         </span>
                     )}
-                    
+
                     <img
-                        className={avatarClassList}
+                        className={`${avatarClassList} transition-opacity duration-200`}
                         src={avatarSrc}
                         alt={t("words.avatar")}
                     />
 
-                    {data.animatedAvatar && data.owner.isPremium && (
+                    {data.animatedAvatar && data.owner.badges.some(badge => badge.type === "PREMIUM") && (
                         <img
-                            className={`${avatarClassList} opacity-0 group-hover:opacity-100`}
+                            className={`${avatarClassList} transition-opacity duration-200 opacity-0 group-hover:opacity-100`}
                             src={animatedAvatarSrc}
                             alt={t("words.avatar")}
                         />
                     )}
                 </div>
-                                
+
                 <div className="relative top-45 flex flex-col h-46 w-full z-2">
                     <div className="flex relative items-center justify-center rounded-full px-3 h-6 gap-2 min-w-0 max-w-full">
                         <div className="flex min-w-0 items-center overflow-hidden">
@@ -521,7 +521,7 @@ export default function CharacterCard({
                             </span>
                         </div>
 
-                        <Badges 
+                        <Badges
                             data={data}
                             assetType={"CHARACTER"}
                         />
@@ -530,8 +530,8 @@ export default function CharacterCard({
                     <div className="flex items-center justify-center w-full">
                         <div className="flex relative items-center justify-center rounded-full px-3 h-6 gap-1.5 min-w-0 max-w-full">
                             <div className="flex min-w-0 items-center overflow-hidden">
-                                <Link 
-                                    className="truncate text-xs leading-snug hover:underline" 
+                                <Link
+                                    className="truncate text-xs leading-snug hover:underline"
                                     to={`${mainBaseUrl}/user/${data.owner.username || data.owner.id}`}
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -543,7 +543,7 @@ export default function CharacterCard({
                         </div>
                     </div>
 
-                    <div className="text-xs line-clamp-6 my-2">{data.about || t("defaults.noCharacterAbout")}</div>            
+                    <div className="text-xs line-clamp-6 my-2">{data.about || t("defaults.noCharacterAbout")}</div>
                 </div>
             </div>
 
@@ -559,7 +559,7 @@ export default function CharacterCard({
                         </span>
                     </div>
                     <div className="flex items-center justify-center">
-                        <span 
+                        <span
                             className={`font-nerdfont text-base w-4 h-6 cursor-pointer pointer-events-auto inline-block ${isLikeInteractionLoading ? "loading" : ""} ${isLiked ? "text-accent" : ""}`}
                             onClick={async () => {
                                 await handleLikeInteraction(
