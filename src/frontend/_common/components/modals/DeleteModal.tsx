@@ -234,7 +234,7 @@ const DeleteModal = forwardRef<DeleteModalRef>((_, ref) => {
                 dialogRef.current?.close();
                 resetState();
 
-                const NON_RELOAD_TYPES = new Set(["category", "block", "row", "field"]);
+                const NON_RELOAD_TYPES = new Set(["category", "block", "row", "field", "character"]);
 
                 if (options?.type === "account") {
                     window.location.assign(mainBaseUrl);
