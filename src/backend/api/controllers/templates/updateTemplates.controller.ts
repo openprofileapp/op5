@@ -10,6 +10,7 @@ import { assertAccount } from "../../../_common/asserts/account.assert.js";
 import { db } from "../../databases/db.js";
 import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
 import { TemplateType } from "../../../../_common/types/template/template.type.js";
+import importTemplateService from "../../services/importTemplate.service.js";
 
 const TAG_REGEX = /^[a-z-]+$/;
 
@@ -38,7 +39,7 @@ export const updateTemplates = async (req: Request, res: Response) => {
         const requestedId =
             typeof req.params.templateId === "string" ? req.params.templateId.trim() : "";
         const isCreate = !requestedId;
-        const { data } = req.body;
+        const { data, isImport , importedData } = req.body;
 
         await assertBearer(req);
         assertAccount(req.session);
@@ -176,6 +177,10 @@ export const updateTemplates = async (req: Request, res: Response) => {
             );
 
             assertDbSuccess(insertDraft);
+
+            if (isImport) {
+                await importTemplateService(req.session.userId, id, importedData)
+            }
         } else if (updates.length > 0) {
             values.push(id);
 
