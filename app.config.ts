@@ -24,27 +24,27 @@ QUICK CONFIG
 */
 
 // ONLY FOR USE IF MIGRATING DATA BEFORE v5.1
-const doMigration51 = false;
+const doMigration51 = true;
 
 // Disables Vite, unsafe SSL, dev domains, and shared data
-const isProduction = true;
+const isProduction = false;
 
 // Enable nightly mode
-const isNightly = false;
+const isNightly = true;
 
-// Enable CAPTCHA
-const useCAPTCHA = false;
+// Enable CAPTCHA; automatically disabled during isMaintenance && allowMaintenanceBypass
+const useCAPTCHA = true;
 
 // Enable maintenance mode
-const isMaintenance = false;
-const maintenanceText = "We're updating OpenProfle to a new version.";
+const isMaintenance = true;
+const maintenanceText = "OpenProfile is unavailable until January 1, 2027. We're running tests and updating OpenProfle to a new version.";
 const allowMaintenanceBypass = true; // Requires BYPASS_CONNECTION_LIMIT permission
 
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
 const stage = isNightly ? "nightly" : "beta"; // prealpha | alpha | beta | rc | release | nightly
-const build = "build-e108606"; // DO NOT EDIT, AUTO-GENERATED
-const buildDate = "2026-12-23T14:15:35.894Z"; // DO NOT EDIT, AUTO-GENERATED
+const build = "build-9281e41"; // DO NOT EDIT, AUTO-GENERATED
+const buildDate = "2026-12-23T14:51:30.856Z"; // DO NOT EDIT, AUTO-GENERATED
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 const fullVersion = stage === "release"
@@ -151,7 +151,7 @@ export const config = {
     doMigration51,
     isProduction,
     isNightly,
-    useCAPTCHA,
+    useCAPTCHA: isMaintenance && allowMaintenanceBypass ? false : useCAPTCHA,
 
     // https://nerdfonts.com
     useNerdFonts: true,
