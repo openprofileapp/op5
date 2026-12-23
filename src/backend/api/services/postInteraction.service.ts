@@ -18,9 +18,12 @@ import whatIs from "./whatIs.service.js";
 import { i18n } from "../../_common/instances.js";
 import checkBlockStatus from "../helpers/checkBlockStatus.js";
 
+type FriendAction = "sent" | "accepted" | "removed";
+
 type InteractionEventResult = {
     newInteraction: boolean;
     count?: number;
+    friendAction?: FriendAction;
 };
 
 const interactionEventsIndex: Partial<Record<InteractionNameType, AlgorithmEventNameType>> = {
@@ -114,6 +117,7 @@ async function postInteractionEvent(
     let cooldown = eventConfig?.cooldown;
 
     let newInteraction = false;
+    let friendAction: FriendAction | undefined;
 
     db.interactions.transaction(q => {
         if (type === "friends") {
@@ -140,6 +144,7 @@ async function postInteractionEvent(
 
                 assertDbSuccess(deleteBothResult);
                 newInteraction = false;
+                friendAction = "removed";
                 return;
             }
 
@@ -151,6 +156,7 @@ async function postInteractionEvent(
 
                 assertDbSuccess(deleteOneResult);
                 newInteraction = false;
+                friendAction = "removed";
                 return;
             }
 
@@ -161,6 +167,7 @@ async function postInteractionEvent(
 
             assertDbSuccess(insertResult);
             newInteraction = true;
+            friendAction = hasReverse ? "accepted" : "sent";
             return;
         }
 
@@ -327,7 +334,7 @@ async function postInteractionEvent(
     const interactions = getInteractionsService({ target: targetId, type });
     const count = interactions[type]?.count;
 
-    return { newInteraction, count };
+    return { newInteraction, count, friendAction };
 }
 
 async function postInteractionNotification(
@@ -336,7 +343,30 @@ async function postInteractionNotification(
     type: InteractionNameType,
     eventData: InteractionEventResult
 ) {
-    const { count } = eventData;
+    const { count, friendAction } = eventData;
+    const whatIsData = whatIs(targetId);
+
+    if (type === "friends") {
+        if (friendAction === "sent" && whatIsData) {
+            const recipientId = whatIsData.ownerId || whatIsData.id;
+
+            if (recipientId && recipientId !== sourceId) {
+                await sendNotificationService(
+                    recipientId,
+                    "FRIEND_REQUEST_SENT",
+                    { sourceId, targetId }
+                );
+            }
+        } else if (friendAction === "accepted" && targetId && targetId !== sourceId) {
+            await sendNotificationService(
+                targetId,
+                "FRIEND_REQUEST_ACCEPTED",
+                { sourceId, targetId }
+            );
+        }
+
+        return;
+    }
 
     let notificationType: NotificationNameType | undefined;
 
@@ -347,11 +377,7 @@ async function postInteractionNotification(
         case "likes":
             notificationType = "NEW_LIKE";
             break;
-
-        // Send and accept friend requests here
     }
-
-    const whatIsData = whatIs(targetId);
 
     if (
         notificationType &&

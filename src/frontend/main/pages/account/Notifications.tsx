@@ -11,10 +11,12 @@ import { NotificationInboxType, NotificationNameType } from "../../../../_common
 import createNotificationBody from "../../../../_common/helpers/createNotificationBody.js";
 import Mention from "../../../_common/components/Mention.js";
 import { WhatIsType } from "../../../../_common/types/whatIs.type.js";
+import { GetUserItemType } from "../../../../_common/types/user.type.js";
 import { formatShortRelative } from "../../../_common/scripts/time.js";
 import getModerationReason from "../../../../_common/helpers/getModerationReason.js";
 import { ModerationReasonNameType } from "../../../../_common/types/moderation.type.js";
 import { toast } from "../../../_common/scripts/toast.js";
+import { useModals } from "../../../_common/hooks/ModalContext.hook.js";
 
 function getNotificationsIcon(type: NotificationNameType) {
     switch (type) {
@@ -27,9 +29,8 @@ function getNotificationsIcon(type: NotificationNameType) {
         case "NEW_MESSAGE":
             return "";
         case "FRIEND_REQUEST_SENT":
-            return "";
         case "FRIEND_REQUEST_ACCEPTED":
-            return "";
+            return (<span className="text-success"></span>);
         case "CHATS_MILESTONE":
         case "READS_MILESTONE":
         case "SHARES_MILESTONE":
@@ -83,6 +84,7 @@ function getNotificationsIcon(type: NotificationNameType) {
 export default function Notifications() {
     const { t, ready: isTranslationReady } = useTranslation();
     const location = useLocation();
+    const { friendReviewModal } = useModals();
     const [searchParams, setSearchParams] = useSearchParams();
     const query = searchParams.get("q") || "";
 
@@ -90,8 +92,12 @@ export default function Notifications() {
 
     const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const fetchControllerRef = useRef<AbortController | null>(null);
+    const usersControllerRef = useRef<AbortController | null>(null);
+    const usersByIdRef = useRef<Record<string, GetUserItemType>>({});
 
     const [notifications, setNotifications] = useState<NotificationInboxType[]>([]);
+    const [usersById, setUsersById] = useState<Record<string, GetUserItemType>>({});
+    const [loadingUserIds, setLoadingUserIds] = useState<Record<string, boolean>>({});
     const [currentPage, setCurrentPage] = useState(
         parseInt(searchParams.get("page") || "1")
     );
@@ -103,6 +109,10 @@ export default function Notifications() {
     const [markingRead, setMarkingRead] = useState(false);
 
     const [, setTick] = useState(0);
+
+    useEffect(() => {
+        usersByIdRef.current = usersById;
+    }, [usersById]);
 
     useEffect(() => {
         const interval = window.setInterval(() => {
@@ -162,6 +172,77 @@ export default function Notifications() {
                 clearTimeout(searchTimeoutRef.current);
             }
         };
+    }, []);
+
+    const fetchUsersForNotifications = useCallback(async (items: NotificationInboxType[]) => {
+        const missingIds = Array.from(
+            new Set(
+                items
+                    .filter((item) => item.type === "FRIEND_REQUEST_SENT")
+                    .map((item) => item.data?.source?.id)
+                    .filter((id): id is string => Boolean(id && !usersByIdRef.current[id]))
+            )
+        );
+
+        if (missingIds.length === 0) return;
+
+        usersControllerRef.current?.abort();
+        const controller = new AbortController();
+        usersControllerRef.current = controller;
+
+        setLoadingUserIds((prev) => {
+            const next = { ...prev };
+            for (const id of missingIds) next[id] = true;
+            return next;
+        });
+
+        try {
+            const entries = await Promise.all(
+                missingIds.map(async (id) => {
+                    const res = await fetch(
+                        `${apiBaseUrl}/v3/users?id=${encodeURIComponent(id)}`,
+                        {
+                            credentials: "include",
+                            signal: controller.signal
+                        }
+                    );
+
+                    if (!res.ok) {
+                        throw new Error(`Failed to fetch user ${id}: ${res.status}`);
+                    }
+
+                    const payload = await res.json();
+                    const resolved = (
+                        Array.isArray(payload)
+                            ? payload[0]
+                            : payload?.user ?? payload?.item ?? payload?.data ?? payload
+                    ) as GetUserItemType;
+
+                    return [id, resolved] as const;
+                })
+            );
+
+            if (controller.signal.aborted) return;
+
+            setUsersById((prev) => {
+                const next = { ...prev };
+                for (const [id, user] of entries) {
+                    if (user) next[id] = user;
+                }
+                return next;
+            });
+        } catch (err) {
+            if (err instanceof Error && err.name === "AbortError") return;
+            console.error("Failed to fetch friend request user", err);
+        } finally {
+            if (!controller.signal.aborted) {
+                setLoadingUserIds((prev) => {
+                    const next = { ...prev };
+                    for (const id of missingIds) delete next[id];
+                    return next;
+                });
+            }
+        }
     }, []);
 
     const handleSearchChange = (value: string) => {
@@ -238,9 +319,11 @@ export default function Notifications() {
 
             if (controller.signal.aborted) return;
 
-            setNotifications(data.items || []);
+            const nextItems: NotificationInboxType[] = data.items || [];
+            setNotifications(nextItems);
             setCount(data.pages || 0);
             setUnreadCount(data.unreadCount || 0);
+            void fetchUsersForNotifications(nextItems);
 
             if (data.nextOffset !== undefined) {
                 setNextOffset(data.nextOffset);
@@ -260,7 +343,7 @@ export default function Notifications() {
                 setLoading(false);
             }
         }
-    }, [currentPage, sortBy, nextOffset, query]);
+    }, [currentPage, sortBy, nextOffset, query, fetchUsersForNotifications]);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -268,6 +351,7 @@ export default function Notifications() {
 
         return () => {
             fetchControllerRef.current?.abort();
+            usersControllerRef.current?.abort();
         };
     }, [location.pathname, fetchNotifications]);
 
@@ -328,10 +412,16 @@ export default function Notifications() {
         const isLast = index === groupLength - 1;
 
         const data = notification.data;
+        const rowKey = `${notification.type}-${notification.sentDate}-${index}`;
+        const sourceId = data.source?.id;
+        const isFriendRequest =
+            notification.type === "FRIEND_REQUEST_SENT" && Boolean(sourceId);
+        const sourceUser = sourceId ? usersById[sourceId] : undefined;
+        const isLoadingUser = sourceId ? Boolean(loadingUserIds[sourceId]) : false;
 
         return (
             <div
-                key={`${notification.type}-${notification.sentDate}-${index}`}
+                key={rowKey}
                 className={`
                     text-base w-full min-h-16
                     border-b border-base-300 last:border-b-0
@@ -481,10 +571,42 @@ export default function Notifications() {
 
                             return part;
                         })}
+
+                    {isFriendRequest && (() => {
+                        const rawUser = sourceId ? usersById[sourceId] : undefined;
+                        const resolvedUser = Array.isArray(rawUser?.items) ? rawUser.items[0] : rawUser;
+                        const isAlreadyFriend = Boolean(resolvedUser?.isFriends);
+
+                        return (
+                            <button
+                                type="button"
+                                disabled={isLoadingUser || isAlreadyFriend}
+                                className={`btn ml-2 ${isAlreadyFriend ? "btn-success btn-outline" : "btn-accent"}`}
+                                onClick={() => {
+                                    const modalUser = resolvedUser ?? data.source;
+                                    if (modalUser) {
+                                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                        // @ts-ignore
+                                        friendReviewModal.open(modalUser);
+                                    }
+                                }}
+                            >
+                                {isLoadingUser ? (
+                                    <span className="loading" />
+                                ) : isAlreadyFriend ? (
+                                    "Accepted"
+                                ) : (
+                                    "Review"
+                                )}
+                            </button>
+                        );
+                    })()}
                 </div>
 
-                <div className="shrink-0 whitespace-nowrap text-xs text-sub sm:text-sm">
-                    {formatShortRelative(notification.sentDate)}
+                <div className="flex shrink-0 items-center gap-3">
+                    <div className="whitespace-nowrap text-xs text-sub sm:text-sm">
+                        {formatShortRelative(notification.sentDate)}
+                    </div>
                 </div>
             </div>
         );
