@@ -182,6 +182,9 @@ export const postDeleteController = async (req: Request, res: Response) => {
             const inbox = q("DELETE FROM inbox WHERE userId = ?", [userId]);
             assertDbSuccess(inbox);
 
+            const inboxData = q("DELETE FROM inbox WHERE json_extract(data, '$.target') = ?", [userId]);
+            assertDbSuccess(inboxData);
+
             const subscriptions = q("DELETE FROM subscriptions WHERE source = ?", [userId]);
             assertDbSuccess(subscriptions);
 
