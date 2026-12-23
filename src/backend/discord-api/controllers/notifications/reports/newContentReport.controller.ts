@@ -71,7 +71,7 @@ export const newContentReportController = async (req: Request, res: Response) =>
         await discordMessage.send(
             config.isProduction ? channels.contentReports : channels.commandsDev,
             {
-                content: config.isProduction ? `<@${config.integrations.discord.roles.moderator}>` : "-# Moderator ping is only enabled in production mode",
+                content: config.isProduction ? `<@&${config.integrations.discord.roles.moderator}>` : "-# Moderator ping is only enabled in production mode",
                 embeds: [
                     {
                         author: {
