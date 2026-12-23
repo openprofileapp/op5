@@ -32,8 +32,7 @@ export const deletedAccountController = async (req: Request, res: Response) => {
                 embeds: [
                     {
                         author: {
-                            name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} deleted their account.`,
-                            icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`
+                            name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} deleted their account.`
                         },
                         color: 0xce1616
                     }
