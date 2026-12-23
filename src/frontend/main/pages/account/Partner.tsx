@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import Metadata from "../../../_common/components/Metadata.js";
 import {
@@ -31,8 +31,12 @@ type PartnerInvite = InviteType & {
 
 export default function Partner() {
     const { ready: isTranslationReady } = useTranslation();
+    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const { withdrawModal } = useModals();
+
+    const hasPartnerAccess =
+        window.session?.permissions?.array?.includes("PARTNER_ACCESS") ?? false;
 
     const initialPage = Math.max(
         1,
@@ -80,6 +84,12 @@ export default function Partner() {
             : 0;
 
     useEffect(() => {
+        if (!hasPartnerAccess) {
+            navigate("/404", { replace: true });
+        }
+    }, [hasPartnerAccess, navigate]);
+
+    useEffect(() => {
         const interval = window.setInterval(() => {
             setCurrentTime(Date.now());
         }, 1000);
@@ -120,6 +130,8 @@ export default function Partner() {
     };
 
     useEffect(() => {
+        if (!hasPartnerAccess) return;
+
         let isMounted = true;
         let controller: AbortController | null = null;
 
@@ -243,7 +255,7 @@ export default function Partner() {
                 handleVisibilityChange
             );
         };
-    }, [currentPage]);
+    }, [currentPage, hasPartnerAccess]);
 
     const copyToClipboard = async (text: string) => {
         if (!text) return;
@@ -287,13 +299,13 @@ export default function Partner() {
         );
     };
 
-    if (!isTranslationReady) return null;
+    if (!isTranslationReady || !hasPartnerAccess) return null;
 
     return (
         <>
-            <Metadata 
-                title="Partner Stats" 
-                allowIndex={false} 
+            <Metadata
+                title="Partner Stats"
+                allowIndex={false}
             />
 
             <div className="mt-14 md:mt-0 flex flex-col md:flex-row min-h-[calc(100vh-64px)]">
@@ -391,7 +403,7 @@ export default function Partner() {
                                 ${(availableEarnings || 0).toFixed(2)}
                             </span>
 
-                            <button 
+                            <button
                                 className="btn btn-accent"
                                 onClick={withdrawModal.open}
                             >

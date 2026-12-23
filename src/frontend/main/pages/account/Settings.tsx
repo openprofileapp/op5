@@ -125,6 +125,12 @@ export default function Settings() {
         return groups;
     }, {});
 
+    useEffect(() => {
+        if (!window.session.userId) {
+            navigate("/404", { replace: true });
+        }
+    }, [navigate]);
+
     const revokedPermissions = useMemo(() => {
         const permissions = new Map<string, number>();
 

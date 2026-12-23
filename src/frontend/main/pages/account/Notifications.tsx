@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "kage-library/client";
 
 import Metadata from "../../../_common/components/Metadata.js";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Pagination } from "../../../_common/components/Pagination.js";
 import { TypeableDropdownInput } from "../../../_common/components/TypeableDropdownInput.js";
 import { apiBaseUrl, supportBaseUrl } from "../../../_common/scripts/domains.js";
@@ -84,6 +84,7 @@ function getNotificationsIcon(type: NotificationNameType) {
 export default function Notifications() {
     const { t, ready: isTranslationReady } = useTranslation();
     const location = useLocation();
+    const navigate = useNavigate();
     const { friendReviewModal } = useModals();
     const [searchParams, setSearchParams] = useSearchParams();
     const query = searchParams.get("q") || "";
@@ -109,6 +110,12 @@ export default function Notifications() {
     const [markingRead, setMarkingRead] = useState(false);
 
     const [, setTick] = useState(0);
+
+    useEffect(() => {
+        if (!window.session.userId) {
+            navigate("/404", { replace: true });
+        }
+    }, [navigate]);
 
     useEffect(() => {
         usersByIdRef.current = usersById;

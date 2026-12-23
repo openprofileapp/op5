@@ -7,6 +7,7 @@ import { useModals } from "../../../_common/hooks/ModalContext.hook.js";
 import { GetUserItemType } from "../../../../_common/types/user.type.js";
 import { toast } from "../../../_common/scripts/toast.js";
 import { DateInput } from "../../../_common/components/DateInput.js";
+import { useNavigate } from "react-router-dom";
 
 const isCompleteDate = (isoDate?: string): boolean => {
     if (!isoDate) return false;
@@ -60,6 +61,7 @@ const isAtLeast13 = (isoDate: string): boolean => {
 export default function Onboarding() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { t, ready: isTranslationReady } = useTranslation();
+    const navigate = useNavigate();
 
     const { 
         deleteModal,
@@ -84,6 +86,12 @@ export default function Onboarding() {
     const [isSavingBirthDate, setIsSavingBirthDate] = useState(false);
 
     const hasFullBirthDate = isCompleteDate(birthDate);
+
+    useEffect(() => {
+        if (!window.session.userId) {
+            navigate("/404", { replace: true });
+        }
+    }, [navigate]);
 
     useEffect(() => {
         fetch(`${cdnBaseUrl}/terms-of-service.md`)
