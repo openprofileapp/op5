@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS draft_blocks (
     templateId TEXT NOT NULL,
-    blockId TEXT PRIMARY KEY NOT NULL,
+    blockId TEXT NOT NULL,
     categoryId TEXT NOT NULL,
     sourceBlockId TEXT,
     isSourceBlockConnected INTEGER NOT NULL DEFAULT 0,
@@ -10,5 +10,7 @@ CREATE TABLE IF NOT EXISTS draft_blocks (
     position INTEGER NOT NULL DEFAULT 0,
     createdBy TEXT NOT NULL,
     updatedDate TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-    createdDate TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    createdDate TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+
+    UNIQUE (templateId, blockId, categoryId)
 );
