@@ -15,6 +15,7 @@ import { TemplateBlockItemType } from "../../../../_common/types/template/block.
 import { TemplateRowItemType } from "../../../../_common/types/template/row.type.js";
 import { TemplateFieldItemType } from "../../../../_common/types/template/field.type.js";
 import { TemplateValueType } from "../../../../_common/types/template/value.type.js";
+import { config } from "../../../../../app.config.js";
 
 export const publishTemplateController = async (req: Request, res: Response) => {
     try {
@@ -24,7 +25,7 @@ export const publishTemplateController = async (req: Request, res: Response) => 
         assertAccount(req.session);
         // assertPlatformPermissions(req.session, ["CREATE_ASSETS", "PARTNER_ACCESS", "VERIFIED_ACCESS"]);
 
-        if (req.session.userId !== "9534968913312158") {
+        if (req.session.userId !== config.supportAccountId) {
             throw new AdvancedError({
                 code: 401,
                 message: i18n.t("responses.unauthorized")

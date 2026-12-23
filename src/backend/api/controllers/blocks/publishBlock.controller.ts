@@ -13,6 +13,7 @@ import { RowItemType } from "../../../../_common/types/blocks/row.type.js";
 import { FieldItemType } from "../../../../_common/types/blocks/field.type.js";
 import { ValueType } from "../../../../_common/types/blocks/value.type.js";
 import { MediaType } from "../../../../_common/types/media.type.js";
+import { config } from "../../../../../app.config.js";
 
 export const publishBlockController = async (req: Request, res: Response) => {
     try {
@@ -22,7 +23,7 @@ export const publishBlockController = async (req: Request, res: Response) => {
         assertAccount(req.session);
         // assertPlatformPermissions(req.session, ["CREATE_ASSETS", "PARTNER_ACCESS", "VERIFIED_ACCESS"]);
 
-        if (req.session.userId !== "9534968913312158") {
+        if (req.session.userId !== config.supportAccountId) {
             throw new AdvancedError({
                 code: 401,
                 message: i18n.t("responses.unauthorized")

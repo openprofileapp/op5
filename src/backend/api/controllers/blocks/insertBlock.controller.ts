@@ -9,6 +9,7 @@ import { log, snowflake } from "../../instances.js";
 import uploadFile from "../../../_common/helpers/uploadFile.js";
 import { assertDbSuccess } from "../../../../_common/asserts/dbSuccess.assert.js";
 import { i18n } from "../../../_common/instances.js";
+import { config } from "../../../../../app.config.js";
 
 export const insertBlock = async (req: Request, res: Response) => {
     try {
@@ -54,7 +55,7 @@ export const insertBlock = async (req: Request, res: Response) => {
                 label ?? null,
                 description ?? null,
                 JSON.stringify(tags || []),
-                req.session.userId === "9534968913312158" ? "official" : "community"
+                req.session.userId === config.supportAccountId ? "official" : "community"
             ]
         );
 
