@@ -3,10 +3,25 @@
 import { urlToBase64 } from "./base64.js";
 import { cdnBaseUrl } from "./domains.js";
 
+const OMITTED_OVERVIEW_KEYS = new Set([
+    "algorithmScore", 
+    "id", 
+    "slug",
+    "isDeleted",
+    "deletedDate",
+    "isCharacterInAnyCollections",
+    "owner",
+    "badges",
+    "interactions",
+    "notifications",
+    "isPublished"
+]);
+
 // @ts-ignore
-async function processPayload(obj: unknown) {
+async function processPayload(obj: unknown, omitKeys?: Set<string>) {
     if (Array.isArray(obj)) {
-        return Promise.all(obj.map(processPayload));
+        // @ts-ignore
+        return Promise.all(obj.map((item) => processPayload(item)));
     }
 
     if (obj !== null && typeof obj === "object") {
@@ -15,12 +30,16 @@ async function processPayload(obj: unknown) {
         // @ts-ignore
         if (Array.isArray(record.items) && "count" in record) {
             // @ts-ignore
-            return Promise.all(record.items.map(processPayload));
+            return Promise.all(record.items.map((item) => processPayload(item)));
         }
 
         const cleaned = {};
 
         for (const [key, value] of Object.entries(record)) {
+            if (omitKeys?.has(key)) {
+                continue;
+            }
+
             const imageExtensions = [".png", ".jpg", ".jpeg", ".webp"];
 
             if (
@@ -60,7 +79,7 @@ export default async function downloadOp5(
     const finalFilename = `${sanitizedFilename || "export"}.op5`;
 
     const cleanedData = await processPayload(data);
-    const cleanedOverview = await processPayload(overview);
+    const cleanedOverview = await processPayload(overview, OMITTED_OVERVIEW_KEYS);
 
     const payload = JSON.stringify({ 
         metadata: {
