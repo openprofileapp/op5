@@ -150,7 +150,9 @@ cron.schedule("0 0 * * *", () => {
 
 // Run every minute
 cron.schedule("* * * * *", async () => {
-    await getPlatformStatusService();
+    if (!config.isNightly) {
+        await getPlatformStatusService();
+    }
 });
 
 // Run every hour
