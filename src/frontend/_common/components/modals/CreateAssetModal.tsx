@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AssetNameType } from "../../../../_common/types/asset.type.js";
 import { useModals } from "../../hooks/ModalContext.hook.js";
@@ -7,8 +7,10 @@ import { NewBlockType } from "../../../studio/components/modals/NewBlockModal.js
 import { apiBaseUrl, studioBaseUrl } from "../../scripts/domains.js";
 import { toast } from "../../scripts/toast.js";
 
+type ImportAssetMethod = "CHARACTER_OLD" | "TEMPLATE_OLD";
+
 interface AssetTypeOption {
-    method: AssetNameType;
+    method: AssetNameType | ImportAssetMethod;
     icon: string;
     title: string;
     description: string;
@@ -23,8 +25,6 @@ const TYPES: AssetTypeOption[] = [
         description: "Write about your character in detail using templates"
     },
     {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
         method: "CHARACTER_OLD",
         icon: "",
         title: "Import Character",
@@ -84,6 +84,84 @@ export interface DataProps {
     options?: string[];
 }
 
+async function handleImportedAssetData(
+    method: ImportAssetMethod,
+    importedData,
+    file: File,
+    automodModal
+) {
+    // Ignore method for now; version control (also in importedData.data)
+    // Ignore file for now; idk if it will ever be needed
+
+    try {
+        const updateRes = await fetch(`${apiBaseUrl}/v3/characters/update`, {
+            credentials: "include",
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: importedData.overview, isImport: true, importedData }),
+        });
+
+        const updateResData = await updateRes.json();
+
+        if (updateResData.ok) {
+            window.location.assign(`${studioBaseUrl}/content?view=${updateResData.id}`);
+        } else {
+            toast.show(
+                "Failed to create character",
+                {
+                    subtext: `${updateResData.id || ""}${updateResData.id ? ": " : ""}${updateResData.message}`,
+                    type: "error",
+                }
+            );
+
+            if (updateResData.status === 512) {
+                automodModal.open(updateResData);
+            }
+        }
+    } catch (error) {
+        console.error("Failed to create character:", error);
+    }
+}
+
+async function handleImportedTemplateData(
+    method: ImportAssetMethod,
+    importedData,
+    file: File,
+    automodModal
+) {
+    // Ignore method for now; version control (also in importedData.data)
+    // Ignore file for now; idk if it will ever be needed
+
+    try {
+        const updateRes = await fetch(`${apiBaseUrl}/v3/templates/update`, {
+            credentials: "include",
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: importedData.overview, isImport: true, importedData }),
+        });
+
+        const updateResData = await updateRes.json();
+
+        if (updateResData.ok) {
+            window.location.assign(`${studioBaseUrl}/templates`);
+        } else {
+            toast.show(
+                "Failed to create template",
+                {
+                    subtext: `${updateResData.id || ""}${updateResData.id ? ": " : ""}${updateResData.message}`,
+                    type: "error",
+                }
+            );
+
+            if (updateResData.status === 512) {
+                automodModal.open(updateResData);
+            }
+        }
+    } catch (error) {
+        console.error("Failed to create template:", error);
+    }
+}
+
 export default function CreateAssetModal() {
     const { ready: isTranslationReady } = useTranslation();
     const navigate = useNavigate();
@@ -91,14 +169,56 @@ export default function CreateAssetModal() {
         newBlockModal,
         dataEditorModal,
         createCharacterModal,
-        createTemplateModal
+        createTemplateModal,
+        automodModal
     } = useModals();
 
     const [loading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const pendingImportMethodRef = useRef<ImportAssetMethod | null>(null);
 
     function closeModal() {
         const modal = document.getElementById("create-asset") as HTMLDialogElement | null;
         modal?.close();
+    }
+
+    function openImportPicker(method: ImportAssetMethod) {
+        pendingImportMethodRef.current = method;
+        if (!fileInputRef.current) return;
+        fileInputRef.current.value = "";
+        fileInputRef.current.click();
+    }
+
+    async function handleImportFileChange(event: ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0];
+        const method = pendingImportMethodRef.current;
+        pendingImportMethodRef.current = null;
+
+        if (!file || !method) return;
+
+        try {
+            const rawContent = await file.text();
+            const importedData: unknown = JSON.parse(rawContent);
+
+            closeModal();
+
+            if (method === "CHARACTER_OLD") {
+                await handleImportedAssetData(method, importedData, file, automodModal);
+            } else if (method === "TEMPLATE_OLD") {
+                await handleImportedTemplateData(method, importedData, file, automodModal);
+            }
+        } catch (error) {
+            console.error("Failed to parse import file:", error);
+            toast.show(
+                "Invalid import file",
+                {
+                    subtext: "Select a valid .op5 or .json file.",
+                    type: "error",
+                }
+            );
+        } finally {
+            event.target.value = "";
+        }
     }
 
     const handleAddBlock = async (
@@ -164,13 +284,19 @@ export default function CreateAssetModal() {
     async function handleSelectType(option: AssetTypeOption) {
         if (option.disabled) return;
 
+        if (option.method === "CHARACTER_OLD" || option.method === "TEMPLATE_OLD") {
+            openImportPicker(option.method);
+            return;
+        }
+
         closeModal();
 
         switch (option.method) {
             case "BLOCK":
                 newBlockModal.open({
                     onAddBlock: handleAddBlock,
-                    skipSelect: true
+                    skipSelect: true,
+                    isAsset: true
                 });
                 break;
             case "CHARACTER":
@@ -192,6 +318,14 @@ export default function CreateAssetModal() {
 
     return (
         <dialog id="create-asset" className="modal">
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".op5,.json,application/json"
+                className="hidden"
+                onChange={handleImportFileChange}
+            />
+
             <div className={`modal-box flex flex-col max-h-[90dvh] overflow-hidden relative ${TYPES.length > 5 ? "max-w-245" : ""}`}>
                 <form method="dialog" className="shrink-0">
                     <button
