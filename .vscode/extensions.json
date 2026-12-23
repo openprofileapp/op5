@@ -3,6 +3,7 @@
     "PKief.material-icon-theme",
     "ms-vscode.vscode-typescript-next",
     "dbaeumer.vscode-eslint",
-    "qwtel.sqlite-viewer"
+    "qwtel.sqlite-viewer",
+    "bradlc.vscode-tailwindcss"
   ]
 }
