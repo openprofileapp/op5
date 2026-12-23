@@ -10,6 +10,16 @@
     "module": "nodenext",
     "moduleResolution": "nodenext"
   },
-  "include": ["src/backend/**/*", "src/_common/**/*"],
-  "exclude": ["src/frontend/**/*", "src-tauri/**/*", "**/*.test.ts", "**/*.spec.ts"]
+  "include": [
+    "app.config.ts",
+    "src/backend/**/*",
+    "src/_common/**/*",
+    "src/integrations/**/*"
+  ],
+  "exclude": [
+    "src/frontend/**/*",
+    "src-tauri/**/*",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
 }

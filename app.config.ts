@@ -40,8 +40,8 @@ const allowMaintenanceBypass = true; // Requires BYPASS_CONNECTION_LIMIT permiss
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
 const stage = isNightly ? "nightly" : "beta"; // prealpha | alpha | beta | rc | release | nightly
-const build = "build-b7e45a2"; // DO NOT EDIT, AUTO-GENERATED
-const buildDate = "2026-12-23T10:15:06.298Z"; // DO NOT EDIT, AUTO-GENERATED
+const build = "build-c2c1636"; // DO NOT EDIT, AUTO-GENERATED
+const buildDate = "2026-12-23T10:40:32.098Z"; // DO NOT EDIT, AUTO-GENERATED
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 const fullVersion = stage === "release"

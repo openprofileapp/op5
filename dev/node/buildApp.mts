@@ -19,11 +19,13 @@ const steps: Step[] = [
     { name: "Building backend...", cmd: "npm", args: ["run", "build:backend"] },
     { name: "Building frontend...", cmd: "vite", args: ["build", "--config", "vite.config.web.ts"] },
     { name: "Minifying code...", cmd: "npm", args: ["run", "minify"] },
+    { name: "Cleaning workspace...", cmd: "npm", args: ["run", "clean:afterbuild"] },
     ...[
         "copy:ssl",
         "copy:public",
         "copy:env",
         "copy:ecosystem",
+        "copy:package",
     ].map((cmd) => ({
         name: "Copying files...",
         cmd: "npm",

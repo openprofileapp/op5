@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "openprofile",
-  "version": "5.1.0-nightly-build-47134aa",
+  "version": "5.1.0-nightly-build-3388b04",
   "identifier": "app.openprofile.op5",
   "build": {
     "beforeDevCommand": "vite --config vite.config.app.ts",
