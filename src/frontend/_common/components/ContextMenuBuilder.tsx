@@ -1596,8 +1596,6 @@ export function ContextMenuBuilder({
                     }
 
                     closeContextMenu(data.id);
-
-                    window.location.reload()
                 }}
             >
                 <button className={`
