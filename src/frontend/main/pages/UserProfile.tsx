@@ -1148,7 +1148,7 @@ export default function UserProfile() {
                                 </div>
                             </div>
 
-                            {data?.id && (
+                            {data?.id && (!data?.badges.some(badge => badge.type === "PREMIUM") || data.id === "8610182191678108") && (
                                 <AdvertisementBox
                                     className={boxClassList}
                                     adSlot={`user-profile-${data?.id}`}
