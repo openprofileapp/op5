@@ -579,6 +579,7 @@ export default function getUsersService({
         const isInFriend = Boolean(row.isFriendIn);
         const isDelegated = Boolean(hasDelegatedAccounts && delegatedAccounts.includes(row.id as string));
         const hasFullAccess = internalPermissionsBypass || isOwner || isDelegated || hasDirectViewPermission;
+        const canAccessSensitiveField = internalPermissionsBypass || isOwner || hasDirectViewPermission;
         const parsedInteractions = parseJson(row.interactions);
         const isFollowing = Boolean(parsedInteractions?.follows?.hasInteracted);
 
@@ -653,21 +654,22 @@ export default function getUsersService({
             return fieldVisibility;
         };
 
-        const canViewField = (fieldVisibility?: string) => {
+        const canViewField = (fieldVisibility?: string, allowDelegation = true) => {
             if (internalPermissionsBypass) return true;
 
             const effectiveVisibility = resolveVisibility(fieldVisibility);
+            const elevatedAccess = allowDelegation ? hasFullAccess : canAccessSensitiveField;
 
             if (effectiveVisibility === "public") return true;
             if (effectiveVisibility === "registered" && getAs) return true;
             if (
                 (effectiveVisibility === "followers" || effectiveVisibility === "following") &&
-                (isFollowing || isOwner || hasFullAccess)
+                (isFollowing || isOwner || elevatedAccess)
             ) {
                 return true;
             }
-            if (effectiveVisibility === "friends" && (isMutualFriend || hasFullAccess)) return true;
-            if (effectiveVisibility === "private" && hasFullAccess) return true;
+            if (effectiveVisibility === "friends" && (isMutualFriend || elevatedAccess)) return true;
+            if (effectiveVisibility === "private" && elevatedAccess) return true;
             return false;
         };
 
@@ -730,7 +732,7 @@ export default function getUsersService({
                 delete formattedRow.isDeveloper;
                 delete formattedRow.createdDate;
             } else {
-                if (!canViewField(formattedRow.birthDateVisibility)) {
+                if (!canViewField(formattedRow.birthDateVisibility, false)) {
                     delete formattedRow.birthDate;
                     delete formattedRow.birthDateVisibility;
                 }
