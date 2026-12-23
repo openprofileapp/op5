@@ -5,6 +5,11 @@ import * as esbuild from "esbuild";
 const distDir = path.resolve("dist");
 const banner = "/* This file is part of OpenProfile. Copyright © 2017-2027 OpenProfile™. All rights reserved. */";
 
+const excludedFiles = new Set([
+    path.resolve(distDir, "app.config.js"),
+    path.resolve(distDir, "app.config.ts")
+]);
+
 async function collectFiles(dir: string): Promise<string[]> {
     const entries = await fs.readdir(dir, { withFileTypes: true });
     const files: string[] = [];
@@ -14,6 +19,7 @@ async function collectFiles(dir: string): Promise<string[]> {
         if (entry.isDirectory()) {
             files.push(...(await collectFiles(fullPath)));
         } else if (/\.(m?js|cjs|css)$/i.test(entry.name)) {
+            if (excludedFiles.has(path.resolve(fullPath))) continue;
             files.push(fullPath);
         }
     }
