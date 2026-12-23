@@ -140,3 +140,50 @@ export function updateBlockUses(
         }
     });
 }
+
+export function updateTemplateUses(
+    templateId: string,
+    action: "add" | "remove"
+) {
+    db.templates.transaction((q) => {
+        if (action === "remove") {
+            const publishedResult = q(
+                `UPDATE published
+                 SET uses = MAX(uses - 1, 0)
+                 WHERE id = ?`,
+                [templateId]
+            );
+
+            assertDbSuccess(publishedResult);
+
+            const draftResult = q(
+                `UPDATE drafts
+                 SET uses = MAX(uses - 1, 0)
+                 WHERE id = ?`,
+                [templateId]
+            );
+
+            assertDbSuccess(draftResult);
+        }
+
+        if (action === "add") {
+            const publishedResult = q(
+                `UPDATE published
+                 SET uses = uses + 1
+                 WHERE id = ?`,
+                [templateId]
+            );
+
+            assertDbSuccess(publishedResult);
+
+            const draftResult = q(
+                `UPDATE drafts
+                 SET uses = uses + 1
+                 WHERE id = ?`,
+                [templateId]
+            );
+
+            assertDbSuccess(draftResult);
+        }
+    });
+}
