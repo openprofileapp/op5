@@ -158,7 +158,7 @@ export default async function getPlatformStatusService() {
         ]
     };
 
-    const channelId = config.isNightly
+    const channelId = !config.isProduction
         ? config.integrations.discord.channels.statusDev
         : config.integrations.discord.channels.status;
 
