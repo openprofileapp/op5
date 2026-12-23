@@ -11,7 +11,7 @@ import getEnv from "../../../../../_common/helpers/getEnv.js";
 
 export const newCharacterController = async (req: Request, res: Response) => {
     try {
-        const { userId, assetId } = req.body;
+        const { userId, assetId, isImport } = req.body;
 
         assertApiSecret(req);
 
@@ -32,7 +32,7 @@ export const newCharacterController = async (req: Request, res: Response) => {
                 embeds: [
                     {
                         author: {
-                            name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} created a new character.`,
+                            name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} ${isImport ? "imported a" : "created a new"} character.`,
                             icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
                             url: `https://${config.domains.main}/user/${whatIs.id}`
                         },
