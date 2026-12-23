@@ -751,6 +751,10 @@ export const updateCharacters = async (req: Request, res: Response) => {
                 updateTemplateUses(templateId, "add");
             }
 
+            if (isImport) {
+                await importCharacterService(req.session.userId, id, importedData)
+            }
+
             await wc.callAPI(
                 `https://${config.domains.discord_api}/v1/notifications/characters/new`,
                 {
@@ -928,10 +932,6 @@ export const updateCharacters = async (req: Request, res: Response) => {
         }
 
         updateCharacterLastEditedDate(id);
-
-        if (isImport) {
-            await importCharacterService(req.session.userId, id, importedData)
-        }
 
         return res.status(isCreate ? 201 : 200).json({
             ok: true,
