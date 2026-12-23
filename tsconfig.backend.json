@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": false,
+    "declarationMap": false,
+    "declarationDir": null,
+    "rootDir": ".",
+    "outDir": "dist",
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": ["src/backend/**/*", "src/_common/**/*"],
+  "exclude": ["src/frontend/**/*", "src-tauri/**/*", "**/*.test.ts", "**/*.spec.ts"]
+}

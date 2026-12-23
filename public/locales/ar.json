@@ -346,6 +346,7 @@
         "misuse": "Platform Misuse",
         "safety": "الخصوصية والأمان",
         "impersonation": "التمثيل",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "المحتوى الذي تم إنشاؤه بواسطة الذكاء الاصطناعي",
         "bug": "الأخطاء الفنية والأخطاء",
         "other": "آخر"

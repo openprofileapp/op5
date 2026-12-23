@@ -346,6 +346,7 @@
         "misuse": "プラットフォームの悪用",
         "safety": "プライバシーと安全性",
         "impersonation": "なりすまし",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "AI が生成したコンテンツ",
         "bug": "技術的なエラーとバグ",
         "other": "他の"

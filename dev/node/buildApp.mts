@@ -16,28 +16,26 @@ const steps: Step[] = [
     { name: "Preparing workspace...", cmd: "npm", args: ["run", "clean"] },
     { name: "Syncing config...", cmd: "npm", args: ["run", "sync"] },
     { name: "Translating locales...", cmd: "npm", args: ["run", "translate"] },
-    { name: "Compiling Typescript...", cmd: "tsc" },
+    { name: "Building backend...", cmd: "npm", args: ["run", "build:backend"] },
     { name: "Building frontend...", cmd: "vite", args: ["build", "--config", "vite.config.web.ts"] },
     { name: "Minifying code...", cmd: "npm", args: ["run", "minify"] },
-
     ...[
         "copy:ssl",
         "copy:public",
-        "copy:package",
         "copy:env",
         "copy:ecosystem",
-    ].map(cmd => ({
+    ].map((cmd) => ({
         name: "Copying files...",
         cmd: "npm",
         args: ["run", cmd],
-    }))
+    })),
 ];
 
 let isDone = false;
 
 const bar = new cliProgress.SingleBar({
     hideCursor: true,
-    format: (options, params, payload) => {
+    format: (_options, params, payload) => {
         const total = params.total ?? steps.length;
         const current = params.value ?? 0;
 

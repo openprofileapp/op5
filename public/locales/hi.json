@@ -346,6 +346,7 @@
         "misuse": "प्लेटफार्म का दुरुपयोग",
         "safety": "गोपनीयता एवं सुरक्षा",
         "impersonation": "वेष बदलने का कार्य",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "एआई-जनित सामग्री",
         "bug": "तकनीकी त्रुटि एवं बग",
         "other": "अन्य"

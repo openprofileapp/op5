@@ -346,6 +346,7 @@
         "misuse": "平台滥用",
         "safety": "隐私与安全",
         "impersonation": "冒充",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "人工智能生成的内容",
         "bug": "技术错误和错误",
         "other": "其他"

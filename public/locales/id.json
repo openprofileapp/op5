@@ -346,6 +346,7 @@
         "misuse": "Penyalahgunaan Platform",
         "safety": "Privasi & Keamanan",
         "impersonation": "Peniruan",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "Konten Buatan AI",
         "bug": "Kesalahan & Bug Teknis",
         "other": "Lainnya"

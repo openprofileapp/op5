@@ -346,6 +346,7 @@
         "misuse": "Неправильное использование платформы",
         "safety": "Конфиденциальность и безопасность",
         "impersonation": "Олицетворение",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "Контент, созданный искусственным интеллектом",
         "bug": "Technical Error & Bugs",
         "other": "Другой"

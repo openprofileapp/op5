@@ -346,6 +346,7 @@
         "misuse": "Uso indebido de la plataforma",
         "safety": "Privacidad y seguridad",
         "impersonation": "Interpretación",
+        "flags": "Missing Sensitive or Mature Warnings",
         "ai": "Contenido generado por IA",
         "bug": "Errores técnicos y errores",
         "other": "Otro"

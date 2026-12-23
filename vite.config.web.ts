@@ -12,11 +12,12 @@ export default defineConfig({
 
     build: {
         outDir: "../../dist/src/frontend",
-        emptyOutDir: true,
+        emptyOutDir: false,
         rollupOptions: {
             input: {
-                main: "src/frontend/main.html",
-                support: "src/frontend/support.html"
+                main: "main.html",
+                studio: "studio.html",
+                support: "support.html"
             },
             output: {
                 entryFileNames: "assets/[hash].js",

@@ -35,7 +35,8 @@
     "proxy.ts": "nodejs_alt",
     "gateway.ts": "nodejs_alt",
     "instances.ts": "instances",
-    "client.ts": "client"
+    "client.ts": "client",
+    "tsconfig.backend.json": "Tsconfig",
   },
   "material-icon-theme.folders.customClones": [
     {
