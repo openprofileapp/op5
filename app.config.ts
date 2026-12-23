@@ -23,11 +23,14 @@ QUICK CONFIG
 ———————————————————————————————————————————————————————————————— 
 */
 
+// ONLY FOR USE IF MIGRATING DATA BEFORE v5.1
+const doMigration51 = false;
+
 // Disables Vite, unsafe SSL, dev domains, and shared data
-const isProduction = false;
+const isProduction = true;
 
 // Enable nightly mode
-const isNightly = true;
+const isNightly = false;
 
 // Enable CAPTCHA
 const useCAPTCHA = false;
@@ -40,8 +43,8 @@ const allowMaintenanceBypass = true; // Requires BYPASS_CONNECTION_LIMIT permiss
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
 const stage = isNightly ? "nightly" : "beta"; // prealpha | alpha | beta | rc | release | nightly
-const build = "build-c2c1636"; // DO NOT EDIT, AUTO-GENERATED
-const buildDate = "2026-12-23T10:40:32.098Z"; // DO NOT EDIT, AUTO-GENERATED
+const build = "build-e108606"; // DO NOT EDIT, AUTO-GENERATED
+const buildDate = "2026-12-23T14:15:35.894Z"; // DO NOT EDIT, AUTO-GENERATED
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 const fullVersion = stage === "release"
@@ -145,6 +148,7 @@ import path, { resolve } from "path";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
 export const config = {
+    doMigration51,
     isProduction,
     isNightly,
     useCAPTCHA,
@@ -186,6 +190,7 @@ export const config = {
 
     // Platform mascot
     mascotAccountId: "0000000000000000",
+    supportAccountId: "9534968913312158",
 
     // Displays the maintenance landing
     maintenance: {
