@@ -24,7 +24,7 @@ QUICK CONFIG
 */
 
 // ONLY FOR USE IF MIGRATING DATA BEFORE v5.1
-const doMigration51 = true;
+const doMigration51 = false;
 
 // Disables Vite, unsafe SSL, dev domains, and shared data
 const isProduction = false;
