@@ -36,7 +36,7 @@ const isNightly = true;
 const useCAPTCHA = true;
 
 // Enable maintenance mode
-const isMaintenance = true;
+const isMaintenance = false;
 const maintenanceText = "OpenProfile is unavailable until January 1, 2027. We're running tests and updating OpenProfle to a new version.";
 const allowMaintenanceBypass = true; // Requires BYPASS_CONNECTION_LIMIT permission
 
