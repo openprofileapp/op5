@@ -13,7 +13,7 @@ export default function createNotificationBody(type: NotificationNameType): stri
         case "FRIEND_REQUEST_SENT":
             return "{SOURCE} sent {TARGET} a friend request"
         case "FRIEND_REQUEST_ACCEPTED":
-            return "{SOURCE} accepted {TARGET} friend request"
+            return "{SOURCE} accepted your friend request"
         case "CHATS_MILESTONE":
             return "{TARGET} reached {COUNT} chats"
         case "READS_MILESTONE":
