@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Tooltip } from "./Tooltip.js";
-import { apiBaseUrl } from "../scripts/domains.js";
+import { apiBaseUrl, isIpOrLocalhost } from "../scripts/domains.js";
 import { MetadataType } from "../../../_common/types/metadata.type.js";
 
 import { URL } from "kage-library/client";
@@ -99,7 +99,7 @@ export default function ExternalLink({
     );
 
     const mainImgSrc = isBrandFetchExperiment 
-        ? `https://cdn.brandfetch.io/${domain}?c=${window.config.integrations.brandfetch}` 
+        ? `${!isIpOrLocalhost ? "https://" : "http://"}cdn.brandfetch.io/${domain}?c=${window.config.integrations.brandfetch}` 
         : metadata?.icon || metadata?.image;
 
     const image = domain && mainImgSrc && !isMainImageError ? (

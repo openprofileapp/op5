@@ -423,7 +423,7 @@ export default class ModerationService {
 
         if (action.account?.revokePermissions?.length !== 0) {
             await wc.callAPI(
-                `https://${config.domains.auth}/permissions/${target.ownerId ?? target.id}/remove`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/permissions/${target.ownerId ?? target.id}/remove`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -434,7 +434,7 @@ export default class ModerationService {
 
         if (action.account?.type === "suspend") {
             await wc.callAPI(
-                `https://${config.domains.auth}/moderation/suspend/${target.ownerId ?? target.id}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/moderation/suspend/${target.ownerId ?? target.id}`,
                 { auth: `ApiSecret ${getEnv("API_SECRET")}` }
             );
 
@@ -599,7 +599,7 @@ export default class ModerationService {
         )
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/accounts/moderated`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/accounts/moderated`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

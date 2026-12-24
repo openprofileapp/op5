@@ -18,7 +18,7 @@ export const deletedAccountController = async (req: Request, res: Response) => {
         if (!userId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 

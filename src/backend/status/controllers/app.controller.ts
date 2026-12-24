@@ -21,9 +21,9 @@ export const renderApp = async (req: Request, res: Response) => {
     }
 
     /*// Do not ping the status server
-    const api = await wc.ping(`https://${config.domains.api}`);
-    const cdn = await wc.ping(`https://${config.domains.cdn}`);
-    const main = await wc.ping(`https://${config.domains.main}`);
+    const api = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}`);
+    const cdn = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}`);
+    const main = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
     res.json({ 
         api, 

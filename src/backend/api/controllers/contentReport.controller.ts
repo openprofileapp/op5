@@ -95,7 +95,7 @@ export const contentReportController = async (req: Request, res: Response) => {
         );
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/reports/content/create`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/reports/content/create`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

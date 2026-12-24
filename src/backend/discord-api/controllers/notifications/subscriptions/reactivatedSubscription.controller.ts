@@ -19,7 +19,7 @@ export const reactivatedSubscriptionController = async (req: Request, res: Respo
         if (!userId || !subscriptionId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -34,8 +34,8 @@ export const reactivatedSubscriptionController = async (req: Request, res: Respo
                     {
                         author: {
                             name: `${pluralize(whatIs.displayName || whatIs.primaryUsername || whatIs.id)} Premium subscription got reactivated.`,
-                            icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
-                            url: `https://${config.domains.main}/user/${whatIs.id}`
+                            icon_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
+                            url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/user/${whatIs.id}`
                         },
                         color: 0x1540cf,
                         description: `-# View the [console](https://${config.domains.console}/billing/subscription/${subscriptionId}) for more details.`

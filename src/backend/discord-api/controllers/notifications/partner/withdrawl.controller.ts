@@ -18,7 +18,7 @@ export const withdrawlController = async (req: Request, res: Response) => {
         if (!userId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -33,8 +33,8 @@ export const withdrawlController = async (req: Request, res: Response) => {
                     {
                         author: {
                             name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} withdrew partner earnings.`,
-                            icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
-                            url: `https://${config.domains.main}/user/${whatIs.id}`
+                            icon_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
+                            url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/user/${whatIs.id}`
                         },
                         color: 0x13a10e,
                         description: `-# View the [console](https://${config.domains.console}/user/${whatIs.primaryUsername || whatIs.id}) for more details.`

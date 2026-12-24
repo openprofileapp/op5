@@ -85,7 +85,7 @@ export const xConnectController = async (req: Request, res: Response) => {
                         client_id: getEnv("INTEGRATION_X_AUTH_CLIENT") as string,
                         grant_type: "authorization_code",
                         code,
-                        redirect_uri: `https://${config.domains.auth}/connection/x`,
+                        redirect_uri: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/connection/x`,
                         code_verifier: codeVerifier
                     }).toString()
                 }
@@ -207,7 +207,7 @@ export const xConnectController = async (req: Request, res: Response) => {
         }
 
         return res.redirect(
-            `https://${config.domains.main}/account/settings/connections`
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/account/settings/connections`
         );
     } catch (error) {
         if (error instanceof AdvancedError) {

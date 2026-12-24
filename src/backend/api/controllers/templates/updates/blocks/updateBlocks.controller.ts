@@ -99,7 +99,7 @@ export const updateBlocks = async (req: Request, res: Response) => {
 
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                 // @ts-ignore
-                value = value?.replace(`https://${config.domains.cdn}`, "")
+                value = value?.replace(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}`, "")
             }
 
             updates.push(`${key} = ?`);

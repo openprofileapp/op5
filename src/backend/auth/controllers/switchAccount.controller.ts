@@ -18,7 +18,7 @@ export const switchAccountController = async (req: Request, res: Response) => {
 
         const delegationToken = req.cookies?.delegationToken;
 
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
         if (!delegationToken || !userId) {
             return res.redirect(redirect as string || "/");

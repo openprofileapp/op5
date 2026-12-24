@@ -227,7 +227,7 @@ export const postRegisterController = async (req: Request, res: Response) => {
         }
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/accounts/new`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/accounts/new`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

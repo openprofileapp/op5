@@ -30,7 +30,7 @@ db.characters.transaction(async q => {
                 const uploadedAvatar = await uploadFile({
                     folder: `characters/avatars/${d.id}`,
                     name: hash,
-                    fileInput: `https://${config.domains.cdn}${d.avatar}`
+                    fileInput: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${d.avatar}`
                 });
 
                 d.avatar = uploadedAvatar?.path;
@@ -56,7 +56,7 @@ db.characters.transaction(async q => {
                 const uploadedBanner = await uploadFile({
                     folder: `characters/banners/${d.id}`,
                     name: hash,
-                    fileInput: `https://${config.domains.cdn}${d.banner}`
+                    fileInput: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${d.banner}`
                 });
 
                 d.banner = uploadedBanner?.path;

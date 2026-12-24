@@ -37,11 +37,11 @@ export const discordLinkedRolesController = async (req: Request, res: Response) 
         await assertBearer(req);
         assertAccount(req.session);
 
-        const redirectUri = `https://${config.domains.auth}/integration/discord`;
+        const redirectUri = `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/integration/discord`;
 
         if (!code) {
             const oauthUrl =
-                `https://discord.com/api/oauth2/authorize?client_id=${getEnv("INTEGRATION_DISCORD_CLIENT_ID")}` +
+                `${config.useCustomDomain ? "https://" : "http://"}discord.com/api/oauth2/authorize?client_id=${getEnv("INTEGRATION_DISCORD_CLIENT_ID")}` +
                 `&redirect_uri=${encodeURIComponent(redirectUri)}` +
                 `&response_type=code&scope=identify role_connections.write`;
 
@@ -99,17 +99,17 @@ export const discordLinkedRolesController = async (req: Request, res: Response) 
         }
 
         const metadata = await wc.callAPI(
-            `https://${config.domains.api}/v3/integrations/metadata/${req.session.userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/integrations/metadata/${req.session.userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const whoIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${req.session.userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${req.session.userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const pushResponse = await fetch(
-            `https://discord.com/api/v10/users/@me/applications/${getEnv("INTEGRATION_DISCORD_CLIENT_ID")}/role-connection`, 
+            `${config.useCustomDomain ? "https://" : "http://"}discord.com/api/v10/users/@me/applications/${getEnv("INTEGRATION_DISCORD_CLIENT_ID")}/role-connection`, 
             {
                 method: "PUT",
                 headers: {

@@ -18,7 +18,7 @@ export const postSubscribeController = async (req: Request, res: Response) => {
         assertNotNull(id);
 
         const response = await wc.callAPI<{ dateStarted: string }>(
-            `https://${config.domains.auth}/subscriptions/date/${id}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/subscriptions/date/${id}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -49,18 +49,18 @@ export const postSubscribeController = async (req: Request, res: Response) => {
         assertDbSuccess(usersResult);
 
         await wc.callAPI(
-            `https://${config.domains.auth}/permissions/${id}/add/premium`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/permissions/${id}/add/premium`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const connectedAccount = await wc.callAPI<{ externalId: string }>(
-            `https://${config.domains.auth}/integration/get/external/discord/${id}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/integration/get/external/discord/${id}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         if (connectedAccount.externalId) {
             await wc.callAPI(
-                `https://${config.domains.discord_api}/v1/roles/${connectedAccount.externalId}/add/${config.integrations.discord.roles.premium}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/roles/${connectedAccount.externalId}/add/${config.integrations.discord.roles.premium}`,
                 { auth: `ApiSecret ${getEnv("API_SECRET")}` }
             );
         }

@@ -21,7 +21,7 @@ const isWebPushEnabled = Boolean(vapidPublic && vapidPrivate);
 
 if (isWebPushEnabled) {
     webPush.setVapidDetails(
-        `https://${config.domains.main}`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`,
         vapidPublic as string,
         vapidPrivate as string,
     );
@@ -70,7 +70,7 @@ export default async function sendPushNotificationService(
     assertDbSuccess(userResult);
 
     const data = await wc.callAPI<UserAccountType>(
-        `https://${config.domains.auth}/settings/${userId}`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/settings/${userId}`,
         {
             auth: `ApiSecret ${getEnv("API_SECRET")}`,
         }
@@ -143,21 +143,21 @@ export default async function sendPushNotificationService(
     let icon;
 
     if (type.includes("MILESTONE")) {
-        icon = `https://${config.domains.cdn}/crop/circle?url=https://${config.domains.cdn}${target?.avatar}`
+        icon = `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}/crop/circle?url=https://${config.domains.cdn}${target?.avatar}`
     } else {
         icon = 
             targetId !== userId 
-                ? `https://${config.domains.cdn}/crop/duo?sourceUrl=https://${config.domains.cdn}${source?.avatar}&targetUrl=https://${config.domains.cdn}${target?.avatar}` 
+                ? `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}/crop/duo?sourceUrl=https://${config.domains.cdn}${source?.avatar}&targetUrl=https://${config.domains.cdn}${target?.avatar}` 
                 : source?.avatar 
-                    ? `https://${config.domains.cdn}/crop/circle?url=https://${config.domains.cdn}${source?.avatar}`
-                    : `https://${config.domains.cdn}/crop/circle?url=https://${config.domains.cdn}${config.metadata.assets.icon}`
+                    ? `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}/crop/circle?url=https://${config.domains.cdn}${source?.avatar}`
+                    : `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}/crop/circle?url=https://${config.domains.cdn}${config.metadata.assets.icon}`
     }
 
     const payload = JSON.stringify({
         title: config.metadata.name,
         body: formattedBody,
         icon,
-        url: `https://${config.domains.main}/account/notifications`,
+        url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/account/notifications`,
     });
 
     const sendPromises = result.rows.map(async row => {

@@ -515,7 +515,7 @@ export const publishCharacterController = async (req: Request, res: Response) =>
             }
   
             await wc.callAPI(
-                `https://${config.domains.discord_api}/v1/notifications/characters/published`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/characters/published`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -548,7 +548,7 @@ export const publishCharacterController = async (req: Request, res: Response) =>
             }
 
             await wc.callAPI(
-                `https://${config.domains.discord_api}/v1/notifications/characters/updated`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/characters/updated`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,

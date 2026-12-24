@@ -162,7 +162,7 @@ const body = [
 async function registerDiscordMetadata() {
     try {
         const response = await fetch(
-            `https://discord.com/api/v10/applications/${getEnv("INTEGRATION_DISCORD_CLIENT_ID")}/role-connections/metadata`,
+            `${config.useCustomDomain ? "https://" : "http://"}discord.com/api/v10/applications/${getEnv("INTEGRATION_DISCORD_CLIENT_ID")}/role-connections/metadata`,
             {
                 method: "PUT",
                 headers: {
@@ -258,7 +258,7 @@ cron.schedule("0 * * * *", async () => {
             for (const userId of uniqueUserIds) {
                 try {
                     await wc.callAPI(
-                        `https://${config.domains.api}/v3/post/unsubscribe`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/unsubscribe`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${apiSecret}`,

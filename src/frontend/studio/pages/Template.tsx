@@ -33,7 +33,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { GetTemplateItemType } from "../../../_common/types/template/template.type.js";
 import { GetTemplateCategoryItemType, TemplateCategoryItemType } from "../../../_common/types/template/category.type.js";
-import { apiBaseUrl, cdnBaseUrl, studioBaseUrl } from "../../_common/scripts/domains.js";
+import { apiBaseUrl, cdnBaseUrl, isIpOrLocalhost, studioBaseUrl } from "../../_common/scripts/domains.js";
 import { toast } from "../../_common/scripts/toast.js";
 import { GetTemplateFieldItemType, TemplateFieldItemType } from "../../../_common/types/template/field.type.js";
 import NewCategoryModal, { NewCategoryType } from "../components/modals/NewCategoryModal.js";
@@ -1120,7 +1120,7 @@ export default function Template() {
 
         const payload = {
             sourceBlockId: incoming.sourceBlockId ?? "",
-            icon: incoming?.icon?.replace(`https://${window.config.domains.cdn}`, "") ?? "",
+            icon: incoming?.icon?.replace(`${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.cdn}`, "") ?? "",
             label: incoming.label || "Untitled",
             description: incoming.description ?? "",
             position: incoming.position ?? 0,
@@ -2306,7 +2306,7 @@ export default function Template() {
                                                                                                 src={
                                                                                                     block.icon.startsWith("data:")
                                                                                                         ? block.icon
-                                                                                                        : `${cdnBaseUrl}${block?.icon?.replace(`https://${window.config.domains.cdn}`, "")}`
+                                                                                                        : `${cdnBaseUrl}${block?.icon?.replace(`${config.useCustomDomain ? "https://" : "http://"}${window.config.domains.cdn}`, "")}`
                                                                                                 }
                                                                                                 alt={block.label || "Block icon"}
                                                                                             />

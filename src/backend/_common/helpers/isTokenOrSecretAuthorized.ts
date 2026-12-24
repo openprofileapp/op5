@@ -30,7 +30,7 @@ export default async function isTokenOrSecretAuthorized(req: Request): Promise<b
     }
 
     return await wc.callAPI(
-        `https://${config.domains.auth}/tokens/access`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/tokens/access`,
         {
             method: "POST",
             auth: `ApiSecret ${getEnv("API_SECRET")}`,

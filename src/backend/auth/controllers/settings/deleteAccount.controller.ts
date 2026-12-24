@@ -24,7 +24,7 @@ export const deleteAccountController = async (req: Request, res: Response) => {
         assertAccount(req.session);
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/accounts/deleted`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/accounts/deleted`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -40,7 +40,7 @@ export const deleteAccountController = async (req: Request, res: Response) => {
         const sessionId = req.cookies?.sessionId;
         const delegationToken = req.cookies?.delegationToken;
 
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
         if (!delegationToken || !sessionId) {
             return res.redirect(redirect as string || "/");

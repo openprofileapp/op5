@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toPng } from "html-to-image";
 import JSZip from "jszip";
 
-import { cdnBaseUrl } from "../../scripts/domains.js";
+import { cdnBaseUrl, isIpOrLocalhost } from "../../scripts/domains.js";
 import { toast } from "../../scripts/toast.js";
 import { formatNumber } from "kage-library/client";
 import { formatDisplayNameToUrl } from "../../scripts/formatDisplayNameToUrl.js";
@@ -174,7 +174,7 @@ const ShareModal = forwardRef<ShareModalRef>((_, ref) => {
 
     const shareUrl =
         typeof window !== "undefined"
-            ? `https://${window.config.domains.shortlink}/${data.id}`
+            ? `${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.shortlink}/${data.id}`
             : "";
 
     const shareText = `Check out ${data.displayName || "this character"} on OpenProfile!`;

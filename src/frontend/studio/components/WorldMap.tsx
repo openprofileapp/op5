@@ -5,6 +5,7 @@ import { interpolateRgbBasis } from "d3-interpolate";
 import countries from "i18n-iso-countries";
 import en from "i18n-iso-countries/langs/en.json";
 import { useTranslation } from "react-i18next";
+import { isIpOrLocalhost } from "../../_common/scripts/domains.js";
 
 type Props = {
     data: Record<string, Record<string, number>>;
@@ -95,7 +96,7 @@ export default function WorldMap({data = {}}: Props) {
                         {nameToIso2[tooltip.name] && (
                             <div className="flex justify-center mb-2">
                                 <img
-                                    src={`https://${window.config.domains.cdn}/icons/flags/${nameToIso2[tooltip.name].toLocaleLowerCase()}.svg`}
+                                    src={`${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.cdn}/icons/flags/${nameToIso2[tooltip.name].toLocaleLowerCase()}.svg`}
                                     className="h-12 w-fit rounded object-contain"
                                 />
                             </div>
@@ -132,7 +133,7 @@ export default function WorldMap({data = {}}: Props) {
                             });
                         }}
                     >
-                        <Geographies geography={`https://${window.config.domains.cdn}/json/world-atlas/countries-110m.json`}>
+                        <Geographies geography={`${config.useCustomDomain ? "https://" : "http://"}${window.config.domains.cdn}/json/world-atlas/countries-110m.json`}>
                             {({ geographies }) =>
                                 geographies.map((geo) => {
                                     const name = geo.properties.name as string;

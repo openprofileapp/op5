@@ -330,7 +330,7 @@ export const webhookController = async (req: Request, res: Response) => {
             if (newStatus === "ACTIVE") {
                 if (oldResult.rows?.[0]?.status === "SUSPENDED") {
                     await wc.callAPI(
-                        `https://${config.domains.api}/v3/post/subscribe`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/subscribe`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -341,7 +341,7 @@ export const webhookController = async (req: Request, res: Response) => {
                     );
 
                     await wc.callAPI(
-                        `https://${config.domains.discord_api}/v1/notifications/subscriptions/reactivated`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/subscriptions/reactivated`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -353,7 +353,7 @@ export const webhookController = async (req: Request, res: Response) => {
                     );
                 } else {
                     await wc.callAPI(
-                        `https://${config.domains.discord_api}/v1/notifications/subscriptions/new`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/subscriptions/new`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -368,7 +368,7 @@ export const webhookController = async (req: Request, res: Response) => {
 
             if (newStatus === "SUSPENDED") {
                 await wc.callAPI(
-                    `https://${config.domains.api}/v3/post/unsubscribe`,
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/unsubscribe`,
                     {
                         method: "POST",
                         auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -379,7 +379,7 @@ export const webhookController = async (req: Request, res: Response) => {
                 );
 
                 await wc.callAPI(
-                    `https://${config.domains.discord_api}/v1/notifications/subscriptions/suspended`,
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/subscriptions/suspended`,
                     {
                         method: "POST",
                         auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -497,7 +497,7 @@ export const webhookController = async (req: Request, res: Response) => {
                     assertDbSuccess(insertPayment);
 
                     await wc.callAPI(
-                        `https://${config.domains.api}/v3/post/subscribe`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/subscribe`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -508,7 +508,7 @@ export const webhookController = async (req: Request, res: Response) => {
                     );
 
                     const inviteResponse = await wc.callAPI<{ ownerId: string, code: string }>(
-                        `https://${config.domains.api}/v3/invites/user/${resource.custom}`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/invites/user/${resource.custom}`,
                         { auth: `ApiSecret ${getEnv("API_SECRET")}` }
                     );
 
@@ -563,7 +563,7 @@ export const webhookController = async (req: Request, res: Response) => {
 
                     if (getPayment.rowCount !== 0) {
                         await wc.callAPI(
-                            `https://${config.domains.discord_api}/v1/notifications/subscriptions/refunded`,
+                            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/subscriptions/refunded`,
                             {
                                 method: "POST",
                                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -580,7 +580,7 @@ export const webhookController = async (req: Request, res: Response) => {
 
                 case "PAYMENT.SALE.REVERSED": {
                     await wc.callAPI(
-                        `https://${config.domains.api}/v3/moderate`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/moderate`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -640,7 +640,7 @@ export const webhookController = async (req: Request, res: Response) => {
                     assertDbSuccess(payout);
 
                     await wc.callAPI(
-                        `https://${config.domains.discord_api}/v1/notifications/partner/withdrawl`,
+                        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/partner/withdrawl`,
                         {
                             method: "POST",
                             auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -659,7 +659,7 @@ export const webhookController = async (req: Request, res: Response) => {
 
                 case "CUSTOMER.DISPUTE.CREATED": {
                         await wc.callAPI(
-                            `https://${config.domains.discord_api}/v1/notifications/dispute/created`,
+                            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/dispute/created`,
                             { 
                                 method: "POST",
                                 auth: `ApiSecret ${getEnv("API_SECRET")}` 
@@ -670,7 +670,7 @@ export const webhookController = async (req: Request, res: Response) => {
 
                 case "CUSTOMER.DISPUTE.UPDATED": {
                         await wc.callAPI(
-                            `https://${config.domains.discord_api}/v1/notifications/dispute/updated`,
+                            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/dispute/updated`,
                             { 
                                 method: "POST",
                                 auth: `ApiSecret ${getEnv("API_SECRET")}` 
@@ -681,7 +681,7 @@ export const webhookController = async (req: Request, res: Response) => {
 
                 case "CUSTOMER.DISPUTE.RESOLVED": {
                         await wc.callAPI(
-                            `https://${config.domains.discord_api}/v1/notifications/dispute/resolved`,
+                            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/dispute/resolved`,
                             { 
                                 method: "POST",
                                 auth: `ApiSecret ${getEnv("API_SECRET")}` 

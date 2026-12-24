@@ -27,7 +27,7 @@ db.users.transaction(async q => {
             try {
                 const uploadedAvatar = await uploadFile({
                     folder: `users/avatars/${d.id}`,
-                    fileInput: `https://${config.domains.cdn}${d.avatar}`
+                    fileInput: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${d.avatar}`
                 });
 
                 d.avatar = uploadedAvatar?.path;
@@ -40,7 +40,7 @@ db.users.transaction(async q => {
             try {
                 const uploadedBanner = await uploadFile({
                     folder: `users/banners/${d.id}`,
-                    fileInput: `https://${config.domains.cdn}${d.banner}`
+                    fileInput: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${d.banner}`
                 });
 
                 d.banner = uploadedBanner?.path;

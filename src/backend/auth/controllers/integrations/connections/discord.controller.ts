@@ -75,7 +75,7 @@ export const discordConnectController = async (req: Request, res: Response) => {
                         client_secret: getEnv("INTEGRATION_DISCORD_CLIENT_SECRET") as string,
                         grant_type: "authorization_code",
                         code,
-                        redirect_uri: `https://${config.domains.auth}/connection/discord`
+                        redirect_uri: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/connection/discord`
                     }).toString()
                 }
             );
@@ -199,13 +199,13 @@ export const discordConnectController = async (req: Request, res: Response) => {
             assertDbSuccess(insertResult);
 
             await wc.callAPI(
-                `https://${config.domains.discord_api}/v1/roles/${externalResponse.id}/add/${config.integrations.discord.roles.premium}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/roles/${externalResponse.id}/add/${config.integrations.discord.roles.premium}`,
                 { auth: `ApiSecret ${getEnv("API_SECRET")}` }
             );
         }
 
         return res.redirect(
-            `https://${config.domains.main}/account/settings/connections`
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/account/settings/connections`
         );
     } catch (error) {
         if (error instanceof AdvancedError) {

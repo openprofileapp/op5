@@ -13,7 +13,7 @@ export const cookie = {
         ];
 
         if (!isIpOrLocalhost() && window.config?.domains?.main) {
-            const url = new URL(`https://${window.config.domains.main}`);
+            const url = new URL(`${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.main}`);
             const domain = url.domain;
 
             if (domain && !isIpOrLocalhost()) {

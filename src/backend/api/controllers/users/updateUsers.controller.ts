@@ -201,7 +201,7 @@ export const updateUsers = async (req: Request, res: Response) => {
 
                     if (!existingUsernamesSet.has(formattedUsername)) {
                         const usernameResult: { isAvailable: boolean } = await wc.callAPI(
-                            `https://${config.domains.api}/v3/usernames`,
+                            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/usernames`,
                             {
                                 method: "POST",
                                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -501,7 +501,7 @@ export const updateUsers = async (req: Request, res: Response) => {
 
             if (updatedPresence) {
                 await wc.callAPI(
-                    `https://${config.domains.websocket}/websocket`,
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.websocket}/websocket`,
                     {
                         method: "POST",
                         auth: `ApiSecret ${getEnv("API_SECRET")}`,

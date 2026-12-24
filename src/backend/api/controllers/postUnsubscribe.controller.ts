@@ -62,18 +62,18 @@ export const postUnsubscribeController = async (req: Request, res: Response) => 
         assertDbSuccess(draftCharactersResult);
 
         await wc.callAPI(
-            `https://${config.domains.auth}/permissions/${id}/remove/premium`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/permissions/${id}/remove/premium`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const connectedAccount = await wc.callAPI<{externalId: string}>(
-            `https://${config.domains.auth}/integration/get/external/discord/${id}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/integration/get/external/discord/${id}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         if (connectedAccount.externalId) {
             await wc.callAPI<{ dateStarted: string }>(
-                `https://${config.domains.discord_api}/v1/roles/${connectedAccount.externalId}/remove/${config.integrations.discord.roles.premium}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/roles/${connectedAccount.externalId}/remove/${config.integrations.discord.roles.premium}`,
                 { auth: `ApiSecret ${getEnv("API_SECRET")}` }
             );
         }

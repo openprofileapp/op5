@@ -35,7 +35,7 @@ export const getTaggedPublishedCharacters = async (req: Request, res: Response) 
             Number(limit);
 
         const data = await wc.callAPI<UserAccountType>(
-            `https://${config.domains.auth}/settings/${req.session?.userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/settings/${req.session?.userId}`,
             {
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
             }

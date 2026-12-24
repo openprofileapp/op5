@@ -9,7 +9,7 @@ import { useInteractions } from '../hooks/useInteractions.hook.js';
 import { useTranslation } from 'react-i18next';
 import { GetAssetType } from '../../../_common/types/asset.type.js';
 import { formatDisplayNameToUrl } from '../scripts/formatDisplayNameToUrl.js';
-import { apiBaseUrl, cdnBaseUrl, studioBaseUrl } from '../scripts/domains.js';
+import { apiBaseUrl, cdnBaseUrl, isIpOrLocalhost, studioBaseUrl } from '../scripts/domains.js';
 import { GetCollectionItemType } from '../../../_common/types/collection.type.js';
 import { toast } from '../scripts/toast.js';
 import { useModals } from '../hooks/ModalContext.hook.js';
@@ -584,7 +584,7 @@ export function ContextMenuBuilder({
 
                         if (isPinned) {
                             response = await fetch(
-                                `https://${window.config.domains.api}/v3/pins/${window.session.userId}/${data.id}`,
+                                `${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.api}/v3/pins/${window.session.userId}/${data.id}`,
                                 {
                                     method: "DELETE",
                                     headers: {
@@ -600,7 +600,7 @@ export function ContextMenuBuilder({
                             }
                         } else {
                             response = await fetch(
-                                `https://${window.config.domains.api}/v3/pins/${window.session.userId}/${data.id}`,
+                                `${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.api}/v3/pins/${window.session.userId}/${data.id}`,
                                 {
                                     method: "POST",
                                     headers: {

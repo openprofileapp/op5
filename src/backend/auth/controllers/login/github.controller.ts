@@ -52,7 +52,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                     client_secret: getEnv("INTEGRATION_GITHUB_AUTH_SECRET") as string,
                     grant_type: "authorization_code",
                     code,
-                    redirect_uri: `https://${config.domains.auth}/login/github`
+                    redirect_uri: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/login/github`
                 }).toString()
             }
         );
@@ -86,7 +86,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
             externalConnectionText: externalUserResponse.login
         });
 
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
         if (response) {
             if (response.mfaToken) {
@@ -148,7 +148,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                 }
 
                 return res.redirect(
-                    `https://${config.domains.main}` // ?redirect=LINK
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}` // ?redirect=LINK
                 );
             }
         }

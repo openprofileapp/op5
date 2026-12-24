@@ -193,7 +193,7 @@ manifestJSON.name = name;
 manifestJSON.short_name = name;
 manifestJSON.background_color = primary;
 manifestJSON.theme_color = accent;
-manifestJSON.icons[0].src = `https://${cdnDomain}${icon}`;
+manifestJSON.icons[0].src = `${config.useCustomDomain ? "https://" : "http://"}${cdnDomain}${icon}`;
 
 fs.writeFileSync(manifestPath, JSON.stringify(manifestJSON, null, 2), "utf8");
 
@@ -257,7 +257,7 @@ innoContent = replaceLine(innoContent, "AppId", id);
 innoContent = replaceLine(innoContent, "AppName", name);
 innoContent = replaceLine(innoContent, "AppVersion", semver);
 innoContent = replaceLine(innoContent, "AppPublisher", owner);
-innoContent = replaceLine(innoContent, "AppPublisherURL", `https://${mainDomain}`);
+innoContent = replaceLine(innoContent, "AppPublisherURL", `${config.useCustomDomain ? "https://" : "http://"}${mainDomain}`);
 innoContent = replaceLine(innoContent, "AppCopyright", owner);
 
 innoContent = replaceLine(innoContent, "DefaultGroupName", name);

@@ -18,7 +18,7 @@ export const deletedCharacterController = async (req: Request, res: Response) =>
         if (!userId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -33,7 +33,7 @@ export const deletedCharacterController = async (req: Request, res: Response) =>
                     {
                         author: {
                             name: `${whatIs.displayName || whatIs.primaryUsername || whatIs.id} deleted a character.`,
-                            icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`
+                            icon_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`
                         },
                         color: 0xce1616
                     }

@@ -54,7 +54,7 @@ export const discordLoginController = async (req: Request, res: Response) => {
                     client_secret: getEnv("INTEGRATION_DISCORD_CLIENT_SECRET") as string,
                     grant_type: "authorization_code",
                     code,
-                    redirect_uri: `https://${config.domains.auth}/login/discord`
+                    redirect_uri: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/login/discord`
                 }).toString()
             }
         );
@@ -72,8 +72,8 @@ export const discordLoginController = async (req: Request, res: Response) => {
             isEmailVerified: externalResponse.verified,
             username: externalResponse.username.toLowerCase(),
             displayName: externalResponse.global_name?.trim(),
-            avatar: `https://cdn.discordapp.com/avatars/${externalResponse.id}/${externalResponse.avatar}.png?size=512`,
-            banner: `https://cdn.discordapp.com/banners/${externalResponse.id}/${externalResponse.banner}.png?size=1024`,
+            avatar: `${config.useCustomDomain ? "https://" : "http://"}cdn.discordapp.com/avatars/${externalResponse.id}/${externalResponse.avatar}.png?size=512`,
+            banner: `${config.useCustomDomain ? "https://" : "http://"}cdn.discordapp.com/banners/${externalResponse.id}/${externalResponse.banner}.png?size=1024`,
             // DEVELOPER NEEDED: Pass the theme from client storage localStorage.getItem("theme") ?? "dark"
             auraColor: externalResponse.banner_color,
             externalConnectionName: "DISCORD",
@@ -81,7 +81,7 @@ export const discordLoginController = async (req: Request, res: Response) => {
             externalConnectionText: externalResponse.username
         });
 
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
         if (response) {
             if (response.mfaToken) {
@@ -143,12 +143,12 @@ export const discordLoginController = async (req: Request, res: Response) => {
                 }
 
                 await wc.callAPI(
-                    `https://${config.domains.discord_api}/v1/roles/${externalResponse.id}/add/${config.integrations.discord.roles.premium}`,
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/roles/${externalResponse.id}/add/${config.integrations.discord.roles.premium}`,
                     { auth: `ApiSecret ${getEnv("API_SECRET")}` }
                 );
 
                 return res.redirect(
-                    `https://${config.domains.main}` // ?redirect=LINK
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}` // ?redirect=LINK
                 );
             }
         }

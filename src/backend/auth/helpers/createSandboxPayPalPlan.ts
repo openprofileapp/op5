@@ -123,7 +123,7 @@ export async function createSandboxPayPalPlan(): Promise<{
 
     if (plan.status !== "ACTIVE") {
         const activateResponse = await fetch(
-            `https://api-m.sandbox.paypal.com/v1/billing/plans/${plan.id}/activate`,
+            `${config.useCustomDomain ? "https://" : "http://"}api-m.sandbox.paypal.com/v1/billing/plans/${plan.id}/activate`,
             {
                 method: "POST",
                 headers,

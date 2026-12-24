@@ -30,14 +30,14 @@ export default async function syncRoles() {
     for (const member of members.values()) {
         try {
             const authResponse: Props = await wc.callAPI(
-                `https://${config.domains.auth}/integration/get/internal/discord/${member.id}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/integration/get/internal/discord/${member.id}`,
                 { auth: `ApiSecret ${getEnv("API_SECRET")}` }
             );
 
             if (!authResponse.isConnected) continue;
 
             const whatIsResponse: WhatIsType = await wc.callAPI(
-                `https://${config.domains.api}/v3/whatis/${authResponse.openprofileUserId}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${authResponse.openprofileUserId}`,
                 { auth: `ApiSecret ${getEnv("API_SECRET")}` }
             );
 

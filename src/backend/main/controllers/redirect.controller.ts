@@ -16,12 +16,12 @@ export const redirectController = async (req: Request, res: Response) => {
         const characterId = req.path.replace(/^\/+/, "");
 
         const characterWhatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${characterId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${characterId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const ownerWhatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${characterWhatIs.ownerId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${characterWhatIs.ownerId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
         

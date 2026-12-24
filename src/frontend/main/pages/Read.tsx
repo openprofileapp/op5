@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { GetTemplateItemType } from "../../../_common/types/template/template.type.js";
 import { GetTemplateCategoryItemType } from "../../../_common/types/template/category.type.js";
 import { GetTemplateBlockItemType } from "../../../_common/types/template/block.type.js";
-import { apiBaseUrl, cdnBaseUrl, mainBaseUrl } from "../../_common/scripts/domains.js";
+import { apiBaseUrl, cdnBaseUrl, isIpOrLocalhost, mainBaseUrl } from "../../_common/scripts/domains.js";
 import { toast } from "../../_common/scripts/toast.js";
 import { GetTemplateFieldItemType } from "../../../_common/types/template/field.type.js";
 import TemplateField from "../../_common/components/TemplateField.js";
@@ -741,7 +741,7 @@ export default function Read() {
                                                                                     )
                                                                                         ? block.icon
                                                                                         : `${cdnBaseUrl}${block.icon.replace(
-                                                                                              `https://${window.config.domains.cdn}`,
+                                                                                              `${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.cdn}`,
                                                                                               ""
                                                                                           )}`
                                                                                 }

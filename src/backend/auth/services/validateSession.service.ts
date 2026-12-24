@@ -74,7 +74,7 @@ export default async function validateSession(
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
     const detector = new DeviceDetector();
-    const url = new URL(`https://${config.domains.main}`);
+    const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
     const userAgent = req.get("User-Agent") || req.get("user-agent") || "unknown"
 
@@ -227,7 +227,7 @@ export default async function validateSession(
     // If invite is valid, save as cookie
     if (inviteCode !== row.inviteCode) {
         const inviteData: InviteType = await wc.callAPI(
-            `https://${config.domains.api}/v3/invites/private/code/${inviteCode}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/invites/private/code/${inviteCode}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -298,7 +298,7 @@ export default async function validateSession(
         
         // Create audit log
         await wc.callAPI(
-            `https://${config.domains.api}/v3/audit/create`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/audit/create`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -417,7 +417,7 @@ export default async function validateSession(
         if (suspicionScore >= 100) {
             // Create audit log
             await wc.callAPI(
-                `https://${config.domains.api}/v3/audit/create`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/audit/create`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -468,7 +468,7 @@ export default async function validateSession(
 
             // Create audit log
             await wc.callAPI(
-                `https://${config.domains.api}/v3/audit/create`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/audit/create`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -522,7 +522,7 @@ export default async function validateSession(
 
             // Create audit log
             await wc.callAPI(
-                `https://${config.domains.api}/v3/audit/create`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/audit/create`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -598,7 +598,7 @@ export default async function validateSession(
 
         // Create audit log
         await wc.callAPI(
-            `https://${config.domains.api}/v3/audit/create`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/audit/create`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

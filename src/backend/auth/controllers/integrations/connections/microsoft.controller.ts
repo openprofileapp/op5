@@ -81,7 +81,7 @@ export const microsoftConnectController = async (req: Request, res: Response) =>
                         client_secret: getEnv("INTEGRATION_MICROSOFT_AUTH_SECRET_VALUE") as string,
                         grant_type: "authorization_code",
                         code,
-                        redirect_uri: `https://${config.domains.auth}/connection/microsoft`,
+                        redirect_uri: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/connection/microsoft`,
                         scope: "openid profile email User.Read"
                     }).toString()
                 }
@@ -228,7 +228,7 @@ export const microsoftConnectController = async (req: Request, res: Response) =>
         }
 
         return res.redirect(
-            `https://${config.domains.main}/account/settings/connections`
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/account/settings/connections`
         );
     } catch (error) {
         if (error instanceof AdvancedError) {

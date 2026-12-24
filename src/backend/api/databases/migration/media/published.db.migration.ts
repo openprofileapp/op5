@@ -26,7 +26,7 @@ db.media.transaction(async q => {
                 const uploadedMedia = await uploadFile({
                     folder: `media/${d.profile}`,
                     name: hash,
-                    fileInput: `https://${config.domains.cdn}${d.url}`
+                    fileInput: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${d.url}`
                 });
 
                 d.url = uploadedMedia?.path;

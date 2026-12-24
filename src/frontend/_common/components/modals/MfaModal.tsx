@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "../../scripts/toast.js";
 import { generateQrCode } from "../../scripts/generateQrCode.js";
+import { isIpOrLocalhost } from "../../scripts/domains.js";
 
 type MfaScreen =
     | "menu"
@@ -69,7 +70,7 @@ export default function MfaModal() {
                 setLoading(true);
 
                 const response = await fetch(
-                    `https://${window.config.domains.auth}/mfa/methods`,
+                    `${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.auth}/mfa/methods`,
                     { credentials: "include" }
                 );
 
@@ -152,7 +153,7 @@ export default function MfaModal() {
             setLoading(true);
 
             const res = await fetch(
-                `https://${window.config.domains.auth}/mfa/verify`,
+                `${config.useCustomDomain ? "https://" : "http://"}${window.config.domains.auth}/mfa/verify`,
                 {
                     method: "POST",
                     credentials: "include",
@@ -181,7 +182,7 @@ export default function MfaModal() {
 
             // Get challenge/options from backend
             const res = await fetch(
-                `https://${window.config.domains.auth}/mfa/webauthn/options`,
+                `${config.useCustomDomain ? "https://" : "http://"}${window.config.domains.auth}/mfa/webauthn/options`,
                 {
                     credentials: "include"
                 }
@@ -207,7 +208,7 @@ export default function MfaModal() {
 
             // Send assertion back to backend
             await fetch(
-                `https://${window.config.domains.auth}/mfa/webauthn/verify`,
+                `${config.useCustomDomain ? "https://" : "http://"}${window.config.domains.auth}/mfa/webauthn/verify`,
                 {
                     method: "POST",
                     credentials: "include",
@@ -229,7 +230,7 @@ export default function MfaModal() {
             setLoading(true);
 
             const res = await fetch(
-                `https://${window.config.domains.auth}/mfa/verify`,
+                `${config.useCustomDomain ? "https://" : "http://"}${window.config.domains.auth}/mfa/verify`,
                 {
                     method: "POST",
                     credentials: "include",

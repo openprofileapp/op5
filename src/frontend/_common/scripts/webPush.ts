@@ -1,3 +1,5 @@
+import { isIpOrLocalhost } from "./domains.js";
+
 export default async function setupWebPushNotifications() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
 
@@ -27,7 +29,7 @@ export default async function setupWebPushNotifications() {
             });
         }
 
-        await fetch(`https://${window.config.domains.api}/v3/webpush`, {
+        await fetch(`${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.api}/v3/webpush`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",

@@ -55,12 +55,12 @@ export const newContentReportController = async (req: Request, res: Response) =>
         if (!reportId || !sourceId || !contentId) return;
 
         const sourceWhatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${sourceId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${sourceId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const contentWhatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${contentId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${contentId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -76,8 +76,8 @@ export const newContentReportController = async (req: Request, res: Response) =>
                     {
                         author: {
                             name: `${contentWhatIs.displayName || contentWhatIs.primaryUsername || contentWhatIs.id} was reported for ${getReportReasonName(type)}.`,
-                            icon_url: `https://${config.domains.cdn}${contentWhatIs.avatar ?? config.metadata.assets.noImage}`,
-                            url: `https://${config.domains.main}/${contentWhatIs.type.toLowerCase()}/${contentWhatIs.id}`
+                            icon_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${contentWhatIs.avatar ?? config.metadata.assets.noImage}`,
+                            url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/${contentWhatIs.type.toLowerCase()}/${contentWhatIs.id}`
                         },
                         description: `${description}\n\n-# Reported by ${sourceWhatIs.displayName || sourceWhatIs.primaryUsername || sourceWhatIs.id} (${sourceWhatIs.id})`
                     }

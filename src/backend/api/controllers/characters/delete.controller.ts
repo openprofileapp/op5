@@ -182,7 +182,7 @@ export const deleteCharacter = async (req: Request, res: Response) => {
         });
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/characters/deleted`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/characters/deleted`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

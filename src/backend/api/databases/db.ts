@@ -676,7 +676,7 @@ async function waitForMDB() {
 }
 
 if (config.doMigration51) (async () => {
-    const url = `https://${config.domains.cdn.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/`;
+    const url = `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/`;
     while (true) {
         // eslint-disable-next-line no-empty
         try { await fetch(url, { method: "HEAD" }); break; } catch {}

@@ -126,7 +126,7 @@ export const bugReportController = async (req: Request, res: Response) => {
         );
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/reports/bugs/create`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/reports/bugs/create`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

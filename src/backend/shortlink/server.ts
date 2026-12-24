@@ -28,14 +28,14 @@ shortlinkApp.use("/health", healthRoute);
 shortlinkApp.use("/:id", async (req, res) => {
     try {
         const id = req.params.id;
-        const root = `https://${config.domains.main}`;
+        const root = `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`;
         
         if (!id) {
             return res.redirect(302, root);
         }
 
         const whatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${id}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${id}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 

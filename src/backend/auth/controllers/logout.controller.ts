@@ -18,7 +18,7 @@ export const logoutController = async (req: Request, res: Response) => {
         const sessionId = req.cookies?.sessionId;
         const delegationToken = req.cookies?.delegationToken;
 
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
         const cookieOptions = {
             httpOnly: true,
             secure: true,
@@ -63,7 +63,7 @@ export const logoutController = async (req: Request, res: Response) => {
 
         if (getResult.rowCount === 0) {
             clearSessionCookies();
-            return res.redirect(redirect as string || `https://${config.domains.main}`);
+            return res.redirect(redirect as string || `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
         }
 
         const row = getResult.rows[0];

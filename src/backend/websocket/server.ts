@@ -93,7 +93,7 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
 
     try {
         const response: { userId: string } = await wc.callAPI(
-            `https://${config.domains.auth}/connect/${sessionId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/connect/${sessionId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -106,7 +106,7 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
         ws.userId = response.userId;
 
         const presenceResponse: { ok: boolean } = await wc.callAPI(
-            `https://${config.domains.api}/v3/presence/online/${response.userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/presence/online/${response.userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -167,14 +167,14 @@ wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
         try {
             if (activeSessionId) {
                 await wc.callAPI(
-                    `https://${config.domains.auth}/disconnect/${activeSessionId}`,
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/disconnect/${activeSessionId}`,
                     { auth: `ApiSecret ${getEnv("API_SECRET")}` }
                 );
             }
 
             if (activeUserId) {
                 await wc.callAPI(
-                    `https://${config.domains.api}/v3/presence/offline/${activeUserId}`,
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/presence/offline/${activeUserId}`,
                     { auth: `ApiSecret ${getEnv("API_SECRET")}` }
                 );
             }

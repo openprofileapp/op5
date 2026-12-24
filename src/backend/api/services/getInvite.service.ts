@@ -27,7 +27,7 @@ async function getSubscriptionMap(
     }
 
     return await wc.callAPI<SubscriptionRecord>(
-        `https://${config.domains.auth}/billing/get`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/billing/get`,
         {
             method: "POST",
             auth: `ApiSecret ${getEnv("API_SECRET")}`,

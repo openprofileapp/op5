@@ -336,7 +336,7 @@ export async function registerAccount({
 
         while (true) {
             const usernameResult: { isAvailable: boolean } = await wc.callAPI(
-                `https://${config.domains.api}/v3/usernames`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/usernames`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -502,7 +502,7 @@ export async function registerAccount({
     }
 
     const postRegisterResult: { ok: boolean } = await wc.callAPI(
-        `https://${config.domains.api}/v3/post/register`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/register`,
         {
             method: "POST",
             auth: `ApiSecret ${getEnv("API_SECRET")}`,

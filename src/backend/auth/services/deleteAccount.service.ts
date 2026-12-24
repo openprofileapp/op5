@@ -32,7 +32,7 @@ export default async function deleteAccountService(
     const userAccount = userResult.rows[0];
 
     const characterResponse = await wc.callAPI<{ count: number }>(
-        `https://${config.domains.api}/v3/characters/count/${userId}`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/characters/count/${userId}`,
         {
             auth: `ApiSecret ${getEnv("API_SECRET")}`,
         }
@@ -49,7 +49,7 @@ export default async function deleteAccountService(
     let retainConnections = false;
 
     const moderationResponse = await wc.callAPI<ModerationType[]>(
-        `https://${config.domains.api}/v3/moderate/history/${userId}`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/moderate/history/${userId}`,
         {
             auth: `ApiSecret ${getEnv("API_SECRET")}`,
         }
@@ -122,7 +122,7 @@ export default async function deleteAccountService(
     });
 
     await wc.callAPI(
-        `https://${config.domains.api}/v3/post/delete`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/delete`,
         {
             method: "POST",
             auth: `ApiSecret ${getEnv("API_SECRET")}`,

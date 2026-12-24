@@ -18,12 +18,12 @@ export const unpublishedCharacterController = async (req: Request, res: Response
         if (!userId || !assetId) return;
 
         const userWhatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${userId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${userId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
         const assetWhatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${assetId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${assetId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -38,8 +38,8 @@ export const unpublishedCharacterController = async (req: Request, res: Response
                     {
                         author: {
                             name: `${userWhatIs.displayName || userWhatIs.primaryUsername || userWhatIs.id} unpublished ${assetWhatIs.displayName || assetWhatIs.id}.`,
-                            icon_url: `https://${config.domains.cdn}${userWhatIs.avatar ?? config.metadata.assets.noImage}`,
-                            url: `https://${config.domains.main}/user/${userWhatIs.id}`
+                            icon_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${userWhatIs.avatar ?? config.metadata.assets.noImage}`,
+                            url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/user/${userWhatIs.id}`
                         },
                         color: 0xce1616,
                         description: `-# View the [console](https://${config.domains.console}/character/${assetId}) for more details.`

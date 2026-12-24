@@ -7,8 +7,8 @@ import { assertApiSecret } from '../../_common/asserts/apiSecret.assert.js';
 export const statusController = async (req: Request, res: Response) => {
     assertApiSecret(req);
 
-    const stable = await wc.ping(`https://${config.rawDomains.stable.main}/health`);
-    const nightly = await wc.ping(`https://${config.rawDomains.nightly.main}/health`);
+    const stable = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.rawDomains.stable.main}/health`);
+    const nightly = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.rawDomains.nightly.main}/health`);
 
     res.json({
         stable,

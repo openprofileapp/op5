@@ -180,7 +180,7 @@ if (!vite) app.use(express.static(path.join(config.folders.root, "src", "fronten
 app.use(
     "/dashboard",
     createRedirect(
-        config.useCustomDomain ? `https://${config.domains.studio}` : "/studio"
+        config.useCustomDomain ? `${config.useCustomDomain ? "https://" : "http://"}${config.domains.studio}` : "/studio"
     )
 );
 

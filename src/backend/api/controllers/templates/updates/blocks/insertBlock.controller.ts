@@ -110,7 +110,7 @@ export const insertBlock = async (req: Request, res: Response) => {
             }
 
             finalIcon = finalIcon?.replace(
-                `https://${config.domains.cdn}`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}`,
                 ""
             );
         }

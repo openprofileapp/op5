@@ -60,7 +60,7 @@ export const microsoftLoginController = async (req: Request, res: Response) => {
                     client_secret: getEnv("INTEGRATION_MICROSOFT_AUTH_SECRET_VALUE") as string,
                     grant_type: "authorization_code",
                     code,
-                    redirect_uri: `https://${config.domains.auth}/login/microsoft`,
+                    redirect_uri: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/login/microsoft`,
                     scope: "openid profile email User.Read"
                 }).toString()
             }
@@ -111,7 +111,7 @@ export const microsoftLoginController = async (req: Request, res: Response) => {
             externalConnectionText: externalResponse.mail
         });
 
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
         if (response) {
             if (response.mfaToken) {
@@ -173,7 +173,7 @@ export const microsoftLoginController = async (req: Request, res: Response) => {
                 }
 
                 return res.redirect(
-                    `https://${config.domains.main}` // ?redirect=LINK
+                    `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}` // ?redirect=LINK
                 );
             }
         }

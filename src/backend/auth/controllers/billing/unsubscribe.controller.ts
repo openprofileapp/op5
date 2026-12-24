@@ -208,7 +208,7 @@ export const unsubscribeController = async (req: Request, res: Response) => {
             assertDbSuccess(patchSubscriptions);
 
             await wc.callAPI(
-                `https://${config.domains.api}/v3/post/unsubscribe`,
+                `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/post/unsubscribe`,
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
@@ -249,7 +249,7 @@ export const unsubscribeController = async (req: Request, res: Response) => {
         }
 
         await wc.callAPI(
-            `https://${config.domains.discord_api}/v1/notifications/subscriptions/canceled`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.discord_api}/v1/notifications/subscriptions/canceled`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

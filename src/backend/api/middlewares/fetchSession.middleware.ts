@@ -14,10 +14,10 @@ export const fetchSessionMiddleware = async (
     next: NextFunction
 ) => {
     try {
-        const url = new URL(`https://${config.domains.main}`);
+        const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
 
         const response = await wc.callAPI<ValidSessionType>(
-            `https://${config.domains.auth}/session`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/session`,
             {
                 method: "POST",
                 auth: `ApiSecret ${getEnv("API_SECRET")}`,

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "kage-library/client"
+import { isIpOrLocalhost } from "../scripts/domains.js";
 
 type Props = {
     isPreview?: boolean;
@@ -326,7 +327,7 @@ export default function ProjectCard({
 
                             {owner?.isVerified ?
                                 <div className="z-1 relative font-normal tooltip tooltip-top tooltip-accent">
-                                    <a href={`https://${window.config.domains.support}/en-us/article/verification`} target="_blank"
+                                    <a href={`${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.support}/en-us/article/verification`} target="_blank"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                         }}

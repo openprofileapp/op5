@@ -17,7 +17,7 @@ async function updatePresence(
     status: "online" | "idle"
 ): Promise<boolean> {
     const response: { ok: boolean } = await wc.callAPI(
-        `https://${config.domains.api}/v3/presence/${status}/${userId}`,
+        `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/presence/${status}/${userId}`,
         { auth: `ApiSecret ${getEnv("API_SECRET")}` }
     );
 

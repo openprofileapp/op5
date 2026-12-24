@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { WhatIsType } from "../../../_common/types/whatIs.type.js";
-import { cdnBaseUrl, mainBaseUrl } from "../scripts/domains.js";
+import { cdnBaseUrl, isIpOrLocalhost, mainBaseUrl } from "../scripts/domains.js";
 
 type Props = {
     data: WhatIsType | null | undefined;
@@ -138,7 +138,7 @@ export default function Mention({
                         data-tip={t("words.Verified")}
                     >
                         <a
-                            href={`https://${window.config.domains.support}/en-us/article/verification`}
+                            href={`${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.support}/en-us/article/verification`}
                             aria-label={t("words.Verified")}
                             target="_blank"
                             rel="noopener noreferrer"

@@ -53,9 +53,9 @@ export default async function getPlatformStatusService() {
     const headers = { auth: `ApiSecret ${getEnv("API_SECRET")}` };
 
     const [health, auth, ugc] = await Promise.all([
-        wc.callAPI(`https://${config.domains.status}/check`, headers) as Promise<HealthType>,
-        wc.callAPI(`https://${config.domains.auth}/check`, headers) as Promise<{ onlineUsers: number }>,
-        wc.callAPI(`https://${config.domains.api}/v3/check`, headers) as Promise<UgcType>,
+        wc.callAPI(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.status}/check`, headers) as Promise<HealthType>,
+        wc.callAPI(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.auth}/check`, headers) as Promise<{ onlineUsers: number }>,
+        wc.callAPI(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/check`, headers) as Promise<UgcType>,
     ]);
 
     const getNetworkIcon = (latency: number) => {

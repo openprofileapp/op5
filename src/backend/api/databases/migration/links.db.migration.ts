@@ -34,7 +34,7 @@ function normalizeLink(rawInput: string, platformName: string) {
     if (clean.startsWith("http://") || clean.startsWith("https://")) {
         url = clean;
     } else if (clean.includes(".")) {
-        url = `https://${clean}`;
+        url = `${config.useCustomDomain ? "https://" : "http://"}${clean}`;
     } else {
         const domainPrefix = domains[platform] ?? "";
         url = domainPrefix ? `${domainPrefix}${clean}` : clean;
@@ -44,7 +44,7 @@ function normalizeLink(rawInput: string, platformName: string) {
     }
 
     if (url && !url.startsWith("http://") && !url.startsWith("https://")) {
-        url = `https://${url}`;
+        url = `${config.useCustomDomain ? "https://" : "http://"}${url}`;
     }
 
     if (!previewText && url) {

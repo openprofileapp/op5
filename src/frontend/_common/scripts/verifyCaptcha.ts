@@ -1,8 +1,10 @@
+import { isIpOrLocalhost } from "./domains.js";
+
 export async function verifyCaptcha(token: string) {
     if (!window.config.useCAPTCHA) return true;
 
     const response = await fetch(
-        `https://${window.config.domains.auth}/captcha/verify`,
+        `${!isIpOrLocalhost ? "https://" : "http://"}${window.config.domains.auth}/captcha/verify`,
         {
             method: "POST",
             headers: {

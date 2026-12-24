@@ -59,7 +59,7 @@ export const newBugReportController = async (req: Request, res: Response) => {
         if (!reportId || !sourceId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(
-            `https://${config.domains.api}/v3/whatis/${sourceId}`,
+            `${config.useCustomDomain ? "https://" : "http://"}${config.domains.api}/v3/whatis/${sourceId}`,
             { auth: `ApiSecret ${getEnv("API_SECRET")}` }
         );
 
@@ -80,8 +80,8 @@ export const newBugReportController = async (req: Request, res: Response) => {
                     {
                         author: {
                             name: `${reasonName} report by ${whatIs.displayName || whatIs.primaryUsername || whatIs.id} affects ${affectedChannels}`,
-                            icon_url: `https://${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
-                            url: `https://${config.domains.main}/${whatIs.type.toLowerCase()}/${whatIs.id}`
+                            icon_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.cdn}${whatIs.avatar ?? config.metadata.assets.noImage}`,
+                            url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/${whatIs.type.toLowerCase()}/${whatIs.id}`
                         },
                         description: [
                             errorId?.trim() ? `**Error Id:** ${errorId.trim()}` : null,

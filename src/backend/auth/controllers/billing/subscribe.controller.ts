@@ -337,8 +337,8 @@ export const subscribeController = async (req: Request, res: Response) => {
                     application_context: {
                         brand_name: config.metadata.name,
                         user_action: "SUBSCRIBE_NOW",
-                        return_url: `https://${config.domains.main}/premium`,
-                        cancel_url: `https://${config.domains.main}/premium`,
+                        return_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/premium`,
+                        cancel_url: `${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}/premium`,
                     },
                 }),
             }
