@@ -20,7 +20,7 @@ export const i18n = await I18nService.load(
 
 export const wc = new WebClient({
     crawler: config.crawler,
-    useSecureSSL: config.isProduction
+    useSecureSSL: config.isProduction && config.useCustomDomain
 });
 
 export const id = new Identifier({

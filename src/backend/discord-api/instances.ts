@@ -20,7 +20,7 @@ export const snowflake = new Snowflake(config.generation.epoch, 2);
 
 export const wc = new WebClient({
     crawler: config.crawler,
-    useSecureSSL: config.isProduction
+    useSecureSSL: config.isProduction && config.useCustomDomain
 });
 
 export const discord = new Client({ 

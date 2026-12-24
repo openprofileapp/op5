@@ -21,7 +21,7 @@ async function waitForDB() {
             wc = new WebClient({
                 crawler: config.crawler,
                 database: db.metadata,
-                useSecureSSL: config.isProduction
+                useSecureSSL: config.isProduction && config.useCustomDomain
             });
 
             return;
