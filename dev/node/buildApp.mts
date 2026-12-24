@@ -10,6 +10,7 @@ type Step = {
     name: string;
     cmd: string;
     args?: string[];
+    optional?: boolean;
 };
 
 const steps: Step[] = [
@@ -21,14 +22,16 @@ const steps: Step[] = [
     { name: "Minifying code...", cmd: "npm", args: ["run", "minify"] },
     { name: "Cleaning workspace...", cmd: "npm", args: ["run", "clean:afterbuild"] },
     ...[
-        "copy:public",
-        "copy:env",
-        "copy:ecosystem",
-        "copy:package",
-    ].map((cmd) => ({
+        { script: "copy:ssl", optional: true },
+        { script: "copy:public" },
+        { script: "copy:env" },
+        { script: "copy:ecosystem" },
+        { script: "copy:package" },
+    ].map(({ script, optional }) => ({
         name: "Copying files...",
         cmd: "npm",
-        args: ["run", cmd],
+        args: ["run", script],
+        optional,
     })),
 ];
 
@@ -78,6 +81,9 @@ for (let i = 0; i < steps.length; i++) {
             stdio: "pipe",
         });
     } catch (error) {
+        if (step.optional) {
+            continue;
+        }
         bar.stop();
         console.error(
             `${config.useNerdFonts ? " " : ""}Failed at step: ${step.name}`
