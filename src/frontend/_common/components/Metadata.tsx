@@ -1,7 +1,5 @@
 import { Helmet } from 'react-helmet-async';
-
 import { URL } from "kage-library/client";
-
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -11,70 +9,71 @@ type Metadata = {
     favicon?: string,
     title?: string,
     description?: string,
-    keywords?: string, 
+    keywords?: string,
     image?: string,
     author?: string,
     allowIndex?: boolean,
     useThumbnail?: boolean
 }
 
-export default function Metadata({ 
+export default function Metadata({
     favicon,
-    title, 
-    description, 
-    keywords, 
+    title,
+    description,
+    keywords,
     image,
     author,
     allowIndex = true,
     useThumbnail = false
-}: Metadata ) {
+}: Metadata) {
     const { t, ready: isTranslationReady } = useTranslation();
-
     const location = useLocation();
-    const url = new URL(window.location.origin + location.pathname);
 
     if (!isTranslationReady) return null;
 
-    const isStudio = window.location.hostname.includes(window.config.domains.studio);
-    const isSupport = window.location.hostname.includes(window.config.domains.support);
+    const url = new URL(window.location.origin + location.pathname);
+    const hostname = window.location.hostname;
+    const isStudio = hostname === window.config.domains.studio || hostname.endsWith(`.${window.config.domains.studio}`);
+    const isSupport = hostname === window.config.domains.support || hostname.endsWith(`.${window.config.domains.support}`);
 
-    const formattedTitle = title 
-        ? `${title} | ${window.config.metadata.name}${isStudio ? " Studio" : ""}${isSupport ? " Support" : ""}`
-        : `${window.config.metadata.name}${t("metadata.tagline") ? " | " : ""}${t("metadata.tagline")}${isStudio ? " Studio" : ""}${isSupport ? " Support" : ""}`;
+    const suffix = `${isStudio ? " Studio" : ""}${isSupport ? " Support" : ""}`;
+    const formattedTitle = title
+        ? `${title} | ${window.config.metadata.name}${suffix}`
+        : `${window.config.metadata.name}${t("metadata.tagline") ? " | " : ""}${t("metadata.tagline")}${suffix}`;
 
-    const formattedDescription = description || t("metadata.description") ;
+    const formattedDescription = description || t("metadata.description");
     const formattedKeywords = [t("metadata.keywords"), keywords].filter(Boolean).join(", ");
 
-    const formattedImage = `${cdnBaseUrl}${
-            image ||
-            window.config.metadata.assets.banner ||
-            window.config.metadata.assets.icon ||
-            window.config.metadata.assets.logo
-        }`;
+    const imageAsset =
+        image ||
+        window.config.metadata.assets.banner ||
+        window.config.metadata.assets.icon ||
+        window.config.metadata.assets.logo;
+    const formattedImage = imageAsset?.startsWith("http") ? imageAsset : `${cdnBaseUrl}${imageAsset}`;
 
-    const formattedIcon = `${cdnBaseUrl}/crop/circle?url=${cdnBaseUrl}${window.config.metadata.assets.icon}`;
-    const formattedAuthor = window.config.metadata.legal.owner || author;
+    const formattedIcon = `${cdnBaseUrl}/crop/circle?url=${encodeURIComponent(`${cdnBaseUrl}${window.config.metadata.assets.icon}`)}`;
+    const formattedAuthor = author || window.config.metadata.legal.owner;
     const formattedUrl = `${url.protocol}://${url.subdomain ?? ""}${url.subdomain ? "." : ""}${url.domain}${url.path}`;
     const formattedVersion = `${window.config.metadata.version.semver}-${window.config.metadata.version.stage}-${window.config.metadata.version.build}`;
     const formattedRobots = allowIndex ? "index, follow" : "noindex, nofollow";
 
     const twitterCardType = useThumbnail ? "summary" : "summary_large_image";
-    const imageSize = useThumbnail ? "600" : "";
+    const iconHref = favicon || formattedIcon;
 
     return (
         <Helmet>
             <title>{formattedTitle}</title>
             <meta name="description" content={formattedDescription} />
             <meta name="keywords" content={formattedKeywords} />
-            <meta name="author" content={formattedAuthor} />
+            {formattedAuthor && <meta name="author" content={formattedAuthor} />}
 
             <meta property="og:type" content="website" />
             <meta property="og:title" content={formattedTitle} />
             <meta property="og:description" content={formattedDescription} />
             <meta property="og:image" content={formattedImage} />
             <meta property="og:image:type" content="image/png" />
-            <meta property="og:image:width" content={imageSize} />
-            <meta property="og:image:height" content={imageSize} />
+            {useThumbnail && <meta property="og:image:width" content="600" />}
+            {useThumbnail && <meta property="og:image:height" content="600" />}
 
             <meta property="og:url" content={formattedUrl} />
             <meta property="og:site_name" content={window.config.metadata.name} />
@@ -83,14 +82,14 @@ export default function Metadata({
             <meta name="twitter:title" content={formattedTitle} />
             <meta name="twitter:description" content={formattedDescription} />
             <meta name="twitter:image" content={formattedImage} />
-            <meta name="twitter:creator" content={formattedAuthor} />
+            {formattedAuthor && <meta name="twitter:creator" content={formattedAuthor} />}
             <meta name="twitter:site" content={window.config.metadata.name} />
             <meta name="twitter:url" content={formattedUrl} />
 
             <meta name="theme-color" content={window.config.theme.accent} />
 
-            <link rel="icon" href={favicon || formattedIcon} />
-            <link rel="apple-touch-icon" href={favicon || formattedIcon} />
+            <link rel="icon" href={iconHref} />
+            <link rel="apple-touch-icon" href={iconHref} />
 
             <meta name="application-name" content={window.config.metadata.name} />
             <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -103,7 +102,7 @@ export default function Metadata({
                     "@type": "WebSite",
                     name: window.config.metadata.name,
                     description: formattedDescription,
-                    formattedImage,
+                    image: formattedImage,
                     url: formattedUrl
                 })}
             </script>
@@ -115,7 +114,6 @@ export default function Metadata({
             <meta name="noai" content="true" />
             <meta name="noimageai" content="true" />
             <meta name="tdm-reservation" content="1" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         </Helmet>
     );
-};
+}
