@@ -19,7 +19,7 @@ export function isNightly(): boolean {
         window.config.domains.nightly;
 }
 
-const protocal = "https://";
+const protocal = isIpOrLocalhost() ? "https://" : "http://";
 
 export const authBaseUrl = [
     protocal,
