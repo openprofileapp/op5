@@ -61,7 +61,8 @@ async function compressToFitLimit(
 }
 
 /**
- * Uploads a file and enforces the max size from config
+ * Uploads a file and enforces the max size from config.
+ * Returns `null` if the remote file is not found.
  */
 export default async function uploadFile({
     folder,
@@ -80,10 +81,7 @@ export default async function uploadFile({
         const response = await fetch(fileInput, { agent });
 
         if (!response.ok) {
-            throw new AdvancedError({
-                code: 404,
-                message: i18n.t("responses.fileNotFound")
-            });
+            return null;
         }
 
         fileBuffer = Buffer.from(await response.arrayBuffer());
