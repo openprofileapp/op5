@@ -1,11 +1,10 @@
-// FILE COPIED FROM KAGE-LIBRARY
-
 import fs from "fs";
 import path from "path";
 import { config } from "../../../../app.config.js";
 
 /**
- * Backups a directory (databases/uploads/etc.) into a date-stamped folder.
+ * Backs up a directory (databases/uploads/etc.) into a date-stamped folder
+ * and prunes oldest backups when count exceeds 30.
  *
  * @example
  * const result = backupService(
@@ -50,11 +49,29 @@ export default function backupService(basePath: string, backupsPath: string) {
 
         copyRecursive(basePath, backupDir);
 
+        const deleted: string[] = [];
+        if (fs.existsSync(backupsPath)) {
+            const entries = fs.readdirSync(backupsPath, { withFileTypes: true })
+                .filter((entry) => entry.isDirectory())
+                .map((entry) => entry.name)
+                .sort((a, b) => a.localeCompare(b));
+
+            if (entries.length > 30) {
+                const toDelete = entries.slice(0, entries.length - 30);
+                for (const name of toDelete) {
+                    const target = path.join(backupsPath, name);
+                    fs.rmSync(target, { recursive: true, force: true });
+                    deleted.push(target);
+                }
+            }
+        }
+
         return {
             success: true,
             source: basePath,
             backupPath: backupDir,
             name: dateString,
+            deleted,
         };
     } catch (error: unknown) {
         if (error instanceof Error) {
