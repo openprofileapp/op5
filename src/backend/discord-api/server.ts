@@ -130,7 +130,13 @@ discord.once(Events.ClientReady, async (client) => {
     updatePresence();
 });
 
-await discord.login(getEnv("INTEGRATION_DISCORD_ASSISTANT_BOT_TOKEN") as string);
+if (config.useDiscord) {
+    await discord.login(getEnv("INTEGRATION_DISCORD_ASSISTANT_BOT_TOKEN") as string);
+} else {
+    log.discord.warn(
+        "INTEGRATION_DISCORD_ASSISTANT_BOT_TOKEN is empty; skipping Discord login.",
+    );
+}
 
 /* 
 ————————————————————————————————————————————————————————————————

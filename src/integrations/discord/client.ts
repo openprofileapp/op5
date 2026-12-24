@@ -38,7 +38,17 @@ discord.once(Events.ClientReady, async (client) => {
     });
 });
 
-await discord.login(getEnv("INTEGRATION_DISCORD_BOT_TOKEN") as string);
+const discordBotToken = String(
+    getEnv("INTEGRATION_DISCORD_BOT_TOKEN") ?? "",
+).trim();
+
+if (discordBotToken !== "") {
+    await discord.login(discordBotToken);
+} else {
+    log.discord.warn(
+        "INTEGRATION_DISCORD_BOT_TOKEN is empty; skipping Discord login.",
+    );
+}
 
 process.once("SIGTERM", () => terminateApp(log));
 process.once("SIGINT", () => terminateApp(log));
