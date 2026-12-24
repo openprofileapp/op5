@@ -18,6 +18,12 @@ export const updateRoleController = async (req: Request, res: Response) => {
 
         assertApiSecret(req);
 
+        if (!config.useDiscord) {
+            res.status(200).json({
+                ok: true
+            });
+        };
+
         if (action === "add") {
             await discordRoles.add(
                 discordUserId, 

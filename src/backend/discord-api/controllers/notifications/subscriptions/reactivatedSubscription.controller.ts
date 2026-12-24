@@ -16,6 +16,12 @@ export const reactivatedSubscriptionController = async (req: Request, res: Respo
 
         assertApiSecret(req);
 
+        if (!config.useDiscord) {
+            res.status(200).json({
+                ok: true
+            });
+        };
+
         if (!userId || !subscriptionId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(

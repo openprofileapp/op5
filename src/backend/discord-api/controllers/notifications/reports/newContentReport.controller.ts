@@ -52,6 +52,12 @@ export const newContentReportController = async (req: Request, res: Response) =>
 
         assertApiSecret(req);
 
+        if (!config.useDiscord) {
+            res.status(200).json({
+                ok: true
+            });
+        };
+
         if (!reportId || !sourceId || !contentId) return;
 
         const sourceWhatIs = await wc.callAPI<WhatIsType>(

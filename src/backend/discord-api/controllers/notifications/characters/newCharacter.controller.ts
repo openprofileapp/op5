@@ -15,6 +15,12 @@ export const newCharacterController = async (req: Request, res: Response) => {
 
         assertApiSecret(req);
 
+        if (!config.useDiscord) {
+            res.status(200).json({
+                ok: true
+            });
+        };
+
         if (!userId || !assetId) return;
 
         const whatIs = await wc.callAPI<WhatIsType>(

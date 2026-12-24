@@ -11,6 +11,12 @@ export const resolvedDisputeController = async (req: Request, res: Response) => 
     try {
         assertApiSecret(req);
 
+        if (!config.useDiscord) {
+            res.status(200).json({
+                ok: true
+            });
+        };
+
         const channels = config.integrations.discord.channels
 
         await discordMessage.send(
