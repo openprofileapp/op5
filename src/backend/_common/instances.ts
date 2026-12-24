@@ -1,5 +1,6 @@
+import fs from "fs";
 import path from "path";
-import maxmind, { CityResponse } from "maxmind";
+import maxmind, { CityResponse, Reader } from "maxmind";
 
 import { I18nService, Identifier, WebClient } from "kage-library";
 import { AutoMod, filters } from "@kagejs/automod";
@@ -27,9 +28,29 @@ export const id = new Identifier({
     TOKEN: { regex: /[A-Za-z0-9]/, length: 64 }
 });
 
-export const geoip2 = await maxmind.open<CityResponse>(
-    path.resolve("data/databases/static/geoip2/cities.mmdb")
-);
+type GeoReader = Pick<Reader<CityResponse>, "get">;
+
+const geoIpDatabase = path.resolve("data/databases/static/geoip2/cities.mmdb");
+
+const fallbackGeoReader: GeoReader = {
+    get: () => null,
+};
+
+async function loadGeoIpReader(): Promise<GeoReader> {
+    if (!fs.existsSync(geoIpDatabase)) {
+        console.warn(`GeoIP database not found at ${geoIpDatabase}. GeoIP will not apply to session checks.`);
+        return fallbackGeoReader;
+    }
+
+    try {
+        return await maxmind.open<CityResponse>(geoIpDatabase);
+    } catch (err) {
+        console.warn(`GeoIP database failed to open at ${geoIpDatabase}. GeoIP will not apply to session checks.`, err);
+        return fallbackGeoReader;
+    }
+}
+
+export const geoip2: GeoReader = await loadGeoIpReader();
 
 export const automod = new AutoMod({
     id: "alice",
