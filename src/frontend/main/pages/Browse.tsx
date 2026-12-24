@@ -159,7 +159,7 @@ export default function Browse() {
 
             <LoginModal />
 
-            <div className="px-4 py-4 md:px-14">
+            <div className="px-2 py-4 md:px-14">
                 <div className="px-0 flex flex-row gap-3">
                     <div className="mt-4 mb-6 text-xl font-bold text-left flex-4">
                         {headingText}
