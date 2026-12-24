@@ -38,14 +38,14 @@ const fallbackGeoReader: GeoReader = {
 
 async function loadGeoIpReader(): Promise<GeoReader> {
     if (!fs.existsSync(geoIpDatabase)) {
-        console.warn(`GeoIP database not found at ${geoIpDatabase}. GeoIP will not apply to session checks.`);
+        console.warn(`This warning can be safely ignored. GeoIP database not found at ${geoIpDatabase}. GeoIP will not apply to session checks.`);
         return fallbackGeoReader;
     }
 
     try {
         return await maxmind.open<CityResponse>(geoIpDatabase);
     } catch (err) {
-        console.warn(`GeoIP database failed to open at ${geoIpDatabase}. GeoIP will not apply to session checks.`, err);
+        console.warn(`This warning can be safely ignored. GeoIP database failed to open at ${geoIpDatabase}. GeoIP will not apply to session checks.`, err);
         return fallbackGeoReader;
     }
 }
