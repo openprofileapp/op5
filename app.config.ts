@@ -33,7 +33,7 @@ const isProduction = false;
 const isNightly = true;
 
 // Enable CAPTCHA; automatically disabled during isMaintenance && allowMaintenanceBypass
-const useCAPTCHA = true;
+const useCAPTCHA = false;
 
 // Enable maintenance mode
 const isMaintenance = false;
@@ -191,6 +191,7 @@ export const config = {
     // Platform mascot
     mascotAccountId: "0000000000000000",
     supportAccountId: "9534968913312158",
+    adminAccountId: "8610182191678108",
 
     // Displays the maintenance landing
     maintenance: {
