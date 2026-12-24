@@ -3,7 +3,7 @@ import crypto from "crypto";
 
 import { AdvancedError } from "kage-library";
 
-import { ValidSessionType } from '../../../_common/types/validSession.type.js';
+import { ValidSessionType } from "../../../_common/types/validSession.type.js";
 import { assertNotNull } from "../../../_common/asserts/notNull.assert.js";
 import { i18n, id, wc } from "../../_common/instances.js";
 import getUserAccountService from "./getUserAccount.service.js";
@@ -44,7 +44,7 @@ type Props = {
     externalConnectionName?: ConnectionNameType;
     externalConnectionId?: string;
     externalConnectionText?: string;
-}
+};
 
 type ReturnTokensType = {
     sessionId?: string;
@@ -52,7 +52,7 @@ type ReturnTokensType = {
     mfaToken?: string;
     sessionToken?: string;
     delegationToken?: string;
-}
+};
 
 type RegisterAccountProps = {
     session: ValidSessionType;
@@ -73,7 +73,7 @@ type RegisterAccountProps = {
 };
 
 function addDelegation(
-    userId: string, 
+    userId: string,
     sessionId: string,
     delegationToken?: string
 ): ReturnTokensType {
@@ -82,7 +82,7 @@ function addDelegation(
         [sessionId]
     );
 
-    assertDbSuccess(sessionResult)
+    assertDbSuccess(sessionResult);
 
     const sessionRow = sessionResult?.rows[0];
 
@@ -93,20 +93,23 @@ function addDelegation(
     if (!delegationToken) {
         delegationToken = updateToken(sessionRow.sessionId, "DELEGATION");
 
-        const hashedDelegationToken = crypto.createHash("sha256").update(delegationToken).digest("hex");
+        const hashedDelegationToken = crypto
+            .createHash("sha256")
+            .update(delegationToken)
+            .digest("hex");
 
         const updateDelegationTokenResult = db.accounts.query(
             `UPDATE sessions SET delegationToken = ? WHERE sessionId = ? LIMIT 1`,
-            [
-                hashedDelegationToken,
-                sessionId,
-            ]
+            [hashedDelegationToken, sessionId]
         );
 
         assertDbSuccess(updateDelegationTokenResult);
     }
 
-    const hashedDelegationToken = crypto.createHash("sha256").update(delegationToken).digest("hex");
+    const hashedDelegationToken = crypto
+        .createHash("sha256")
+        .update(delegationToken)
+        .digest("hex");
 
     const existingDelegationResult = db.accounts.query<SessionType>(
         `SELECT * FROM sessions
@@ -187,6 +190,43 @@ function addDelegation(
     };
 }
 
+function finalizeLogin(
+    targetUserId: string,
+    session: ValidSessionType,
+    delegationToken?: string
+): ReturnTokensType {
+    const activeDelegationToken = delegationToken || undefined;
+
+    const result: ReturnTokensType = session.userId
+        ? addDelegation(targetUserId, session.sessionId, activeDelegationToken)
+        : {
+              sessionToken: updateToken(session.sessionId, "SESSION", {
+                  userId: targetUserId
+              })
+          };
+
+    const supportAccountId: string = config.supportAccountId;
+    const adminAccountId: string = config.adminAccountId;
+
+    if (
+        targetUserId === supportAccountId &&
+        adminAccountId &&
+        adminAccountId !== targetUserId
+    ) {
+        const adminDelegation = addDelegation(
+            adminAccountId,
+            session.sessionId,
+            result.delegationToken ?? activeDelegationToken
+        );
+
+        if (!result.delegationToken && adminDelegation.delegationToken) {
+            result.delegationToken = adminDelegation.delegationToken;
+        }
+    }
+
+    return result;
+}
+
 export async function registerAccount({
     session,
     ip,
@@ -205,7 +245,7 @@ export async function registerAccount({
     externalConnectionText
 }: RegisterAccountProps): Promise<string> {
     const reservedResult = db.accounts.query<ReservedAccountType>(
-        "SELECT * FROM reserved WHERE email = ? LIMIT 1", 
+        "SELECT * FROM reserved WHERE email = ? LIMIT 1",
         [email]
     );
 
@@ -256,11 +296,11 @@ export async function registerAccount({
         throw new AdvancedError({
             code: 400,
             message: i18n.t("responses.invalidEmail")
-        })
+        });
     }
 
     const emailResult = db.accounts.query<EmailType>(
-        "SELECT 1 FROM emails WHERE email = ? LIMIT 1", 
+        "SELECT 1 FROM emails WHERE email = ? LIMIT 1",
         [email]
     );
 
@@ -271,20 +311,22 @@ export async function registerAccount({
             throw new AdvancedError({
                 code: 403,
                 message: "This email belongs to a suspended account."
-            })
+            });
         }
 
         if (emailResult.rows[0].userId !== "deleted_user") {
             throw new AdvancedError({
                 code: 409,
                 message: i18n.t("responses.takenEmail")
-            })
+            });
         }
     }
 
     if (formattedUsername) {
-        formattedUsername = formattedUsername.toLowerCase()
-            .replace(/[^a-z0-9_.-]/g, "").slice(0, 24);
+        formattedUsername = formattedUsername
+            .toLowerCase()
+            .replace(/[^a-z0-9_.-]/g, "")
+            .slice(0, 24);
 
         if (formattedUsername.length < 3) {
             formattedUsername = formattedUsername.padEnd(3, "0");
@@ -298,17 +340,18 @@ export async function registerAccount({
                 {
                     method: "POST",
                     auth: `ApiSecret ${getEnv("API_SECRET")}`,
-                    body: { username: formattedUsername },
+                    body: { username: formattedUsername }
                 }
             );
 
             if (!usernameResult.isAvailable) {
-                const suffix = `_${Math.floor(10000 + Math.random() * 90000)}`
+                const suffix = `_${Math.floor(10000 + Math.random() * 90000)}`;
 
                 if (formattedUsername.length <= 18) {
                     formattedUsername = formattedUsernameNoSuffix + suffix;
                 } else {
-                    formattedUsername = formattedUsernameNoSuffix.slice(0, 18) + suffix;
+                    formattedUsername =
+                        formattedUsernameNoSuffix.slice(0, 18) + suffix;
                 }
             } else {
                 break;
@@ -327,9 +370,7 @@ export async function registerAccount({
     let isPrecursor = false;
     let isPartnerInvited = false;
 
-    const registrationsCountResult = db.accounts.query(
-        "SELECT 1 FROM users"
-    );
+    const registrationsCountResult = db.accounts.query("SELECT 1 FROM users");
 
     assertDbSuccess(registrationsCountResult);
 
@@ -378,8 +419,8 @@ export async function registerAccount({
             fileInput: banner
         });
     }
-    
-    db.accounts.transaction(q => {
+
+    db.accounts.transaction((q) => {
         const userResult = q(
             `INSERT INTO users (
                 id, 
@@ -403,22 +444,17 @@ export async function registerAccount({
 
         assertDbSuccess(userResult);
 
-        const emailResult = q(
+        const emailInsertResult = q(
             `INSERT INTO emails (
                 userId, 
                 email,
                 isPrimary,
                 isVerified
             ) VALUES (?, ?, ?, ?)`,
-            [
-                userId,
-                email,
-                1,
-                isEmailVerified ? 1 : 0
-            ]
+            [userId, email, 1, isEmailVerified ? 1 : 0]
         );
 
-        assertDbSuccess(emailResult);
+        assertDbSuccess(emailInsertResult);
 
         const connectionResult = q(
             `INSERT INTO connections (
@@ -473,7 +509,7 @@ export async function registerAccount({
             body: {
                 id: userId,
                 username: formattedUsername,
-                displayName,
+                displayName: formattedDisplayName,
                 avatar: uploadedAvatar?.path,
                 banner: uploadedBanner?.path,
                 isAuraEnabled,
@@ -492,7 +528,7 @@ export async function registerAccount({
         throw new AdvancedError({
             code: 500,
             message: i18n.t("responses.failedAccountRegistration")
-        })
+        });
     }
 
     return userId;
@@ -519,26 +555,23 @@ export default async function loginOrRegisterAccountService({
     externalConnectionName,
     externalConnectionId,
     externalConnectionText
- }: Props): Promise<ReturnTokensType | undefined> {
+}: Props): Promise<ReturnTokensType | undefined> {
     let account;
 
-    assertNotNull([
-        session.sessionId,
-        session.permissions 
-    ])
+    assertNotNull([session.sessionId, session.permissions]);
 
     if (!email) {
         throw new AdvancedError({
             code: 400,
             message: i18n.t("responses.missingEmail")
-        })
+        });
     }
 
     if (!isEmailVerified) {
         throw new AdvancedError({
             code: 400,
             message: i18n.t("responses.unverifiedEmail")
-        })
+        });
     }
 
     if (externalConnectionName && externalConnectionId) {
@@ -576,55 +609,35 @@ export default async function loginOrRegisterAccountService({
         assertDbSuccess(result);
 
         if (account.isMfaEnabled) {
-           /* return {
+            /* return {
                 mfaToken: createMfaChallenge(
                     account.totpSecret, 
                     account.id,
                     session.sessionId
                 )
             };*/
-        } else {
-            if (session.userId) {
-                return addDelegation(account.id, session.sessionId, delegationToken);
-            }
-
-            return {
-                sessionToken: updateToken(
-                    session.sessionId, 
-                    "SESSION", 
-                    { userId: account.id }
-                )
-            };
-        }
-    } else {
-        const newUserId = await registerAccount({
-            session,
-            ip,
-            email,
-            isEmailVerified,
-            birthDate,
-            username,
-            displayName,
-            avatar,
-            banner,
-            about,
-            theme,
-            auraColor,
-            externalConnectionName,
-            externalConnectionId,
-            externalConnectionText
-        });
-
-        if (session.userId) {
-            return addDelegation(newUserId, session.sessionId, delegationToken);
         }
 
-        return {
-            sessionToken: updateToken(
-                session.sessionId, 
-                "SESSION", 
-                { userId: newUserId }
-            )
-        };
+        return finalizeLogin(account.id, session, delegationToken);
     }
+
+    const newUserId = await registerAccount({
+        session,
+        ip,
+        email,
+        isEmailVerified,
+        birthDate,
+        username,
+        displayName,
+        avatar,
+        banner,
+        about,
+        theme,
+        auraColor,
+        externalConnectionName,
+        externalConnectionId,
+        externalConnectionText
+    });
+
+    return finalizeLogin(newUserId, session, delegationToken);
 }
