@@ -33,10 +33,10 @@ export default function AdvertisementBox({
 
     const insRef = useRef<HTMLModElement>(null);
 
-    const shouldBypass = Boolean(
-        window.session?.permissions?.array?.includes("BYPASS_EXTERNAL_ADS")
-    );
-
+    const shouldBypass =
+        adSlot !== "user-profile-8610182191678108" &&
+        Boolean(window.session?.permissions?.array?.includes("BYPASS_EXTERNAL_ADS"));
+        
     useEffect(() => {
         if (!adFailed || shouldBypass) return;
 
