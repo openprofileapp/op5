@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 
 import { db, mdb } from "../../db.js";
 import { log } from "../../../instances.js";
+import { config } from "../../../../../../app.config.js";
 
 const result = mdb.accounts.query("SELECT * from public");
 
@@ -10,9 +11,13 @@ db.users.transaction(q => {
 
     for (const d of result.rows) {
         if (d.id === "5019646586243236") {
-            // Username handles
             d.username = "j9"
             d.username_old = "j9studios"
+        }
+
+        if (d.id === config.adminAccountId) {
+            d.username = "admin"
+            d.username_old = "developers"
         }
 
         const primaryResult = q(
