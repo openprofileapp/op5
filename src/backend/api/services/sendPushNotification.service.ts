@@ -17,7 +17,7 @@ import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 
 const vapidPublic = config.integrations.webPush;
 const vapidPrivate = getEnv("VAPID_PRIVATE");
-const isWebPushEnabled = Boolean(vapidPublic && vapidPrivate);
+const isWebPushEnabled = Boolean(vapidPublic && vapidPrivate && config.useCustomDomain);
 
 if (isWebPushEnabled) {
     webPush.setVapidDetails(

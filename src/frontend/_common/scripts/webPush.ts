@@ -1,6 +1,7 @@
 import { isIpOrLocalhost } from "./domains.js";
 
 export default async function setupWebPushNotifications() {
+    if (isIpOrLocalhost()) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
 
     try {
