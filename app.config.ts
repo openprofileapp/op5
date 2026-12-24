@@ -24,21 +24,21 @@ QUICK CONFIG
 */
 
 // ONLY FOR USE IF MIGRATING DATA BEFORE v5.1
-const doMigration51 = false;
+const doMigration51 = isTrue(getEnv("DO_MIGRATION_51"));
 
 // Disables Vite, unsafe SSL, dev domains, and shared data
-const isProduction = false;
+const isProduction = isTrue(getEnv("IS_PRODUCTION"));
 
 // Enable nightly mode
-const isNightly = true;
+const isNightly = isTrue(getEnv("IS_NIGHTLY"));
 
 // Enable CAPTCHA; automatically disabled during isMaintenance && allowMaintenanceBypass
-const useCAPTCHA = false;
+const useCAPTCHA = isTrue(getEnv("USE_CAPTCHA"));
 
 // Enable maintenance mode
-const isMaintenance = false;
-const maintenanceText = "OpenProfile is unavailable until January 1, 2027. We're running tests and updating OpenProfle to a new version.";
-const allowMaintenanceBypass = true; // Requires BYPASS_CONNECTION_LIMIT permission
+const isMaintenance = isTrue(getEnv("IS_MAINTENANCE"));
+const maintenanceText = getEnv("MAINTENANCE_TEXT");
+const allowMaintenanceBypass = isTrue(getEnv("ALLOW_MAINTENANCE_BYPASS")); // Requires BYPASS_CONNECTION_LIMIT permission
 
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
@@ -54,87 +54,87 @@ const fullVersion = stage === "release"
             : `${semver}-${stage}-${build}`;
 
 const envPrefix = isProduction ? "prod" : "dev";
-const useCustomDomain = isEnvTrue(process.env.USE_CUSTOM_DOMAIN);
+const useCustomDomain = isTrue(getEnv("USE_CUSTOM_DOMAIN"));
 
 const domains = {
     stable: {
         gateway: useCustomDomain
-            ? `gateway.${envPrefix}.openprofile.app`
+            ? `gateway.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost",
         websocket: useCustomDomain
-            ? `ws.${envPrefix}.openprofile.app`
-            : "localhost",
+            ? `ws.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
+            : "localhost/ws",
         main: useCustomDomain
-            ? `${envPrefix}.openprofile.app`
+            ? `${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost",
         studio: useCustomDomain
-            ? `studio.${envPrefix}.openprofile.app`
+            ? `studio.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/studio",
         status: useCustomDomain
-            ? `status.${envPrefix}.openprofile.app`
+            ? `status.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/status",
         auth: useCustomDomain
-            ? `auth.${envPrefix}.openprofile.app`
+            ? `auth.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/auth",
         api: useCustomDomain
-            ? `api.${envPrefix}.openprofile.app`
+            ? `api.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/api",
         cdn: useCustomDomain
-            ? `cdn.${envPrefix}.openprofile.app`
+            ? `cdn.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/cdn",
         support: useCustomDomain
-            ? `support.${envPrefix}.openprofile.app`
+            ? `support.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/support",
         main_nightly: useCustomDomain
-            ? `nightly.${envPrefix}.openprofile.app`
+            ? `nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost",
         shortlink: useCustomDomain
-            ? `${envPrefix}.op5.to`
+            ? `${envPrefix}.${getEnv("CUSTOM_SHORTLINK_DOMAIN")}`
             : "localhost/shortlink",
         discord_api: useCustomDomain
-            ? `discord-api.${envPrefix}.openprofile.app`
+            ? `discord-api.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/discord-api",
         console: useCustomDomain
-            ? `console.${envPrefix}.openprofile.app`
+            ? `console.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/console",
     },
 
     nightly: {
         gateway: useCustomDomain
-            ? `gateway.nightly.${envPrefix}.openprofile.app`
+            ? `gateway.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost",
         websocket: useCustomDomain
-            ? `ws.nightly.${envPrefix}.openprofile.app`
-            : "localhost",
+            ? `ws.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
+            : "localhost/ws",
         main: useCustomDomain
-            ? `nightly.${envPrefix}.openprofile.app`
+            ? `nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost",
         studio: useCustomDomain
-            ? `studio.nightly.${envPrefix}.openprofile.app`
+            ? `studio.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/studio",
         status: useCustomDomain
-            ? `status.nightly.${envPrefix}.openprofile.app`
+            ? `status.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/status",
         auth: useCustomDomain
-            ? `auth.nightly.${envPrefix}.openprofile.app`
+            ? `auth.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/auth",
         api: useCustomDomain
-            ? `api.nightly.${envPrefix}.openprofile.app`
+            ? `api.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/api",
         cdn: useCustomDomain
-            ? `cdn.nightly.${envPrefix}.openprofile.app`
+            ? `cdn.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/cdn",
         support: useCustomDomain
-            ? `support.nightly.${envPrefix}.openprofile.app`
+            ? `support.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/support",
         shortlink: useCustomDomain
-            ? `nightly.${envPrefix}.op5.to`
+            ? `nightly.${envPrefix}.${getEnv("CUSTOM_SHORTLINK_DOMAIN")}`
             : "localhost/shortlink",
         discord_api: useCustomDomain
-            ? `discord-api.nightly.${envPrefix}.openprofile.app`
+            ? `discord-api.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/discord-api",
         console: useCustomDomain
-            ? `console.nightly.${envPrefix}.openprofile.app`
+            ? `console.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/console",
     },
 };
@@ -148,13 +148,9 @@ FULL CONFIG
 import { fileURLToPath } from "url";
 import fs from "fs";
 import path, { resolve } from "path";
+import getEnv, { isTrue } from "./src/_common/helpers/getEnv.js";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-
-function isEnvTrue(value: string | undefined): boolean {
-    if (!value) return false;
-    return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
-}
 
 function resolveSharedRootDir(): string | null {
     const cwd = resolve(process.cwd());
@@ -294,8 +290,8 @@ export const config = {
         },
 
         contact: {
-            support: "support@openprofile.app",
-            legal: "support@openprofile.app"
+            support: `support@${getEnv("CUSTOM_DOMAIN")}`,
+            legal: `support@${getEnv("CUSTOM_DOMAIN")}`
         }
     },
 
@@ -303,13 +299,13 @@ export const config = {
     crawler: {
         name: "OpenProfile",
         version: "1.0",
-        website: "https://openprofile.app",
-        contact: "admin@openprofile.app"
+        website: `https://${getEnv("CUSTOM_DOMAIN")}`,
+        contact: `admin@${getEnv("CUSTOM_DOMAIN")}`
     },
 
     // Port numbers on localhost (default: 1052* and 3955*)
     ports: {
-        // main is fixed at 443
+        // main is fixed at 443/80 (10520/10521)
         // gateway is fixed at 444
         ws: {
             main: 39551,
@@ -343,19 +339,19 @@ export const config = {
 
     // Third-party applications (public ids only; put private ones in the .env)
     integrations: {
-        webPush: "BK3b8F41-0Gc1HBJS4JgNrSsziMhwY6T78ys5h0RmEVJYc7-4Q3KIscdUOhlvb_3Y9kzjBx-6QFGUgUle7FBGcI",
-        hcaptcha: "7fb2b75a-fdb6-4fe8-a4e4-6000ef8e7464",
-        adsence: "ca-pub-5934702627096796",
-        brandfetch: "1idIC6Sv51YBcf8zmpU",
+        webPush: getEnv("VAPID_PUBLIC"),
+        hcaptcha: getEnv("INTEGRATION_HCAPTCHA_CLIENT"),
+        adsence: getEnv("INTEGRATION_GOOGLE_ADSENSE"),
+        brandfetch: getEnv("INTEGRATION_BRANDFETCH_CLIENT"),
         oauth2: {
-            google: "173110862947-3jrkouleg7m08eu8qe5rqr2sp355bdn2.apps.googleusercontent.com",
-            microsoft: "03fe61da-efa0-454b-afad-773fafd71239",
+            google: getEnv("INTEGRATION_GOOGLE_AUTH_CLIENT"),
+            microsoft: getEnv("INTEGRATION_MICROSOFT_AUTH_CLIENT"),
             apple: "",
-            x: "eUQweG5FWjdDMFV2NUhTTUFwSDE6MTpjaQ",
-            facebook: "835575549270309",
+            x: getEnv("INTEGRATION_X_AUTH_CLIENT"),
+            facebook: getEnv("INTEGRATION_FACEBOOK_AUTH_CLIENT"),
             reddit: "",
-            discord: isNightly ? "1265629411491971072" : "895502984363003946",
-            github: "Ov23liCcfxitn4zDGE7c"
+            discord: isNightly ? getEnv("INTEGRATION_DISCORD_NIGHTLY_CLIENT_ID") : getEnv("INTEGRATION_DISCORD_CLIENT_ID"),
+            github: getEnv("INTEGRATION_GITHUB_AUTH_CLIENT")
         },
         discord: {
             presence: {
@@ -383,20 +379,20 @@ export const config = {
                 utilities: true
             },
             guild: {
-                id: "854387025837817917"
+                id: getEnv("INTEGRATION_DISCORD_GUILD_ID")
             },
             channels: {
-                status: "1226198336009408583",
-                statusDev: "1564950143185199225",
-                commands: "907182663775948841",
-                commandsDev: "1514196888138678392",
-                logs: "1207075758082629692",
-                bugReports: "1584584385372360827",
-                contentReports: "1584584473498886216"
+                status: getEnv("INTEGRATION_DISCORD_CHANNEL_STATUS_ID"),
+                statusDev: getEnv("INTEGRATION_DISCORD_CHANNEL_STATUS_DEV_ID"),
+                commands: getEnv("INTEGRATION_DISCORD_CHANNEL_COMMANDS_ID"),
+                commandsDev: getEnv("INTEGRATION_DISCORD_CHANNEL_COMMANDS_DEV_ID"),
+                logs: getEnv("INTEGRATION_DISCORD_CHANNEL_LOGS_ID"),
+                bugReports: getEnv("INTEGRATION_DISCORD_CHANNEL_BUG_REPORTS_ID"),
+                contentReports: getEnv("INTEGRATION_DISCORD_CHANNEL_CONTENT_REPORTS_ID")
             },
             roles: {
-                premium: "1135278048099434567",
-                moderator: "907602498276196392"
+                premium: getEnv("INTEGRATION_DISCORD_ROLE_PREMIUM_ID"),
+                moderator: getEnv("INTEGRATION_DISCORD_ROLE_MODERATOR_ID")
             }
         }
     },
