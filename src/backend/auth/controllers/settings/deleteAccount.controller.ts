@@ -74,8 +74,8 @@ export const deleteAccountController = async (req: Request, res: Response) => {
 
         res.cookie("sessionId", row.sessionId, {
             httpOnly: true,
-            secure: true,
-            sameSite: "none",
+            secure: config.useCustomDomain,
+            sameSite: config.useCustomDomain ? "none" : "lax",
             ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
@@ -83,8 +83,8 @@ export const deleteAccountController = async (req: Request, res: Response) => {
 
         res.cookie("accessToken", accessToken, {
             httpOnly: true,
-            secure: true,
-            sameSite: "none",
+            secure: config.useCustomDomain,
+            sameSite: config.useCustomDomain ? "none" : "lax",
             ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes
@@ -92,8 +92,8 @@ export const deleteAccountController = async (req: Request, res: Response) => {
 
         res.cookie("sessionToken", sessionToken, {
             httpOnly: true,
-            secure: true,
-            sameSite: "none",
+            secure: config.useCustomDomain,
+            sameSite: config.useCustomDomain ? "none" : "lax",
             ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days

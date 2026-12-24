@@ -40,8 +40,8 @@ export const fetchSessionMiddleware = async (
         if (accessToken) {
             res.cookie("accessToken", accessToken, {
                 httpOnly: true,
-                secure: true,
-                sameSite: "none",
+                secure: config.useCustomDomain,
+                sameSite: config.useCustomDomain ? "none" : "lax",
                 ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                 path: "/",
                 maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes

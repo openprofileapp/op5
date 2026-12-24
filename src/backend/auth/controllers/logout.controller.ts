@@ -21,8 +21,8 @@ export const logoutController = async (req: Request, res: Response) => {
         const url = new URL(`${config.useCustomDomain ? "https://" : "http://"}${config.domains.main}`);
         const cookieOptions = {
             httpOnly: true,
-            secure: true,
-            sameSite: "none" as const,
+            secure: config.useCustomDomain,
+            sameSite: config.useCustomDomain ? "none" : "lax" as const,
             ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
         };
