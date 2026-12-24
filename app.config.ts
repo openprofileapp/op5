@@ -182,6 +182,7 @@ export const config = {
     isProduction,
     isNightly,
     useCAPTCHA: isMaintenance && allowMaintenanceBypass ? false : useCAPTCHA,
+    useDiscord: getEnv("INTEGRATION_DISCORD_ASSISTANT_BOT_TOKEN") !== "",
 
     // https://nerdfonts.com
     useNerdFonts: true,
