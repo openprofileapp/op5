@@ -1,4 +1,4 @@
-export function isGateway(): boolean {
+export function isIpOrLocalhost(): boolean {
     const hostname = window.location.hostname;
 
     const isPrivateIP =
@@ -23,38 +23,38 @@ const protocal = "https://";
 
 export const authBaseUrl = [
     protocal,
-    isGateway() ? window.location.host : window.config.domains.auth,
-    isGateway() ? "/auth" : ""
+    isIpOrLocalhost() ? window.location.host : window.config.domains.auth,
+    isIpOrLocalhost() ? "/auth" : ""
 ].join("");
 
 export const apiBaseUrl = [
     protocal,
-    isGateway() ? window.location.host : window.config.domains.api,
-    isGateway() ? "/api" : ""
+    isIpOrLocalhost() ? window.location.host : window.config.domains.api,
+    isIpOrLocalhost() ? "/api" : ""
 ].join("");
 
 export const cdnBaseUrl = [
     protocal,
-    isGateway() ? window.location.host : window.config.domains.cdn,
-    isGateway() ? "/cdn" : ""
+    isIpOrLocalhost() ? window.location.host : window.config.domains.cdn,
+    isIpOrLocalhost() ? "/cdn" : ""
 ].join("");
 
 export const mainBaseUrl = [
     protocal,
-    isGateway() ? window.location.host : window.config.domains.main,
-    isGateway() ? "/" : ""
+    isIpOrLocalhost() ? window.location.host : window.config.domains.main,
+    isIpOrLocalhost() ? "/" : ""
 ].join("");
 
 export const supportBaseUrl = [
     protocal,
-    isGateway() ? window.location.host : window.config.domains.support,
-    isGateway() ? "/" : ""
+    isIpOrLocalhost() ? window.location.host : window.config.domains.support,
+    isIpOrLocalhost() ? "/" : ""
 ].join("");
 
 export const studioBaseUrl = [
     protocal,
-    isGateway() ? window.location.host : window.config.domains.studio,
-    isGateway() ? "/studio" : ""
+    isIpOrLocalhost() ? window.location.host : window.config.domains.studio,
+    isIpOrLocalhost() ? "/studio" : ""
 ].join("");
 
 export const nightlyBaseUrl = [
