@@ -15,11 +15,19 @@ import whatIs from "./whatIs.service.js";
 import { UserType } from "../../../_common/types/user.type.js";
 import { UserAccountType } from "../../../_common/types/userAccount.type.js";
 
-webPush.setVapidDetails(
-    `https://${config.domains.main}`,
-    config.integrations.webPush,
-    getEnv("VAPID_PRIVATE") as string,
-);
+const vapidPublic = config.integrations.webPush;
+const vapidPrivate = getEnv("VAPID_PRIVATE");
+const isWebPushEnabled = Boolean(vapidPublic && vapidPrivate);
+
+if (isWebPushEnabled) {
+    webPush.setVapidDetails(
+        `https://${config.domains.main}`,
+        vapidPublic as string,
+        vapidPrivate as string,
+    );
+} else {
+    console.warn("This warning can be safely ignored. Push notifications are disabled due to missing vapid keys");
+}
 
 type Props = {
     sourceId?: string;
@@ -46,6 +54,7 @@ export default async function sendPushNotificationService(
     geoIp,
     collectionId
 }: Props = {}): Promise<void> {
+    if (!isWebPushEnabled) return;
     if (!config.isProduction && !userId) return; 
 
     assertNotNull([userId, type]);
