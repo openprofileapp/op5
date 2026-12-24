@@ -90,7 +90,7 @@ export default async function validateSession(
         httpOnly: true,
         secure: true,
         sameSite: "none",
-        domain: `.${url.domain}`,
+        ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
         path: "/",
     }
 
@@ -135,7 +135,7 @@ export default async function validateSession(
             httpOnly: true,
             secure: true,
             sameSite: "none",
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
         });
@@ -144,7 +144,7 @@ export default async function validateSession(
             httpOnly: true,
             secure: true,
             sameSite: "none",
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes
         });
@@ -154,7 +154,7 @@ export default async function validateSession(
             httpOnly: true,
             secure: true,
             sameSite: "none",
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
         });
@@ -240,7 +240,7 @@ export default async function validateSession(
                 httpOnly: false,
                 secure: true,
                 sameSite: "none",
-                domain: `.${url.domain}`,
+                ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                 path: "/",
                 maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
             });
@@ -251,7 +251,7 @@ export default async function validateSession(
             httpOnly: false,
             secure: true,
             sameSite: "none",
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
         });
@@ -502,7 +502,7 @@ export default async function validateSession(
                 httpOnly: true,
                 secure: true,
                 sameSite: "none",
-                domain: `.${url.domain}`,
+                ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                 path: "/",
                 maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
             });
@@ -577,7 +577,7 @@ export default async function validateSession(
                 httpOnly: true,
                 secure: true,
                 sameSite: "none",
-                domain: `.${url.domain}`,
+                ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                 path: "/",
                 maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
             });
@@ -626,7 +626,7 @@ export default async function validateSession(
             httpOnly: true,
             secure: true,
             sameSite: "none",
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
         }
 
@@ -664,7 +664,7 @@ export default async function validateSession(
             httpOnly: true,
             secure: true,
             sameSite: "none",
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
             maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes
         });

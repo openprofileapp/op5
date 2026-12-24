@@ -94,7 +94,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                     httpOnly: true,
                     secure: true,
                     sameSite: "none",
-                    domain: `.${url.domain}`,
+                    ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                     path: "/",
                     maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes
                 });
@@ -108,7 +108,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                         httpOnly: true,
                         secure: true,
                         sameSite: "none",
-                        domain: `.${url.domain}`,
+                        ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                         path: "/",
                         maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
                     });
@@ -119,7 +119,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                         httpOnly: true,
                         secure: true,
                         sameSite: "none",
-                        domain: `.${url.domain}`,
+                        ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                         path: "/",
                         maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes
                     });
@@ -130,7 +130,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                         httpOnly: true,
                         secure: true,
                         sameSite: "none",
-                        domain: `.${url.domain}`,
+                        ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                         path: "/",
                         maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
                     });
@@ -141,7 +141,7 @@ export const githubLoginController = async (req: Request, res: Response) => {
                         httpOnly: true,
                         secure: true,
                         sameSite: "none",
-                        domain: `.${url.domain}`,
+                        ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                         path: "/",
                         maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
                     });

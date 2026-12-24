@@ -9,15 +9,25 @@ import { i18n } from "../instances.js";
 import getEnv from "../../../_common/helpers/getEnv.js";
 import { AuditApiType } from "../../../_common/types/audit.type.js";
 
+const protocol = config.useCustomDomain ? "https" : "http";
 const allowedDomains = Object.values(config.domains);
 
-const allowedOrigins = allowedDomains.map(
-    domain => `https://${domain}`
-);
+const allowedOrigins = config.useCustomDomain
+    ? allowedDomains.map(domain => `${protocol}://${domain}`)
+    : [
+        "http://localhost",
+        "http://127.0.0.1",
+        "http://[::1]",
+        ...allowedDomains.map(domain => `${protocol}://${domain}`),
+    ];
+
+const auditUrl = config.useCustomDomain
+    ? `${protocol}://${config.domains.api}/v3/audit/create`
+    : `${protocol}://${config.domains.main}/api/v3/audit/create`;
 
 const insecureAgent = new Agent({
     connect: {
-        rejectUnauthorized: config.isProduction
+        rejectUnauthorized: config.isProduction && config.useCustomDomain
     }
 });
 
@@ -34,20 +44,24 @@ export const corsMiddleware = (req: Request, res: Response, next: NextFunction) 
                 return callback(null, true);
             }
 
-            await fetch(`https://${config.domains.api}/v3/audit/create`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `ApiSecret ${getEnv("API_SECRET")}`,
-                    "Content-Type": "application/json"
-                },
-                dispatcher: insecureAgent,
-                body: JSON.stringify({
-                    type: "cors", 
-                    source: validateIp(req), 
-                    action: "BLOCKED",
-                    origin: origin
-                } as AuditApiType)
-            });
+            try {
+                await fetch(auditUrl, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `ApiSecret ${getEnv("API_SECRET")}`,
+                        "Content-Type": "application/json"
+                    },
+                    dispatcher: insecureAgent,
+                    body: JSON.stringify({
+                        type: "cors",
+                        source: validateIp(req),
+                        action: "BLOCKED",
+                        origin
+                    } as AuditApiType)
+                });
+            } catch {
+                // Guard
+            }
 
             return callback(new Error("BLOCKED"));
         },
@@ -56,12 +70,12 @@ export const corsMiddleware = (req: Request, res: Response, next: NextFunction) 
         allowedHeaders: ["Content-Type", "Authorization"]
     })(req, res, (error) => {
         if (error) {
-            const error = new AdvancedError({
+            const corsError = new AdvancedError({
                 code: 403,
                 message: i18n.t("responses.cors")
             });
 
-            return res.status(error.code).json(error);
+            return res.status(corsError.code).json(corsError);
         }
 
         next();

@@ -1,3 +1,4 @@
+import http from "http";
 import https from "https";
 import express, { NextFunction, Request, Response, Router } from "express";
 import cookieParser from "cookie-parser";
@@ -30,10 +31,10 @@ import { attachWebsocket, wsApp, wss } from "../websocket/server.js";
 import backupService from "../_common/services/backup.service.js";
 import { shortlinkApp } from "../shortlink/server.js";
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Create servers
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
 export const app = express();
@@ -42,22 +43,27 @@ app.set("json spaces", 2);
 const router = Router();
 
 const vitePort = config.ports.ws.main;
+const listenHost = config.useCustomDomain ? config.domains.main : "localhost";
+const protocol = config.useCustomDomain ? "https" : "http";
+const wsProtocol = config.useCustomDomain ? "wss" : "ws";
 
 export const vite = await createViteServer({
     isProduction: config.isProduction,
-    host: config.domains.main,
+    host: listenHost,
     port: vitePort,
-    ssl: getEnv("SSL") as object,
+    ssl: config.useCustomDomain ? (getEnv("SSL") as object) : undefined,
     root: "src/frontend",
 });
 
 /*
 ————————————————————————————————————————————————————————————————
-Subdomains & Self-Call Helpers
+Subdomains
 ————————————————————————————————————————————————————————————————
 */
 
 function getRequestHost(req: IncomingMessage): string {
+    if (!config.useCustomDomain) return "localhost";
+
     const forwardedHost = req.headers["x-forwarded-host"];
     const rawHost = Array.isArray(forwardedHost)
         ? forwardedHost[0]
@@ -78,27 +84,41 @@ function isLoopbackRequest(req: Request): boolean {
     return loopbackAddresses.has(remoteIp) || loopbackAddresses.has(ip);
 }
 
-const subdomainApps = new Map<string, express.Express>();
+type SubAppEntry = {
+    mountPath: string;
+    domain?: string;
+    subApp: express.Express;
+};
 
-const domainAppEntries: Array<[string | undefined, express.Express]> = [
-    [config.domains.api, apiApp],
-    [config.domains.auth, authApp],
-    [config.domains.cdn, cdnApp],
-    [config.domains.discord_api, discordApiApp],
-    [config.domains.status, statusApp],
-    [config.domains.studio, studioApp],
-    [config.domains.support, supportApp],
-    [config.domains.websocket, wsApp],
-    [config.domains.shortlink, shortlinkApp]
+const subAppEntries: SubAppEntry[] = [
+    { mountPath: "/api", domain: config.domains.api, subApp: apiApp },
+    { mountPath: "/auth", domain: config.domains.auth, subApp: authApp },
+    { mountPath: "/cdn", domain: config.domains.cdn, subApp: cdnApp },
+    { mountPath: "/discord-api", domain: config.domains.discord_api, subApp: discordApiApp },
+    { mountPath: "/status", domain: config.domains.status, subApp: statusApp },
+    { mountPath: "/studio", domain: config.domains.studio, subApp: studioApp },
+    { mountPath: "/support", domain: config.domains.support, subApp: supportApp },
+    { mountPath: "/websocket", domain: config.domains.websocket, subApp: wsApp },
+    { mountPath: "/shortlink", domain: config.domains.shortlink, subApp: shortlinkApp },
 ];
 
-for (const [domain, subApp] of domainAppEntries) {
+const subdomainApps = new Map<string, express.Express>();
+for (const { domain, subApp } of subAppEntries) {
     if (domain) {
         subdomainApps.set(domain.toLowerCase(), subApp);
     }
 }
 
+function matchesMountedPath(req: Request): boolean {
+    const reqPath = req.path || req.url || "/";
+    return subAppEntries.some(
+        ({ mountPath }) => reqPath === mountPath || reqPath.startsWith(`${mountPath}/`)
+    );
+}
+
 function vhostMiddleware(req: Request, res: Response, next: NextFunction) {
+    if (!config.useCustomDomain) return next();
+
     const host = getRequestHost(req);
     const subApp = subdomainApps.get(host);
 
@@ -116,10 +136,10 @@ function vhostMiddleware(req: Request, res: Response, next: NextFunction) {
 
 const mainRateLimiter = rateLimitMiddleware(240);
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Middlewares
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
 app.use(
@@ -130,20 +150,29 @@ app.use(
 
 if (vite) app.use(vite.middlewares);
 
-// Route subdomain traffic first; apply main-domain rate limiting only to non-subdomain, non-loopback traffic
 app.use(vhostMiddleware);
+if (!config.useCustomDomain) {
+    for (const { mountPath, subApp } of subAppEntries) {
+        app.use(mountPath, subApp);
+    }
+}
+
 app.use(maintenanceMiddleware);
 app.use((req: Request, res: Response, next: NextFunction) => {
-    if (subdomainApps.has(getRequestHost(req)) || isLoopbackRequest(req)) {
+    const isSubService = config.useCustomDomain
+        ? subdomainApps.has(getRequestHost(req))
+        : matchesMountedPath(req);
+
+    if (isSubService || isLoopbackRequest(req)) {
         return next();
     }
     return mainRateLimiter(req, res, next);
 });
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Routes
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
 if (!vite) app.use(express.static(path.join(config.folders.root, "src", "frontend")));
@@ -151,7 +180,7 @@ if (!vite) app.use(express.static(path.join(config.folders.root, "src", "fronten
 app.use(
     "/dashboard",
     createRedirect(
-        `https://${config.domains.studio}`
+        config.useCustomDomain ? `https://${config.domains.studio}` : "/studio"
     )
 );
 
@@ -166,30 +195,32 @@ router.use("/", commonRoutes);
 router.use("/", appRoute);
 router.use("/websocket", websocketRoute);
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Error handling
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
-app.use((err: unknown, _req: Request, res: Response) => {
+app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     log.server.error(err instanceof Error ? err.stack || err.message : String(err));
-    if (!res.headersSent) {
-        res.status(500).json({ error: "Internal server error" });
-    }
+    if (res.headersSent) return next(err);
+    res.status(500).json({ error: "Internal server error" });
 });
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Start server
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
-const server = https.createServer(getEnv("SSL") as object, app);
-const port = 443;
+const server = config.useCustomDomain
+    ? https.createServer(getEnv("SSL") as object, app)
+    : http.createServer(app);
+const port = config.useCustomDomain ? 443 : Number(getEnv("PORT") || 80);
 
-const wsHosts = [config.domains.websocket, config.domains.main]
-    .filter((d): d is string => Boolean(d));
+const wsHosts = config.useCustomDomain
+    ? [config.domains.websocket, config.domains.main].filter((d): d is string => Boolean(d))
+    : ["localhost", "127.0.0.1", "[::1]"];
 
 attachWebsocket(server, {
     wss,
@@ -201,17 +232,17 @@ attachWebsocket(server, {
 });
 
 server.listen(port, "0.0.0.0", () => {
-    log.server.info(`Server online at https://localhost:${port}`);
-    if (vite) log.server.info(`Vite online at wss://localhost:${vitePort}`);
+    log.server.info(`Server online at ${protocol}://${listenHost}:${port}`);
+    if (vite) log.server.info(`Vite online at ${wsProtocol}://${listenHost}:${vitePort}`);
 });
 
 process.once("SIGTERM", () => terminateApp(log));
 process.once("SIGINT", () => terminateApp(log));
 
-/* 
+/*
 ————————————————————————————————————————————————————————————————
 Scheduled events
-———————————————————————————————————————————————————————————————— 
+————————————————————————————————————————————————————————————————
 */
 
 // Run everyday at midnight

@@ -23,7 +23,7 @@ export const logoutController = async (req: Request, res: Response) => {
             httpOnly: true,
             secure: true,
             sameSite: "none" as const,
-            domain: `.${url.domain}`,
+            ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
             path: "/",
         };
 

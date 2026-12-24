@@ -42,7 +42,7 @@ export const fetchSessionMiddleware = async (
                 httpOnly: true,
                 secure: true,
                 sameSite: "none",
-                domain: `.${url.domain}`,
+                ...(config.useCustomDomain ? { domain: `.${url.domain}` } : {}),
                 path: "/",
                 maxAge: 1000 * 60 * config.limits.accessTokenExpireInMinutes
             });

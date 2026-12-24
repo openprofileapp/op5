@@ -53,88 +53,91 @@ const fullVersion = stage === "release"
             ? `${semver}-${stage}`
             : `${semver}-${stage}-${build}`;
 
+const envPrefix = isProduction ? "prod" : "dev";
+const useCustomDomain = isEnvTrue(process.env.USE_CUSTOM_DOMAIN);
+
 const domains = {
     stable: {
-        gateway: isProduction
-            ? "gateway.prod.openprofile.app"
-            : "gateway.dev.openprofile.app",
-        websocket: isProduction
-            ? "ws.prod.openprofile.app"
-            : "ws.dev.openprofile.app",
-        main: isProduction
-            ? "prod.openprofile.app"
-            : "dev.openprofile.app",
-        studio: isProduction
-            ? "studio.prod.openprofile.app"
-            : "studio.dev.openprofile.app",
-        status: isProduction
-            ? "status.prod.openprofile.app"
-            : "status.dev.openprofile.app",
-        auth: isProduction
-            ? "auth.prod.openprofile.app"
-            : "auth.dev.openprofile.app",
-        api: isProduction
-            ? "api.prod.openprofile.app"
-            : "api.dev.openprofile.app",
-        cdn: isProduction
-            ? "cdn.prod.openprofile.app"
-            : "cdn.dev.openprofile.app",
-        support: isProduction
-            ? "support.prod.openprofile.app"
-            : "support.dev.openprofile.app",
-        main_nightly: isProduction
-            ? "nightly.prod.openprofile.app"
-            : "nightly.dev.openprofile.app",
-        shortlink: isProduction
-            ? "prod.op5.to"
-            : "dev.op5.to",
-        discord_api: isProduction
-            ? "discord-api.prod.openprofile.app"
-            : "discord-api.dev.openprofile.app",
-        console: isProduction
-            ? "console.prod.openprofile.app"
-            : "console.dev.openprofile.app",
+        gateway: useCustomDomain
+            ? `gateway.${envPrefix}.openprofile.app`
+            : "localhost",
+        websocket: useCustomDomain
+            ? `ws.${envPrefix}.openprofile.app`
+            : "localhost",
+        main: useCustomDomain
+            ? `${envPrefix}.openprofile.app`
+            : "localhost",
+        studio: useCustomDomain
+            ? `studio.${envPrefix}.openprofile.app`
+            : "localhost/studio",
+        status: useCustomDomain
+            ? `status.${envPrefix}.openprofile.app`
+            : "localhost/status",
+        auth: useCustomDomain
+            ? `auth.${envPrefix}.openprofile.app`
+            : "localhost/auth",
+        api: useCustomDomain
+            ? `api.${envPrefix}.openprofile.app`
+            : "localhost/api",
+        cdn: useCustomDomain
+            ? `cdn.${envPrefix}.openprofile.app`
+            : "localhost/cdn",
+        support: useCustomDomain
+            ? `support.${envPrefix}.openprofile.app`
+            : "localhost/support",
+        main_nightly: useCustomDomain
+            ? `nightly.${envPrefix}.openprofile.app`
+            : "localhost",
+        shortlink: useCustomDomain
+            ? `${envPrefix}.op5.to`
+            : "localhost/shortlink",
+        discord_api: useCustomDomain
+            ? `discord-api.${envPrefix}.openprofile.app`
+            : "localhost/discord-api",
+        console: useCustomDomain
+            ? `console.${envPrefix}.openprofile.app`
+            : "localhost/console",
     },
 
     nightly: {
-        gateway: isProduction
-            ? "gateway.nightly.prod.openprofile.app"
-            : "gateway.nightly.dev.openprofile.app",
-        websocket: isProduction
-            ? "ws.nightly.prod.openprofile.app"
-            : "ws.nightly.dev.openprofile.app",
-        main: isProduction
-            ? "nightly.prod.openprofile.app"
-            : "nightly.dev.openprofile.app",
-        studio: isProduction
-            ? "studio.nightly.prod.openprofile.app"
-            : "studio.nightly.dev.openprofile.app",
-        status: isProduction
-            ? "status.nightly.prod.openprofile.app"
-            : "status.nightly.dev.openprofile.app",
-        auth: isProduction
-            ? "auth.nightly.prod.openprofile.app"
-            : "auth.nightly.dev.openprofile.app",
-        api: isProduction
-            ? "api.nightly.prod.openprofile.app"
-            : "api.nightly.dev.openprofile.app",
-        cdn: isProduction
-            ? "cdn.nightly.prod.openprofile.app"
-            : "cdn.nightly.dev.openprofile.app",
-        support: isProduction
-            ? "support.nightly.prod.openprofile.app"
-            : "support.nightly.dev.openprofile.app",
-        shortlink: isProduction
-            ? "nightly.prod.op5.to"
-            : "nightly.dev.op5.to",
-        discord_api: isProduction
-            ? "discord-api.nightly.prod.openprofile.app"
-            : "discord-api.nightly.dev.openprofile.app",
-        console: isProduction
-            ? "console.nightly.prod.openprofile.app"
-            : "console.nightly.dev.openprofile.app",
+        gateway: useCustomDomain
+            ? `gateway.nightly.${envPrefix}.openprofile.app`
+            : "localhost",
+        websocket: useCustomDomain
+            ? `ws.nightly.${envPrefix}.openprofile.app`
+            : "localhost",
+        main: useCustomDomain
+            ? `nightly.${envPrefix}.openprofile.app`
+            : "localhost",
+        studio: useCustomDomain
+            ? `studio.nightly.${envPrefix}.openprofile.app`
+            : "localhost/studio",
+        status: useCustomDomain
+            ? `status.nightly.${envPrefix}.openprofile.app`
+            : "localhost/status",
+        auth: useCustomDomain
+            ? `auth.nightly.${envPrefix}.openprofile.app`
+            : "localhost/auth",
+        api: useCustomDomain
+            ? `api.nightly.${envPrefix}.openprofile.app`
+            : "localhost/api",
+        cdn: useCustomDomain
+            ? `cdn.nightly.${envPrefix}.openprofile.app`
+            : "localhost/cdn",
+        support: useCustomDomain
+            ? `support.nightly.${envPrefix}.openprofile.app`
+            : "localhost/support",
+        shortlink: useCustomDomain
+            ? `nightly.${envPrefix}.op5.to`
+            : "localhost/shortlink",
+        discord_api: useCustomDomain
+            ? `discord-api.nightly.${envPrefix}.openprofile.app`
+            : "localhost/discord-api",
+        console: useCustomDomain
+            ? `console.nightly.${envPrefix}.openprofile.app`
+            : "localhost/console",
     },
-}
+};
 
 /* 
 ————————————————————————————————————————————————————————————————
@@ -143,9 +146,40 @@ FULL CONFIG
 */
 
 import { fileURLToPath } from "url";
+import fs from "fs";
 import path, { resolve } from "path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+
+function isEnvTrue(value: string | undefined): boolean {
+    if (!value) return false;
+    return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
+}
+
+function resolveSharedRootDir(): string | null {
+    const cwd = resolve(process.cwd());
+    const cwdLevels = path.basename(cwd) === "dist" ? "../../.." : "../..";
+    const dirLevels = path.basename(dir) === "dist" ? "../../.." : "../..";
+
+    const candidates = [
+        resolve(cwd, cwdLevels),
+        resolve(dir, dirLevels),
+    ];
+
+    for (const candidate of candidates) {
+        if (
+            fs.existsSync(path.join(candidate, "start.sh")) &&
+            fs.existsSync(path.join(candidate, ".env"))
+        ) {
+            return candidate;
+        }
+    }
+
+    return null;
+}
+
+const sharedRootDir = resolveSharedRootDir();
+const baseDir = sharedRootDir ?? dir;
 
 export const config = {
     doMigration51,
@@ -303,6 +337,7 @@ export const config = {
     },
 
     // Domains assigned to each server
+    useCustomDomain,
     rawDomains: domains,
     domains: domains[isNightly ? "nightly" : "stable"],
 
@@ -388,8 +423,8 @@ export const config = {
     folders: {
         root: resolve(dir),
         logs: resolve(dir, "logs"),
-        data: resolve(dir, "data"),
-        backups: resolve(dir, "backups"),
+        data: resolve(baseDir, "data"),
+        backups: resolve(baseDir, "backups"),
         sql: {
             auth: resolve(dir, "src", "backend", "auth", "databases", "sql"),
             api: resolve(dir, "src", "backend", "api", "databases", "sql")
