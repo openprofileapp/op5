@@ -1,4 +1,3 @@
-import i18n from "../i18n.js";
 import { banner } from "./banner.js";
 import { cookie } from "./cookies.js";
 import { apiBaseUrl, cdnBaseUrl } from "./domains.js";
@@ -200,7 +199,7 @@ export async function applyTheme(id: string) {
         if (themeBannerId) return;
 
         themeBannerId = banner.show(
-            i18n.t("banners.theme"),
+            "This theme is incomplete and there may be broken visuals.",
             {
                 type: "warning",
                 closeAction: { 
