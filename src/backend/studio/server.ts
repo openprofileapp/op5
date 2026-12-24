@@ -27,7 +27,7 @@ export const vite = await createViteServer({
     isProduction: config.isProduction,
     host: config.domains.studio,
     port: vitePort,
-    ssl: config.useCustomDomain ? (getEnv("SSL") as object) : undefined,,
+    ssl: config.useCustomDomain ? (getEnv("SSL") as object) : undefined,
     root: "src/frontend",
 });
 
