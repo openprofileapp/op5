@@ -12,12 +12,12 @@ import { AuditApiType } from "../../../_common/types/audit.type.js";
 const protocol = config.useCustomDomain ? "https" : "http";
 const allowedDomains = Object.values(config.domains);
 
-const allowedOrigins = config.useCustomDomain
+const localIpRegex = /^https?:\/\/(localhost|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|192\.168(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2}|\[::1\])(:\d+)?$/i;
+
+const allowedOrigins: Array<string | RegExp> = config.useCustomDomain
     ? allowedDomains.map(domain => `${protocol}://${domain}`)
     : [
-        "http://localhost",
-        "http://127.0.0.1",
-        "http://[::1]",
+        localIpRegex,
         ...allowedDomains.map(domain => `${protocol}://${domain}`),
     ];
 
@@ -31,12 +31,17 @@ const insecureAgent = new Agent({
     }
 });
 
+const isOriginAllowed = (origin: string) =>
+    allowedOrigins.some(entry =>
+        entry instanceof RegExp ? entry.test(origin) : entry === origin
+    );
+
 export const corsMiddleware = (req: Request, res: Response, next: NextFunction) => {
     return cors({
         origin: async (origin, callback) => {
             if (!origin) return callback(null, true);
 
-            if (allowedOrigins.includes(origin)) {
+            if (isOriginAllowed(origin)) {
                 return callback(null, true);
             }
 
