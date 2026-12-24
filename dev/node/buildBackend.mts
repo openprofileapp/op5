@@ -40,6 +40,18 @@ const externalizeDepsPlugin: esbuild.Plugin = {
     },
 };
 
+const externalizeConfigBareDepsPlugin: esbuild.Plugin = {
+    name: "externalize-config-bare-deps",
+    setup(build) {
+        build.onResolve({ filter: /.*/ }, (args) => {
+            if (args.path.startsWith("node:") || (!args.path.startsWith(".") && !args.path.startsWith("/"))) {
+                return { path: args.path, external: true };
+            }
+            return null;
+        });
+    },
+};
+
 function collectFiles(dirs: string[], predicate: (filePath: string, entryName: string) => boolean): string[] {
     const results: string[] = [];
 
@@ -62,7 +74,6 @@ function collectFiles(dirs: string[], predicate: (filePath: string, entryName: s
     return results;
 }
 
-// 1. Bundle primary backend entry points
 await esbuild.build({
     absWorkingDir: rootDir,
     bundle: true,
@@ -75,19 +86,38 @@ await esbuild.build({
     outdir: distSrcDir,
 });
 
-// 2. Emit minified dist/app.config.mjs
-const configSource = fs.readFileSync(path.join(rootDir, "app.config.ts"), "utf8");
-
-const compiledConfig = await esbuild.transform(configSource, {
-    loader: "ts",
-    format: "esm",
-    minify: true,
-});
+const configEntry = path.join(rootDir, "app.config.ts");
 
 fs.mkdirSync(distDir, { recursive: true });
-fs.writeFileSync(distConfigPath, compiledConfig.code, "utf8");
 
-// 3. Copy SQL templates into dist/src
+const configResult = await esbuild.build({
+    absWorkingDir: rootDir,
+    entryPoints: [configEntry],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    minify: true,
+    metafile: true,
+    outfile: distConfigPath,
+    plugins: [externalizeConfigBareDepsPlugin],
+});
+
+const leakedConfigImports = Object.values(configResult.metafile.outputs)
+    .flatMap((meta) => meta.imports)
+    .filter(
+        (imp) =>
+            imp.external &&
+            (imp.path.startsWith(".") || imp.path.startsWith("/") || imp.path.startsWith("file:")),
+    );
+
+if (leakedConfigImports.length > 0) {
+    throw new Error(
+        `Unbundled local imports found in dist/app.config.mjs:\n${leakedConfigImports
+            .map((imp) => imp.path)
+            .join("\n")}`,
+    );
+}
+
 const sqlDirs = [
     "src/backend/auth/databases/sql",
     "src/backend/api/databases/sql",
@@ -101,7 +131,6 @@ for (const relDir of sqlDirs) {
     }
 }
 
-// 4. Bundle Discord commands so local helpers (like syncRoles.ts) are inlined
 const commandDirs = [
     "src/backend/discord-api/commands",
     "src/integrations/discord/commands",
@@ -126,7 +155,6 @@ if (commandEntries.length > 0) {
         outdir: distSrcDir,
     });
 
-    // Fail loudly if a local relative import was left external inside a compiled command
     const leakedLocalImports: string[] = [];
     for (const [outputPath, meta] of Object.entries(commandMeta.metafile.outputs)) {
         if (!outputPath.includes("/commands/")) continue;
@@ -144,7 +172,6 @@ if (commandEntries.length > 0) {
     }
 }
 
-// 5. Compile migration modules with bundle: false so dynamic imports keep exact filenames
 const migrationEntries = collectFiles(
     ["src/backend/auth/databases/migration"],
     (_fullPath, name) => /\.(ts|mts|cts)$/i.test(name) && !name.endsWith(".d.ts"),
