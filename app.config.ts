@@ -43,8 +43,8 @@ const allowMaintenanceBypass = isTrue(getEnv("ALLOW_MAINTENANCE_BYPASS")); // Re
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
 const stage = isNightly ? "nightly" : "beta"; // prealpha | alpha | beta | rc | release | nightly
-const build = "build-e62c29b"; // DO NOT EDIT, AUTO-GENERATED
-const buildDate = "2026-12-24T17:13:30.308Z"; // DO NOT EDIT, AUTO-GENERATED
+const build = "build-44cb4c2"; // DO NOT EDIT, AUTO-GENERATED
+const buildDate = "2026-12-24T18:11:37.583Z"; // DO NOT EDIT, AUTO-GENERATED
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 const fullVersion = stage === "release"
