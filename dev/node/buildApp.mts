@@ -21,7 +21,6 @@ const steps: Step[] = [
     { name: "Minifying code...", cmd: "npm", args: ["run", "minify"] },
     { name: "Cleaning workspace...", cmd: "npm", args: ["run", "clean:afterbuild"] },
     ...[
-        "copy:ssl",
         "copy:public",
         "copy:env",
         "copy:ecosystem",
