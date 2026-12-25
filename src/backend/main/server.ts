@@ -99,7 +99,7 @@ const subAppEntries: SubAppEntry[] = [
     { mountPath: "/studio", domain: config.domains.studio, subApp: studioApp },
     { mountPath: "/support", domain: config.domains.support, subApp: supportApp },
     { mountPath: "/websocket", domain: config.domains.websocket, subApp: wsApp },
-    { mountPath: "/shortlink", domain: config.domains.shortlink, subApp: shortlinkApp },
+    { mountPath: "/go", domain: config.domains.shortlink, subApp: shortlinkApp },
 ];
 
 const subdomainApps = new Map<string, express.Express>();

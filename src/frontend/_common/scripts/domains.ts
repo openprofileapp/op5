@@ -64,5 +64,5 @@ export const nightlyBaseUrl = [
 export const shortlinkBaseUrl = [
     protocal,
     window.config.domains.shortlink,
-    isIpOrLocalhost() ? "/shortlink" : ""
+    isIpOrLocalhost() ? "/go" : ""
 ].join("");
