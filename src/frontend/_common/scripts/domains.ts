@@ -42,13 +42,12 @@ export const cdnBaseUrl = [
 export const mainBaseUrl = [
     protocal,
     isIpOrLocalhost() ? window.location.host : window.config.domains.main,
-    isIpOrLocalhost() ? "/" : ""
 ].join("");
 
 export const supportBaseUrl = [
     protocal,
     isIpOrLocalhost() ? window.location.host : window.config.domains.support,
-    isIpOrLocalhost() ? "/" : ""
+    isIpOrLocalhost() ? "/support" : ""
 ].join("");
 
 export const studioBaseUrl = [
@@ -64,5 +63,6 @@ export const nightlyBaseUrl = [
 
 export const shortlinkBaseUrl = [
     protocal,
-    window.config.domains.shortlink
+    window.config.domains.shortlink,
+    isIpOrLocalhost() ? "/shortlink" : ""
 ].join("");
