@@ -17,7 +17,7 @@ export const reactivatedSubscriptionController = async (req: Request, res: Respo
         assertApiSecret(req);
 
         if (!config.useDiscord) {
-            res.status(200).json({
+            return res.status(200).json({
                 ok: true
             });
         };
@@ -50,7 +50,7 @@ export const reactivatedSubscriptionController = async (req: Request, res: Respo
             }
         );
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {

@@ -41,7 +41,7 @@ export const renderApp = async (req: Request, res: Response) => {
             html = await vite.transformIndexHtml(getReqUrl(req), html)
         }
 
-        res.status(200).set({ "Content-Type": "text/html" }).end(html)
+        return res.status(200).set({ "Content-Type": "text/html" }).end(html)
     } catch (error: unknown) {
         log.client.error(error).save()
         res.status(500).end("Internal Server Error")

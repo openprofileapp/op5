@@ -40,7 +40,7 @@ export const getRecentFollowingPublishedCharacters = async (req: Request, res: R
             includeChangelogs: includeChangelogs === "true" ? true : false
         })
 
-        res.status(200).json({
+        return res.status(200).json({
             ...characters,
             pages: Math.ceil(characters.count / Number(limit)),
         });

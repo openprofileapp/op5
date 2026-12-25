@@ -15,7 +15,7 @@ export const permissionsController = async (req: Request, res: Response) => {
         await assertBearer(req);
         assertAccount(req.session);
 
-        res.status(200).json(PlatformPermissionsService.decode(permissions as string));
+        return res.status(200).json(PlatformPermissionsService.decode(permissions as string));
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

@@ -43,7 +43,7 @@ export const renderApp = async (req: Request, res: Response) => {
             html = await vite.transformIndexHtml(getReqUrl(req), html)
         }
 
-        res.status(200).set({ "Content-Type": "text/html" }).end(html)
+        return res.status(200).set({ "Content-Type": "text/html" }).end(html)
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

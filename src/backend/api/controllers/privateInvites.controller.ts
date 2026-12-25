@@ -30,7 +30,7 @@ export const getPrivateInvitesController = async (req: Request, res: Response) =
             owner: ownerId
         })
 
-        res.status(200).json(invite);
+        return res.status(200).json(invite);
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

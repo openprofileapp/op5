@@ -42,7 +42,7 @@ export const removeFollowerController = async (req: Request, res: Response) => {
 
         assertDbSuccess(notificationResult)
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {

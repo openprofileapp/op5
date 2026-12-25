@@ -41,7 +41,7 @@ export const moderateHistoryController = async (req: Request, res: Response) => 
             )
         }));
 
-        res.status(200).json(casesWithDecodedPermissions);
+        return res.status(200).json(casesWithDecodedPermissions);
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

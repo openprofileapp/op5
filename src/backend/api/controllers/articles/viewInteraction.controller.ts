@@ -76,7 +76,7 @@ export const viewInteractionController = async (req: Request, res: Response) => 
             viewCount = countResult.rowCount;
         })
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true,
             viewCount
         });

@@ -387,7 +387,7 @@ export const postDeleteController = async (req: Request, res: Response) => {
             assertDbSuccess(published_datasets);
         });
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {

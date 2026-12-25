@@ -46,7 +46,7 @@ export const getRecommendedTaggedPublishedCharacters = async (req: Request, res:
             isAdult: req.session.isAdult
         })
 
-        res.status(200).json({
+        return res.status(200).json({
             ...characters,
             pages: Math.ceil(characters.count / Number(limit)),
         });

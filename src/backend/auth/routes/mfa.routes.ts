@@ -80,6 +80,6 @@ router.post("/mfa/verify", (req, res) => {
 
     // AFTER VERIFICATION; SET STATUS TO "COMPLETED" OR SMTH
 
-    res.status(200).json({ ok : true });
+    return res.status(200).json({ ok : true });
 });
 */

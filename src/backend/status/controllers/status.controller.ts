@@ -10,7 +10,7 @@ export const statusController = async (req: Request, res: Response) => {
     const stable = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.rawDomains.stable.main}/health`);
     const nightly = await wc.ping(`${config.useCustomDomain ? "https://" : "http://"}${config.rawDomains.nightly.main}/health`);
 
-    res.json({
+    return res.json({
         stable,
         nightly
     });

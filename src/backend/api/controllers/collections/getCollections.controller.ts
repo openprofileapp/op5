@@ -47,7 +47,7 @@ export const getCollectionsController = async (req: Request, res: Response) => {
             checkItem: checkItem as string
         })
 
-        res.status(200).json({
+        return res.status(200).json({
             ...collections,
             pages: Math.ceil(collections.count / Number(limit)),
         });

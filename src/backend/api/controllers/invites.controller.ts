@@ -70,7 +70,7 @@ export const getInvitesController = async (req: Request, res: Response) => {
             offset
         })
 
-        res.status(200).json(invite);
+        return res.status(200).json(invite);
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

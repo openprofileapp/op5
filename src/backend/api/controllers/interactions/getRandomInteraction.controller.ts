@@ -24,7 +24,7 @@ export const getRandomInteractionController = async (req: Request, res: Response
             getRandom: Number(count)
         })
 
-        res.status(200).json(interactions[type]?.randomItem);
+        return res.status(200).json(interactions[type]?.randomItem);
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

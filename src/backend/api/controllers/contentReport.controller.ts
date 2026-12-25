@@ -109,7 +109,7 @@ export const contentReportController = async (req: Request, res: Response) => {
             }
         );
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {

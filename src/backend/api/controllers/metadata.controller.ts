@@ -12,7 +12,7 @@ export const metadataController = async (req: Request, res: Response) => {
 
         assertNotNull(url);
 
-        res.status(200).json({
+        return res.status(200).json({
             ...await wc.getMetadata(url as string)
         });
     } catch(error) {

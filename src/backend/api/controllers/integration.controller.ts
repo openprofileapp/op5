@@ -17,7 +17,7 @@ export const getIntegrationMetadataController = async (req: Request, res: Respon
             idOrUsername: userId as string
         }).items[0]
 
-        res.status(200).json({
+        return res.status(200).json({
             accountage: Math.floor((Date.now() - new Date(user.createdDate).getTime()) / (1000 * 60 * 60 * 24)),
             followercount: (user.interactions?.follows?.count || 0) + (user.statistics?.followers || 0),
             likecount: user.statistics?.likes || 0,

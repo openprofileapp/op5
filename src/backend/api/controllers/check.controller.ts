@@ -25,7 +25,7 @@ export const checkController = async (req: Request, res: Response) => {
 
         assertDbSuccess(publishedCharacterResult);
 
-        res.status(200).json({
+        return res.status(200).json({
             userCount: Number(usersResult.rows[0].length),
             publishedCharacterCount: Number(publishedCharacterResult.rows[0].length),
             interactions: getInteractionsService({

@@ -24,7 +24,7 @@ export const usernamesController = async (req: Request, res: Response) => {
 
         assertDbSuccess(usernameResult);
 
-        res.status(200).json({
+        return res.status(200).json({
             isAvailable: usernameResult.rowCount === 0
         });
     } catch(error) {

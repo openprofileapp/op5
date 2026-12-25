@@ -38,7 +38,7 @@ export const whatIsController = async (req: Request, res: Response) => {
             req.session.userId || req.ip
         );
 
-        res.status(200).json({
+        return res.status(200).json({
             ...whatIsData
         });
     } catch(error) {

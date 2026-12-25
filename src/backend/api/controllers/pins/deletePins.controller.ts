@@ -40,7 +40,7 @@ export const deletePins = async (req: Request, res: Response) => {
 
         assertDbSuccess(result);
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {

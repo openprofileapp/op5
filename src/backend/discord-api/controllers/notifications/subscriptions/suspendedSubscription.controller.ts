@@ -17,7 +17,7 @@ export const suspendedSubscriptionController = async (req: Request, res: Respons
         assertApiSecret(req);
 
         if (!config.useDiscord) {
-            res.status(200).json({
+            return res.status(200).json({
                 ok: true
             });
         };
@@ -50,7 +50,7 @@ export const suspendedSubscriptionController = async (req: Request, res: Respons
             }
         );
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {

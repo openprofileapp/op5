@@ -35,7 +35,7 @@ export const getPopularPublishedCharacters = async (req: Request, res: Response)
             isAdult: req.session.isAdult
         })
 
-        res.status(200).json(characters);
+        return res.status(200).json(characters);
     } catch(error) {
         if (error instanceof AdvancedError) {
             log.db.error(error).save();

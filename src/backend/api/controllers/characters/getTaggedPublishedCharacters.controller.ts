@@ -55,7 +55,7 @@ export const getTaggedPublishedCharacters = async (req: Request, res: Response) 
             allowPersonalizedFeed: data.allowPersonalizedFeed
         })
 
-        res.status(200).json({
+        return res.status(200).json({
             ...characters,
             pages: Math.ceil(characters.count / Number(limit)),
         });

@@ -13,8 +13,6 @@ export const birthdateController = async (req: Request, res: Response) => {
     try {
         const { birthDate } = req.body;
 
-        console.log(birthDate)
-
         await assertBearer(req);
         assertAccount(req.session);
 

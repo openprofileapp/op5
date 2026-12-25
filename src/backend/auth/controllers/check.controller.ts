@@ -18,7 +18,7 @@ export const checkController = async (req: Request, res: Response) => {
 
         assertDbSuccess(onlineResult);
 
-        res.status(200).json({
+        return res.status(200).json({
             onlineUsers: Number(onlineResult.rows[0].length)
         });
     } catch(error) {

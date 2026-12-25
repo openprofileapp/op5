@@ -240,7 +240,13 @@ export const postRegisterController = async (req: Request, res: Response) => {
             config.supportAccountId, 
             "follows"
         );
+
+        return;
     } catch(error) {
+        if (res.headersSent) {
+            return;
+        }
+
         if (error instanceof AdvancedError) {
             log.db.error(error).save();
             return res.status(error.code).json({

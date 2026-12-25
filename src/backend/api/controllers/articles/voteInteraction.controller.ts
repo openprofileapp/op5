@@ -96,7 +96,7 @@ export const voteInteractionController = async (req: Request, res: Response) => 
 
         assertDbSuccess(postTotalExistingResult);
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true,
             isHelpful: postSelfExistingResult?.rows?.[0]?.isHelpful ?? null,
             totalHelpful: postTotalExistingResult.rowCount

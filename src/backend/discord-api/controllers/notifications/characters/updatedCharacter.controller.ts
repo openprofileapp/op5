@@ -16,7 +16,7 @@ export const updatedCharacterController = async (req: Request, res: Response) =>
         assertApiSecret(req);
 
         if (!config.useDiscord) {
-            res.status(200).json({
+            return res.status(200).json({
                 ok: true
             });
         };
@@ -54,7 +54,7 @@ export const updatedCharacterController = async (req: Request, res: Response) =>
             }
         );
 
-        res.status(200).json({
+        return res.status(200).json({
             ok: true
         });
     } catch(error) {
