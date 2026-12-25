@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { cdnBaseUrl, mainBaseUrl, supportBaseUrl } from "../scripts/domains.js";
+import { cdnBaseUrl, isIpOrLocalhost, mainBaseUrl, supportBaseUrl } from "../scripts/domains.js";
 
 export default function Footer() {
     const { t, ready: isTranslationReady } = useTranslation();
@@ -39,9 +39,11 @@ export default function Footer() {
                                         Platform
                                     </span>
 
-                                    <Link className="link-hover text-sub" to={supportBaseUrl}>
-                                        Support
-                                    </Link>
+                                    {!isIpOrLocalhost() && (
+                                        <Link className="link-hover text-sub" to={supportBaseUrl}>
+                                            Support
+                                        </Link>
+                                    )}
 
                                     <Link className="link-hover text-sub" to={`${mainBaseUrl}/premium`}>
                                         Premium
