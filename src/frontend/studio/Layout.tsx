@@ -8,6 +8,7 @@ import MfaModal from "../_common/components/modals/MfaModal.js";
 import NavbarUser from "../_common/components/NavbarUser.js";
 import CreateAssetModal from "../_common/components/modals/CreateAssetModal.js";
 import { useModals } from "../_common/hooks/ModalContext.hook.js";
+import { studioBaseUrl } from "../_common/scripts/domains.js";
 
 export default function Layout() {
     const { t, ready: isTranslationReady } = useTranslation();
@@ -118,7 +119,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Dashboard"
-                                        to={"/dashboard"}
+                                        to={`${studioBaseUrl}/dashboard`}
                                     >
                                         <span className="font-nerdfont text-xl flex h-8 w-4 leading-none items-center justify-center">
                                             󰕮
@@ -133,7 +134,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Analytics"
-                                        to={"/analytics"}
+                                        to={`${studioBaseUrl}/analytics`}
                                     >
                                         <span className="font-nerdfont text-xl flex h-8 w-4 leading-none items-center justify-center">
                                             󱕍
@@ -148,7 +149,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Content"
-                                        to={"/content"}
+                                        to={`${studioBaseUrl}/content`}
                                     >
                                         <span className="font-nerdfont text-xl flex h-8 w-4 leading-none items-center justify-center">
                                             󰪷
@@ -201,7 +202,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Templates"
-                                        to={"/templates"}
+                                        to={`${studioBaseUrl}/templates`}
                                     >
                                         <span className="font-nerdfont text-xl flex h-8 w-4 leading-none items-center justify-center">
                                             󱔗
@@ -216,7 +217,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Blocks"
-                                        to={"/blocks"}
+                                        to={`${studioBaseUrl}/blocks`}
                                     >
                                         <span className="font-nerdfont text-xl flex h-8 w-4 leading-none items-center justify-center">
                                             
@@ -231,7 +232,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Datasets"
-                                        to={"/datasets"}
+                                        to={`${studioBaseUrl}/datasets`}
                                     >
                                         <span className="font-nerdfont text-2xl flex h-8 w-4 leading-none items-center justify-center">
                                             󰆼
@@ -327,7 +328,7 @@ export default function Layout() {
                                     <Link 
                                         className="flex items-center gap-4 tooltip tooltip-accent tooltip-right"
                                         data-tip="Trash"
-                                        to={"/trash"}
+                                        to={`${studioBaseUrl}/trash`}
                                     >
                                         <span className="font-nerdfont text-2xl flex h-8 w-4 leading-none items-center justify-center">
                                             󰆴

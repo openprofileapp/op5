@@ -10,7 +10,7 @@ import { HelmetProvider } from "react-helmet-async"
 import { I18nextProvider } from "react-i18next"
 
 import i18n from "../_common/i18n.js"
-import { apiBaseUrl } from "../_common/scripts/domains.js"
+import { apiBaseUrl, isIpOrLocalhost } from "../_common/scripts/domains.js"
 import { ModalProvider } from "../_common/hooks/ModalContext.hook.js"
 import { verifySession } from "../_common/scripts/session.js"
 import { banner } from "../_common/scripts/banner.js"
@@ -160,11 +160,11 @@ async function bootstrap() {
                                 <Messages />
 
                                 <Routes>
-                                    <Route path="/" element={<Index />} />
-                                    <Route path="/en-us/article/*" element={<Article />} />
+                                    <Route path={`${isIpOrLocalhost() ? "/support" : ""}/`} element={<Index />} />
+                                    <Route path={`${isIpOrLocalhost() ? "/support" : ""}/en-us/article/*`} element={<Article />} />
 
-                                    <Route path="/503" element={<Unavailable />} />
-                                    <Route path="*" element={<Navigate to="/" replace />} />
+                                    <Route path={`${isIpOrLocalhost() ? "/support" : ""}/503`} element={<Unavailable />} />
+                                    <Route path="*" element={<Navigate to={`${isIpOrLocalhost() ? "/support" : ""}/`} replace />} />
                                 </Routes>
                             </ModalProvider>
                         )}

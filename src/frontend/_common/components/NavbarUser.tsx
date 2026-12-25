@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import LoginModal from "../../_common/components/modals/LoginModal.js";
 import { toast } from "../../_common/scripts/toast.js";
@@ -302,16 +302,16 @@ export default function NavbarUser() {
 
     const renderProfileItem = () => (
         <li>
-            <Link
+            <a
                 className="flex items-center justify-between gap-4"
-                to={`${mainBaseUrl}/user/${user?.usernames?.find(u => u.isPrimary)?.username || user?.id}`}
+                href={`${mainBaseUrl}/user/${user?.usernames?.find(u => u.isPrimary)?.username || user?.id}`}
                 onClick={closeContextMenu}
             >
                 View Profile
                 <span className="font-nerdfont text-lg flex w-4 leading-none items-center justify-center">
                     󰈈
                 </span>
-            </Link>
+            </a>
         </li>
     );
 
@@ -573,30 +573,30 @@ export default function NavbarUser() {
                 </li>
 
                 <li>
-                    <Link
+                    <a
                         className="flex items-center justify-between gap-4"
-                        to={`${mainBaseUrl}/account/library`}
+                        href={`${mainBaseUrl}/account/library`}
                         onClick={closeContextMenu}
                     >
                         Your Library
                         <span className="font-nerdfont text-lg flex w-4 leading-none items-center justify-center">
                             󰪷
                         </span>
-                    </Link>
+                    </a>
                 </li>
 
                 {hasPartnerAccess && (
                     <li>
-                        <Link
+                        <a
                             className="flex items-center justify-between gap-4"
-                            to={`${mainBaseUrl}/account/partner`}
+                            href={`${mainBaseUrl}/account/partner`}
                             onClick={closeContextMenu}
                         >
                             Partner Stats
                             <span className="font-nerdfont text-lg flex w-4 leading-none items-center justify-center">
                                 
                             </span>
-                        </Link>
+                        </a>
                     </li>
                 )}
 
@@ -627,16 +627,16 @@ export default function NavbarUser() {
                 </li>
 
                 <li>
-                    <Link
+                    <a
                         className="flex items-center justify-between gap-4"
-                        to={`${mainBaseUrl}/account/settings`}
+                        href={`${mainBaseUrl}/account/settings`}
                         onClick={closeContextMenu}
                     >
                         Settings
                         <span className="font-nerdfont text-lg flex w-4 leading-none items-center justify-center">
                             
                         </span>
-                    </Link>
+                    </a>
                 </li>
 
                 <hr className="my-1 border-base-300/70" />

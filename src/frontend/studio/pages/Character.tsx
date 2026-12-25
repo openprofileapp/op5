@@ -188,7 +188,7 @@ export default function Character() {
                 const data = await response.json();
 
                 if (!response.ok || !data?.items?.[0]) {
-                    navigate("/content", { replace: true });
+                    navigate(`${studioBaseUrl}/content`, { replace: true });
                     return;
                 }
 

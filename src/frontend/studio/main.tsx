@@ -7,7 +7,7 @@ import { I18nextProvider } from "react-i18next"
 import i18n from "../_common/i18n.js"
 import { ModalProvider } from "../_common/hooks/ModalContext.hook.js"
 
-import { apiBaseUrl } from "../_common/scripts/domains.js"
+import { apiBaseUrl, isIpOrLocalhost } from "../_common/scripts/domains.js"
 import { banner } from "../_common/scripts/banner.js"
 import { verifySession } from "../_common/scripts/session.js"
 import setupWebPushNotifications from "../_common/scripts/webPush.js"
@@ -197,32 +197,32 @@ async function bootstrap() {
 
                                 <Routes>
                                     <Route
-                                        path="/character/:assetId/:categoryId?/:blockId?"
+                                        path={`${isIpOrLocalhost() ? "/studio" : ""}/character/:assetId/:categoryId?/:blockId?`}
                                         element={<Character />}
                                     />
 
                                     <Route
-                                        path="/template/:templateId/:categoryId?/:blockId?"
+                                        path={`${isIpOrLocalhost() ? "/studio" : ""}/template/:templateId/:categoryId?/:blockId?`}
                                         element={<Template />}
                                     />
 
                                     <Route element={<RootLayout />}>
                                         <Route
-                                            path="/"
-                                            element={<Navigate to="/dashboard" replace />}
+                                            path={`${isIpOrLocalhost() ? "/studio" : ""}/`}
+                                            element={<Navigate to={`${isIpOrLocalhost() ? "/studio" : ""}/dashboard`} replace />}
                                         />
-                                        <Route path="/dashboard" element={<Dashboard />} />
-                                        <Route path="/analytics" element={<Analytics />} />
-                                        <Route path="/content" element={<Content />} />
-                                        <Route path="/templates" element={<Templates />} />
-                                        <Route path="/blocks" element={<Blocks />} />
-                                        <Route path="/datasets" element={<Datasets />} />
-                                        <Route path="/block/:blockId" element={<Block />} />
-                                        <Route path="/trash" element={<Trash />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/dashboard`} element={<Dashboard />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/analytics`} element={<Analytics />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/content`} element={<Content />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/templates`} element={<Templates />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/blocks`} element={<Blocks />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/datasets`} element={<Datasets />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/block/:blockId`} element={<Block />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/trash`} element={<Trash />} />
 
-                                        <Route path="/503" element={<Unavailable />} />
-                                        <Route path="/404" element={<NotFound />} />
-                                        <Route path="*" element={<Navigate to="/404" replace />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/503`} element={<Unavailable />} />
+                                        <Route path={`${isIpOrLocalhost() ? "/studio" : ""}/404`} element={<NotFound />} />
+                                        <Route path="*" element={<Navigate to={`${isIpOrLocalhost() ? "/studio" : ""}/404`} replace />} />
                                     </Route>
                                 </Routes>
                             </ModalProvider>
