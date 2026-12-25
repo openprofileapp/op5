@@ -216,7 +216,8 @@ Start server
 const server = config.useCustomDomain
     ? https.createServer(getEnv("SSL") as object, app)
     : http.createServer(app);
-const port = config.useCustomDomain ? 443 : Number(getEnv("PORT") || 80);
+
+const port = config.useCustomDomain ? 443 : 80;
 
 const wsHosts = config.useCustomDomain
     ? [config.domains.websocket, config.domains.main].filter((d): d is string => Boolean(d))
