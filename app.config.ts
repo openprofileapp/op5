@@ -43,8 +43,8 @@ const allowMaintenanceBypass = isTrue(getEnv("ALLOW_MAINTENANCE_BYPASS")); // Re
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
 const stage = isNightly ? "nightly" : "beta"; // prealpha | alpha | beta | rc | release | nightly
-const build = "build-edaac3f"; // DO NOT EDIT, AUTO-GENERATED
-const buildDate = "2026-12-25T05:18:08.802Z"; // DO NOT EDIT, AUTO-GENERATED
+const build = "build-1449654"; // DO NOT EDIT, AUTO-GENERATED
+const buildDate = "2026-12-25T06:30:11.847Z"; // DO NOT EDIT, AUTO-GENERATED
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 const fullVersion = stage === "release"
@@ -90,7 +90,7 @@ const domains = {
             : "localhost",
         shortlink: useCustomDomain
             ? `${envPrefix}.${getEnv("CUSTOM_SHORTLINK_DOMAIN")}`
-            : "localhost/shortlink",
+            : "localhost/go",
         discord_api: useCustomDomain
             ? `discord-api.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/discord-api",
@@ -129,7 +129,7 @@ const domains = {
             : "localhost/support",
         shortlink: useCustomDomain
             ? `nightly.${envPrefix}.${getEnv("CUSTOM_SHORTLINK_DOMAIN")}`
-            : "localhost/shortlink",
+            : "localhost/go",
         discord_api: useCustomDomain
             ? `discord-api.nightly.${envPrefix}.${getEnv("CUSTOM_DOMAIN")}`
             : "localhost/discord-api",

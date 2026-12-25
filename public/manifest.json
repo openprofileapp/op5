@@ -7,7 +7,7 @@
   "theme_color": "#ce1616",
   "icons": [
     {
-      "src": "https://cdn.nightly.prod.openprofile.app/branding/icon.svg",
+      "src": "http://localhost/cdn/branding/icon.svg",
       "sizes": "256x256",
       "type": "image/png"
     }
