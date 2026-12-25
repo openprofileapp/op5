@@ -43,8 +43,8 @@ const allowMaintenanceBypass = isTrue(getEnv("ALLOW_MAINTENANCE_BYPASS")); // Re
 // Version name is editable in ./src/assets/locales/*.json
 const semver = "5.1.0"; // 5.major.minor.patch
 const stage = isNightly ? "nightly" : "beta"; // prealpha | alpha | beta | rc | release | nightly
-const build = "build-6b47426"; // DO NOT EDIT, AUTO-GENERATED
-const buildDate = "2026-12-25T04:09:30.347Z"; // DO NOT EDIT, AUTO-GENERATED
+const build = "build-1bcbf38"; // DO NOT EDIT, AUTO-GENERATED
+const buildDate = "2026-12-25T04:40:08.198Z"; // DO NOT EDIT, AUTO-GENERATED
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 const fullVersion = stage === "release"
@@ -147,27 +147,31 @@ FULL CONFIG
 
 import { fileURLToPath } from "url";
 import fs from "fs";
-import path, { resolve } from "path";
+import path from "path";
 import getEnv, { isTrue } from "./src/_common/helpers/getEnv.js";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
 function resolveSharedRootDir(): string | null {
-    const cwd = resolve(process.cwd());
-    const cwdLevels = path.basename(cwd) === "dist" ? "../../.." : "../..";
-    const dirLevels = path.basename(dir) === "dist" ? "../../.." : "../..";
+    const explicitRoot = getEnv("SHARED_ROOT_DIR") || getEnv("APP_ROOT");
+    if (explicitRoot && fs.existsSync(path.join(explicitRoot, "start.sh"))) {
+        return path.resolve(explicitRoot);
+    }
 
-    const candidates = [
-        resolve(cwd, cwdLevels),
-        resolve(dir, dirLevels),
-    ];
-
-    for (const candidate of candidates) {
-        if (
-            fs.existsSync(path.join(candidate, "start.sh")) &&
-            fs.existsSync(path.join(candidate, ".env"))
-        ) {
-            return candidate;
+    const startPoints = [process.cwd(), dir];
+    for (const start of startPoints) {
+        let current = path.resolve(start);
+        for (let i = 0; i < 5; i++) {
+            const hasStart = fs.existsSync(path.join(current, "start.sh"));
+            const hasEnv =
+                fs.existsSync(path.join(current, ".env")) ||
+                fs.existsSync(path.join(current, "env"));
+            if (hasStart && hasEnv) {
+                return current;
+            }
+            const parent = path.dirname(current);
+            if (parent === current) break;
+            current = parent;
         }
     }
 
@@ -175,7 +179,8 @@ function resolveSharedRootDir(): string | null {
 }
 
 const sharedRootDir = resolveSharedRootDir();
-const baseDir = sharedRootDir ?? dir;
+const projectRoot = path.basename(dir) === "dist" ? path.resolve(dir, "..") : dir;
+const baseDir = sharedRootDir ?? projectRoot;
 
 export const config = {
     doMigration51,
@@ -306,14 +311,13 @@ export const config = {
 
     // Port numbers on localhost (default: 1052* and 3955*)
     ports: {
-        // main is fixed at 443/80 (10520/10521)
-        // gateway is fixed at 444
+        // main is fixed at 80
         ws: {
             main: 39551,
             studio: 39552,
             status: 39553,
             support: 39554,
-            console: 39555,
+            console: 39555
         }
     },
 
@@ -418,18 +422,18 @@ export const config = {
     },
 
     folders: {
-        root: resolve(dir),
-        logs: resolve(dir, "logs"),
-        data: resolve(baseDir, "data"),
-        backups: resolve(baseDir, "backups"),
+        root: projectRoot,
+        logs: path.resolve(baseDir, "logs", `${!isNightly ? "stable" : "nightly"}`),
+        data: path.resolve(baseDir, "data"),
+        backups: path.resolve(baseDir, "backups"),
         sql: {
-            auth: resolve(dir, "src", "backend", "auth", "databases", "sql"),
-            api: resolve(dir, "src", "backend", "api", "databases", "sql")
+            auth: path.resolve(dir, "src", "backend", "auth", "databases", "sql"),
+            api: path.resolve(dir, "src", "backend", "api", "databases", "sql")
         },
-        public: resolve(dir, "public"),
+        public: path.resolve(dir, "public"),
         commands: {
-            api: resolve(dir, "src", "backend", "discord-api", "commands"),
-            integrations: resolve(dir, "src", "integrations", "discord", "commands")
+            api: path.resolve(dir, "src", "backend", "discord-api", "commands"),
+            integrations: path.resolve(dir, "src", "integrations", "discord", "commands")
         }
     }
 } as const;

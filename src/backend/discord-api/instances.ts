@@ -1,3 +1,5 @@
+import path from "path";
+
 import { Client, GatewayIntentBits } from "discord.js";
 
 import { 
@@ -11,7 +13,7 @@ import DiscordMessage from "../../_common/discord/classes/discordMessage.js";
 import DiscordRoles from "../../_common/discord/classes/discordRoles.js";
 
 export const log = new Logger({
-    path: `${config.folders.logs}/discord-api`,
+    path: `${path.relative(config.folders.root, config.folders.logs).replace(/\\/g, "/")}/discord-api`,
     useNerdFonts: config.useNerdFonts,
     saveAllToFile: config.debug.logger.api
 });
